@@ -210,7 +210,7 @@ export function extractMetadata(pages: string[]): BookMetadataProposal {
   const years = [...front.matchAll(/\b(20[12]\d)\b/g)].map((m) => Number(m[1]));
   if (years.length) meta.year = Math.max(...years.filter((y) => y <= 2100));
   meta.isbn = [...new Set([...front.matchAll(/\b(97[89][-\s]?(?:\d[-\s]?){9}\d)\b/g)].map((m) => m[1]!.replace(/\s/g, '')))];
-  const hc = /Hak Cipta pada (.+?)(?:\n|$)/.exec(front);
+  const hc = /Hak Cipta\s*(?:©\s*)?(?:\d{4}\s+)?pada (.+?)(?:\n|$)/.exec(front);
   if (hc) meta.copyrightHolder = hc[1]!.trim();
   const pub = lines.findIndex((l) => /^Penerbit$/i.test(l));
   if (pub >= 0 && lines[pub + 1]) meta.publisher = lines[pub + 1]!;
@@ -223,7 +223,10 @@ export function extractMetadata(pages: string[]): BookMetadataProposal {
   }
   const isSmk = meta.level === 'SMK/MAK';
   // Mata pelajaran dari baris "Buku Panduan Guru <Mapel> untuk SMA/MA Kelas …" (berlaku untuk mapel apa pun).
-  const named = /Buku\s+(?:Panduan Guru|Siswa)\s+([^\n]{3,80}?)\s*\n?\s*untuk\s+(?:SD|SMP|SMA|SMK)/i.exec(front)?.[1]?.replace(/\s+/g, ' ').trim();
+  const named = (/Buku\s+(?:Panduan Guru|Siswa)\s+([^\n]{3,80}?)\s*\n?\s*untuk\s+(?:SD|SMP|SMA|SMK)/i.exec(front)?.[1]
+    // Buku siswa tanpa kata "Buku Siswa": baris tepat di atas "untuk SMK/MAK Kelas X".
+    ?? /(?:^|\n)([^\n]{5,80}?)\s*\n\s*untuk\s+(?:SD|SMP|SMA|SMK)\/\w+\s+Kelas/i.exec(front)?.[1])
+    ?.replace(/\s+/g, ' ').trim();
   const subject = /DASAR-DASAR\s*SENI RUPA|Dasar-Dasar Seni Rupa/i.test(front) ? 'Dasar-Dasar Seni Rupa'
     : named && !/^Seni Rupa$/i.test(named) ? named
     : /SENI RUPA|Seni Rupa/.test(front) ? 'Seni Rupa' : null;
@@ -252,7 +255,7 @@ function frontMatterEnd(pages: string[]): number {
 }
 
 function tidyTitle(s: string): string {
-  return s.replace(/\.{3,}.*$/, '').replace(/\s+\d{1,3}$/, '').replace(/^[-–:.\s]+/, '').replace(/\s+/g, ' ').trim();
+  return s.replace(/\.{3,}.*$/, '').replace(/\s+\d{1,3}$/, '').replace(/^[-–—:.\s]+/, '').replace(/\s+/g, ' ').trim();
 }
 
 /** Judul bab dari daftar isi: "Bab I Menggambar ........ 25" → {n:1, title, printed:25}. */
@@ -284,43 +287,88 @@ function tocChapters(pages: string[], fm: number): { n: number; kind: 'bab' | 'u
  */
 export function openerPages(pages: string[], fm: number): { n: number; index: number; title: string; kind: 'bab' | 'unit' }[] {
   const out: { n: number; index: number; title: string; kind: 'bab' | 'unit' }[] = [];
-  const BOILER = /KEMENTERIAN|REPUBLIK INDONESIA|^Buku (Panduan Guru|Siswa)|^Panduan (Guru|Khusus|Umum)\b|^untuk\s|^Penulis\s*:|^ISBN\b|^Bagian\b|^(Unit|UNIT|Bab|BAB)\b|^\d{1,3}$|[“”"?]/i;
+  const BOILER = /^(TUJUAN PEMBELAJARAN|Tujuan Pembelajaran|SUBUNIT\b|Peta Materi|Kata Kunci)|KEMENTERIAN|REPUBLIK INDONESIA|^Buku (Panduan Guru|Siswa)|^Panduan (Guru|Khusus|Umum)\b|^untuk\s|^Penulis\s*:|^ISBN\b|^Bagian\b|^(Unit|UNIT|Bab|BAB)\b|^\d{1,3}$|[“”"?]/i;
   pages.forEach((p, i) => {
     if (i <= fm) return;
     const lines = p.split('\n').map((l) => l.trim()).filter(Boolean);
     if (lines.length > 30 || !lines.some((l) => /^Penulis\s*:/i.test(l)) || !lines.some((l) => /^ISBN\b/i.test(l))) return;
     let n: number | null = null; let kind: 'bab' | 'unit' | null = null;
+    let markIdx = -1, numIdx = -1;
     lines.forEach((l, k) => {
       if (n !== null) return;
-      // "Unit 2" sendirian, atau menempel di akhir baris ISBN: "ISBN 978-… BAB I".
-      const full = /^(Unit|Bab)\s+(\d{1,2}|[IVX]+)$/i.exec(l) ?? (/^ISBN\b/i.test(l) ? /\b(UNIT|Unit|BAB|Bab)\s+(\d{1,2}|[IVX]+)$/.exec(l) : null);
-      if (full) { n = numOf(full[2]!); kind = /unit/i.test(full[1]!) ? 'unit' : 'bab'; return; }
+      // "Unit 2" / "BAB I" / "PANDUAN KHUSUS BAB I" sendirian, atau menempel di akhir baris ISBN: "ISBN 978-… BAB I".
+      const full = /^(?:Panduan Khusus\s+)?(Unit|Bab)\s+(\d{1,2}|[IVX]+)$/i.exec(l) ?? (/^ISBN\b/i.test(l) ? /\b(UNIT|Unit|BAB|Bab)\s+(\d{1,2}|[IVX]+)$/.exec(l) : null);
+      if (full) { n = numOf(full[2]!); kind = /unit/i.test(full[1]!) ? 'unit' : 'bab'; markIdx = numIdx = k; return; }
       if (/^(UNIT|Unit|BAB|Bab)$/.test(l)) {
-        kind = /unit/i.test(l) ? 'unit' : 'bab';
-        const near = [lines[k - 1], lines[k + 1]].map((x) => (x ? /(?:^|\s)(\d{1,2})$/.exec(x)?.[1] : undefined)).find(Boolean);
-        if (near) n = Number(near);
+        kind = /unit/i.test(l) ? 'unit' : 'bab'; markIdx = numIdx = k;
+        // Nomor di dekatnya: "1" / "II" sendirian (boleh terselip di tengah judul), "…” 2", atau "1 MENGGAMBAR".
+        for (const j of [k + 1, k - 1, k + 2]) {
+          const x = lines[j]; if (!x) continue;
+          const alone = /^([IVX]+|\d{1,2})$/.exec(x) ?? /\s(\d{1,2})$/.exec(x);
+          if (alone) { n = numOf(alone[1]!); numIdx = j; break; }
+          const withTitle = j === k + 1 ? /^(\d{1,2})\s+(\p{Lu}.*)$/u.exec(x) : null;
+          if (withTitle) { n = Number(withTitle[1]); numIdx = -2 - j; break; } // judul menempel: ditangani di bawah
+        }
       }
     });
     if (!kind) return;
-    // Baris huruf kecil hanya diterima sebagai sambungan judul ("dan Perancangan"), bukan sisa kalimat pemantik.
-    const kept: string[] = [];
-    for (const l of lines) {
-      if (BOILER.test(l) || l.length > 60 || /\s\d{1,3}$/.test(l) || /^[IVX]+$/.test(l) || kept.includes(l)) continue;
-      if (/^(Bagaimana|Mengapa|Apa|Apakah|Siapa|Kapan|Di ?mana|Berapa|Seberapa)\b/i.test(l)) continue; // pertanyaan pemantik tanpa tanda kutip
-      if (/^[a-z]/.test(l) && !(kept.length && /^(dan|dengan|serta|di|ke|pada|untuk)\b/.test(l))) continue;
-      kept.push(l);
+    const QUESTION = /^(Bagaimana|Mengapa|Apa|Apakah|Siapa|Kapan|Di ?mana|Berapa|Seberapa|Tatkala|Setelah mempelajari)\b/i;
+    const isTitle = (l: string, haveSome: boolean) => !BOILER.test(l) && l.length <= 60 && !/\s\d{1,3}$/.test(l) && !/^[IVX]+$/.test(l)
+      && !QUESTION.test(l) && !/\b(mampu|berikut|antara lain|yaitu|sebagai)\s*:$/i.test(l) && /^[\p{L}0-9]/u.test(l)
+      && (!/^[a-z]/.test(l) || (haveSome && /^(dan|dengan|serta|di|ke|pada|untuk)\b/.test(l)));
+    // 1) Judul = baris yang menempel pada penanda Bab/Unit: ke bawah dulu, lalu ke atas (melompati nomor bab).
+    let kept: string[] = [];
+    let start = Math.max(markIdx, numIdx) + 1;
+    if (numIdx <= -2) { const j = -2 - numIdx; kept.push(lines[j]!.replace(/^\d{1,2}\s+/, '')); start = j + 1; numIdx = j; }
+    else if (numIdx > markIdx && numIdx === markIdx + 2) start = markIdx + 1; // "Bab / Judul / II / Judul lanjutan"
+    const allCaps = (x: string) => /\p{Lu}/u.test(x) && !/\p{Ll}/u.test(x);
+    for (let j = start; j < lines.length; j++) {
+      if (j === numIdx) continue;
+      if (!isTitle(lines[j]!, kept.length > 0)) break;
+      if (kept.length && kept.every(allCaps) && !allCaps(lines[j]!)) break; // judul HURUF BESAR lalu keterangan gambar
+      if (!kept.includes(lines[j]!)) kept.push(lines[j]!);
     }
-    let title = kept.join(' ').replace(/\s+/g, ' ').trim();
+    if (!kept.length) {
+      const up: string[] = [];
+      for (let j = Math.min(markIdx, numIdx < 0 ? markIdx : numIdx) - 1; j >= 0 && isTitle(lines[j]!, true); j--) up.unshift(lines[j]!);
+      while (up.length && /^[a-z]/.test(up[0]!)) up.shift(); // sambungan tanpa awal judul bukan judul
+      kept = up.filter((l, k, a) => a.indexOf(l) === k);
+    }
+    // 1b) Judul terpisah dari penanda (mis. di bawah daftar tujuan belajar): blok baris judul pertama di halaman.
+    if (!kept.length) {
+      const run: string[] = [];
+      for (let j = 0; j < lines.length; j++) {
+        if (j === markIdx || j === numIdx) { if (run.length) break; continue; }
+        if (isTitle(lines[j]!, run.length > 0)) { if (!run.includes(lines[j]!)) run.push(lines[j]!); }
+        else if (run.length) break;
+      }
+      while (run.length && /^[a-z]/.test(run[0]!)) run.shift();
+      kept = run;
+    }
+    // 2) Cadangan: semua baris yang bukan keterangan penerbit atau pertanyaan pemantik.
+    if (!kept.length) {
+      for (const l of lines) {
+        if (BOILER.test(l) || l.length > 60 || /\s\d{1,3}$/.test(l) || /^[IVX]+$/.test(l) || kept.includes(l)) continue;
+        if (QUESTION.test(l) || !/^[\p{L}0-9]/u.test(l)) continue; // pertanyaan pemantik, poin tujuan belajar
+        if (/^[a-z]/.test(l) && !(kept.length && /^(dan|dengan|serta|di|ke|pada|untuk)\b/.test(l))) continue;
+        kept.push(l);
+      }
+    }
+    // Nomor bab romawi yang menempel di baris judul ("Menggambar Objek III") dibuang.
+    const nFinal: number = n ?? (out.at(-1)?.n ?? 0) + 1;
+    const roman = toRoman(nFinal).toUpperCase();
+    let title = kept.join(' ').split(/\s+/).filter((w) => w !== roman && !/^[ivx]{1,3}$/.test(w)).join(' ').trim();
     const half = /^(.+?) \1$/.exec(title); // "Judul Judul" (teks berlapis ganda) → "Judul"
     if (half) title = half[1]!;
     title = title.replace(/(\b\S+(?: \S+)+) \1\b/g, '$1'); // "dengan Seni Rupa dengan Seni Rupa" → sekali
-    out.push({ n: n ?? (out.at(-1)?.n ?? 0) + 1, index: i, title, kind });
+    out.push({ n: nFinal, index: i, title, kind });
   });
-  // Harus berurutan naik; buang nomor ganda.
-  return out.filter((o, i, a) => i === 0 || o.n > a[i - 1]!.n);
+  // Nomor bab bisa dimulai ulang di Semester 2 (Bab 1, 2, 3 lagi): lanjutkan urutannya, jangan dibuang.
+  let last = 0;
+  return out.map((o) => { const n = o.n > last ? o.n : last + 1; last = n; return { ...o, n }; });
 }
 
-const NON_CHAPTER = /^(Kata Pengantar|Prakata|Daftar|Petunjuk|Glosarium|Indeks|Profil|Biodata|Lampiran|Gambar|Tabel|Riwayat)/i;
+const NON_CHAPTER = /^(Kata Pengantar|Prakata|Daftar|Petunjuk|Glosarium|Indeks|Profil|Biodata|Lampiran|Gambar|Tabel|Riwayat|Rangkuman|Refleksi|Releksi|Asesmen|Pengayaan|Latihan Soal|Uji Kompetensi|Kunci Jawaban|Penilaian)\b/i;
 
 /** Membaca daftar isi: entri utama yang langsung diikuti "A. …" dianggap bab. "Panduan Umum/Khusus" dianggap bagian. */
 export function tocTopEntries(pages: string[]): { title: string; printed: number; kind: 'bab' | 'unit' | 'bagian' }[] {
@@ -335,10 +383,17 @@ export function tocTopEntries(pages: string[]): { title: string; printed: number
       if (l) lines.push(l);
     }
   }
-  const out: { title: string; printed: number; kind: 'bab' | 'unit' | 'bagian' }[] = [];
+  const out: { title: string; printed: number; kind: 'bab' | 'unit' | 'bagian'; marked: boolean }[] = [];
   for (let i = 0; i < lines.length; i++) {
     let l = lines[i]!;
     if (/^(Bab|BAB|Unit|UNIT)$/.test(l) && lines[i + 1] && !/^[A-Z]\.\s/.test(lines[i + 1]!)) l = `${l} ${lines[i + 1]}`; // "Bab" di baris sendiri, bukan sebelum "A. …"
+    // "BAB 1 Profil …" yang judulnya berlanjut ke baris berikut sampai bertemu nomor halaman.
+    if (/^(Bab|BAB|Unit|UNIT)\s+([IVX]+|\d{1,2})\b/.test(l) && !/\s\d{1,3}$/.test(l)) {
+      for (let k = i + 1; k < Math.min(lines.length, i + 4) && !/\s\d{1,3}$/.test(l); k++) {
+        if (/^([A-Z]|\d{1,2})\.\s/.test(lines[k]!) || /^(Bab|BAB|Unit|UNIT)\b/.test(lines[k]!) || NON_CHAPTER.test(lines[k]!) || /\s[ivxlc]+$/.test(lines[k]!) || /^[IVX]+$/.test(lines[k]!)) break;
+        l = `${l} ${lines[k]}`; i = k;
+      }
+    }
     const m = /^(.*\S)\s+(\d{1,3})$/.exec(l);
     if (!m || /^([A-Z]|\d{1,2}|[a-z])\.\s/.test(l) || NON_CHAPTER.test(l)) continue;
     const next = lines.slice(i + 1, i + 4).find((x) => /^([A-Z]|\d{1,2})\.\s/.test(x));
@@ -347,10 +402,13 @@ export function tocTopEntries(pages: string[]): { title: string; printed: number
     const kind: 'bab' | 'unit' | 'bagian' = /^Panduan (Umum|Khusus)$/i.test(title) ? 'bagian' : /^unit/i.test(m[1]!) ? 'unit' : 'bab';
     if (title.length < 3 || /^[A-Z]\.\s/.test(title)) continue; // subjudul "A. Pendahuluan" bukan bab
     title = title.replace(/\s+/g, ' ');
-    out.push({ title, printed: Number(m[2]), kind });
+    out.push({ title, printed: Number(m[2]), kind, marked: /^(Bab|BAB|Unit|UNIT)\s+([IVX]+|\d{1,2})\b/.test(m[1]!) });
   }
+  // Bila daftar isi menandai bab dengan "BAB n", entri tanpa penanda itu (subbagian) bukan bab.
+  const marked = out.filter((e) => e.marked);
+  const kept = marked.length >= 2 ? out.filter((e) => e.marked || e.kind === 'bagian') : out;
   // Nomor halaman bab harus naik.
-  return out.filter((e, i, a) => i === 0 || e.printed > a[i - 1]!.printed);
+  return kept.filter((e, i, a) => i === 0 || e.printed > a[i - 1]!.printed).map((e) => ({ title: e.title, printed: e.printed, kind: e.kind }));
 }
 
 type Detected = { chapters: ChapterProposal[]; warnings: string[] };
@@ -388,12 +446,15 @@ export function detectChapters(pages: string[], labels: PageLabel[]): Detected {
   if (so === sn && so > 0) {
     const on = new Map(viaOpener.chapters.filter((c) => c.kind !== 'bagian').map((c) => [c.ordinal, c.startIndex]));
     const nn = normal.chapters.filter((c) => c.kind !== 'bagian');
-    if (nn.every((c) => on.has(c.ordinal) && on.get(c.ordinal)! <= c.startIndex) && nn.some((c) => on.get(c.ordinal)! < c.startIndex)) {
-      // Halaman awal dari halaman pembuka; judul dari cara biasa bila maknanya sama (biasanya lebih rapi).
+    if (nn.every((c) => on.has(c.ordinal) && on.get(c.ordinal)! <= c.startIndex)) {
+      // Halaman awal dari halaman pembuka. Judul: bila maknanya sama, pakai yang lebih lengkap (tetapi wajar dan tidak berlapis).
       const titles = new Map(nn.map((c) => [c.ordinal, c.title]));
+      const ok = (t: string) => t.length <= 90 && !looksGarbled(t) && !/^[—–-]/.test(t);
       const chapters = viaOpener.chapters.map((c) => {
         const t = titles.get(c.ordinal);
-        return t && titleOverlap(t, c.title) >= 0.5 ? { ...c, title: t } : c;
+        if (!t || titleOverlap(t, c.title) < 0.5) return c;
+        const best = [t, c.title].filter(ok).sort((a, b) => b.length - a.length)[0];
+        return { ...c, title: best ?? c.title };
       });
       return { ...viaOpener, chapters };
     }
@@ -471,7 +532,10 @@ function detectChaptersWith(pages: string[], labels: PageLabel[], useOpeners: bo
     for (const n of ords) {
       const t = tocPath.get(n), h = headPath.get(n);
       let pick: { index: number; title: string; kind: 'bab' | 'unit'; running?: boolean }; let source: ChapterProposal['source'];
-      if (h?.opener) { pick = { ...h, title: t && titleOverlap(t.title, h.title) >= 0.5 ? t.title : h.title.length >= 3 ? h.title : t?.title ?? '' }; source = t && Math.abs(t.index - h.index) <= 2 ? 'gabungan' : 'judul_halaman'; }
+      if (h?.opener) {
+        const both = t && titleOverlap(t.title, h.title) >= 0.5;
+        const longer = both ? [t!.title, h.title].filter((x) => x.length <= 90 && !looksGarbled(x)).sort((a, b) => b.length - a.length)[0] : undefined;
+        pick = { ...h, title: longer ?? (h.title.length >= 3 ? h.title : t?.title ?? '') }; source = t && Math.abs(t.index - h.index) <= 2 ? 'gabungan' : 'judul_halaman'; }
       else if (t && h && Math.abs(t.index - h.index) <= 2) { pick = t; source = 'gabungan'; }
       else if (t && h) { const useHead = !h.running && overlap(t.title, h.title) >= 0.5; pick = useHead ? { ...h, title: t.title } : t; source = useHead ? 'gabungan' : 'daftar_isi'; }
       else if (t) { pick = t; source = 'daftar_isi'; }

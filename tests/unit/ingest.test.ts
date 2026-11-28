@@ -191,3 +191,32 @@ describe('buku bergaya Prakarya (halaman pembuka unit, nomor bergeser)', () => {
     expect(looksGarbled('Simulasi Pasar, Magang dan Lokakarya')).toBe(false);
   });
 });
+
+describe('format buku SMK (Kriya, DKV)', () => {
+  it('hak cipta bertanda © dan judul buku siswa tanpa kata "Buku Siswa" terbaca', () => {
+    const m = extractMetadata(['SMK/MAK KELAS X\nKEMENTERIAN\n2022', 'Hak Cipta © 2022 pada Kementerian Uji Republik Indonesia\nDasar-Dasar Desain Komunikasi Visual\nuntuk SMK/MAK Kelas X Semester 1\nPenulis\nAni']);
+    expect(m.copyrightHolder).toBe('Kementerian Uji Republik Indonesia');
+    expect(m.subject).toBe('Dasar-Dasar Desain Komunikasi Visual');
+  });
+  it('daftar isi "BAB 1 judul yang terpecah … 35": subbagian Rangkuman/Asesmen/Pengayaan bukan bab', () => {
+    const toc = ['Daftar Isi', 'BAB 1 Profil Technopreneur, Peluang Usaha, dan Profesi di Bidang', 'Desain Komunikasi Visual........ 1', 'A. Technopreneur ..... 3',
+      'Rangkuman ..... 13', 'Asesmen ..... 14', 'Pengayaan ..... 16', 'BAB 2 Keutamaan Keselamatan dan Kesehatan Kerja..... 17', 'A. Keselamatan pada Individu ..... 19'].join('\n');
+    expect(tocTopEntries([toc]).map((e) => [e.title, e.printed])).toEqual([
+      ['Profil Technopreneur, Peluang Usaha, dan Profesi di Bidang Desain Komunikasi Visual', 1], ['Keutamaan Keselamatan dan Kesehatan Kerja', 17]]);
+  });
+  it('halaman pembuka "PANDUAN KHUSUS BAB I", judul HURUF BESAR lalu pertanyaan/keterangan gambar', () => {
+    const p = ['x', 'PANDUAN KHUSUS BAB I\nPROSES BISNIS DI INDUSTRI\nKREATIF BIDANG KRIYA\nSiswa-siswa ini sedang menata karya\nPenulis: A\nISBN 978-623-000',
+      'BAB II\nPERKEMBANGAN TEKNOLOGI\nKEMENTERIAN\nPenulis: A\nISBN 978-623-000\nBagaimana pengaruh revolusi industri?'];
+    expect(openerPages(p, 0).map((o) => [o.n, o.title])).toEqual([[1, 'PROSES BISNIS DI INDUSTRI KREATIF BIDANG KRIYA'], [2, 'PERKEMBANGAN TEKNOLOGI']]);
+  });
+  it('judul di atas penanda, terhalang daftar tujuan belajar; nomor bab romawi di tengah judul dibuang', () => {
+    const p = ['x', 'Setelah mempelajari bab ini, kalian mampu:\n﷔ menjelaskan konsep dasar;\nSketsa\ndan Ilustrasi\nPenulis : A\nISBN : 978\nBAB 5',
+      'Penulis: A\nISBN: 978\nBab\nMenggambar Objek VI\ndengan Proporsi'];
+    expect(openerPages(p, 0).map((o) => [o.n, o.title])).toEqual([[5, 'Sketsa dan Ilustrasi'], [6, 'Menggambar Objek dengan Proporsi']]);
+  });
+  it('nomor bab yang dimulai ulang di Semester 2 tidak membuang bab', () => {
+    const op = (n: number, t: string) => `${t}\nPenulis : A\nISBN : 978\nBAB ${n}`;
+    expect(openerPages(['x', op(1, 'Satu'), op(2, 'Dua'), op(1, 'Tipografi'), op(2, 'Fotografi')], 0).map((o) => [o.n, o.title]))
+      .toEqual([[1, 'Satu'], [2, 'Dua'], [3, 'Tipografi'], [4, 'Fotografi']]);
+  });
+});

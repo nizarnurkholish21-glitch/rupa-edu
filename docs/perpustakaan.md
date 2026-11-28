@@ -22,22 +22,22 @@
 
 Untuk developer: `npm run import:books -- <berkas…>` dengan `DATABASE_URL` mengimpor lewat koneksi database langsung; `npm run ingest:report -- <masukan> <keluaran>` membuat laporan mutu tanpa menyentuh database. Keluaran berisi teks buku: jangan di-commit.
 
-## Mutu pemrosesan otomatis (17 buku, 28 Nov 2026)
+## Mutu pemrosesan otomatis (22 buku, 29 Nov 2026)
 
-Koleksi: 14 buku Seni Rupa/Dasar-Dasar Seni Rupa (SD–SMK) + 3 Buku Panduan Guru *Prakarya dan Kewirausahaan: Kerajinan* SMA/MA Kelas X–XII.
+Koleksi: 14 buku Seni Rupa/Dasar-Dasar Seni Rupa (SD–SMK), 3 Buku Panduan Guru *Prakarya dan Kewirausahaan: Kerajinan* SMA/MA X–XII, dan 5 buku SMK Kelas X: *Dasar-Dasar Desain dan Produksi Kriya* (siswa, guru) dan *Dasar-Dasar Desain Komunikasi Visual* (siswa Semester 1 & 2, guru).
 
 | Ukuran | Hasil |
 | --- | --- |
 | Buku diproses tanpa galat | 17/17 (3.974 halaman, 6.153 potongan pencarian) |
 | Nomor halaman cetak terdeteksi | 93–98% per buku (sebelumnya 52–98%); sisanya disimpulkan dan ditandai "perkiraan" |
-| Bab/unit yang judulnya cocok dengan halaman awalnya | 79/86 (92%); 16/17 buku tanpa koreksi bab |
+| Bab/unit yang judulnya cocok dengan halaman awalnya | 115/118 (97%); 21/22 buku tanpa koreksi bab (pembacaan PDF di browser pada 6 PDF juga benar) |
 | Buku Prakarya X–XII | 13/13 unit benar, halaman awal sama dengan daftar isi |
-| Perlu koreksi manual | Panduan Guru SD Kelas IV (sebagian judul bab). Unggahan PDF bisa sedikit berbeda dari .txt (mis. 1 bab palsu pada Dasar-Dasar Seni Rupa X Sem 2) — selalu tinjau |
+| Perlu koreksi manual | Panduan Guru SD Kelas IV (3 judul bab). Penulis kedua DKV Semester 2 terbaca "wi Kurnia Kuiwahyuni" karena huruf di halaman hak cipta PDF-nya cacat (koreksi: Dwi Kurnia Kuswahyuni). Unggahan PDF bisa sedikit berbeda dari .txt (mis. 1 bab palsu pada Dasar-Dasar Seni Rupa X Sem 2) — selalu tinjau |
 | Uji ujung ke ujung (buku siswa Dasar-Dasar Seni Rupa X Semester 2) | Metadata, 3 bab (hlm 1, 53, 109), "arsiran hatching" → hlm 17–18, "proyeksi ortogonal" → semua di Bab 2; siswa sekolah lain tidak mendapat hasil |
 
 Cara membaca yang dipakai:
 - **Nomor halaman**: selisih antara urutan halaman berkas dan nomor cetak dihitung per bagian buku (±12 halaman), karena PDF sering kehilangan atau menyisipkan halaman tanpa nomor. Halaman sisipan yang nomornya akan kembar dengan halaman lain dibiarkan **tanpa nomor** (tampil "Halaman berkas N"), bukan ditebak.
-- **Bab/unit**: (1) daftar isi, (2) judul di awal halaman, dan (3) halaman pembuka bab/unit bergaya Kemendikbudristek (memuat "Penulis" dan "ISBN", penanda Bab/Unit boleh menempel di baris ISBN). Cara (3) dipakai bila menghasilkan lebih banyak bab yang bersih dan terverifikasi, atau sama banyak tetapi halaman awalnya lebih awal (judul berjalan di tengah bab tidak dijadikan awal bab); judul tetap diambil dari daftar isi bila maknanya sama.
+- **Bab/unit**: (1) daftar isi, (2) judul di awal halaman, dan (3) halaman pembuka bab/unit bergaya Kemendikbudristek (memuat "Penulis" dan "ISBN"; penanda "Bab/Unit/PANDUAN KHUSUS BAB" boleh menempel di baris ISBN; judul diambil dari baris yang menempel pada penanda, melewati pertanyaan pemantik, tujuan belajar, keterangan gambar, dan nomor bab; nomor bab yang dimulai ulang di Semester 2 dilanjutkan). Cara (3) dipakai bila menghasilkan lebih banyak bab yang bersih dan terverifikasi, atau sama banyak tetapi halaman awalnya lebih awal (judul berjalan di tengah bab tidak dijadikan awal bab); judul tetap diambil dari daftar isi bila maknanya sama.
 - **Mata pelajaran & judul** dibaca dari baris "Buku Panduan Guru/Siswa <mapel> untuk <jenjang> Kelas …", jadi berlaku untuk mapel selain Seni Rupa.
 
 Berkas `.txt` tidak memiliki penanda halaman resmi; pemisahnya disimpulkan dari baris kosong. Hasilnya cocok untuk buku-buku ini, tetapi bila memiliki PDF aslinya, unggah PDF agar nomor halaman lebih akurat.

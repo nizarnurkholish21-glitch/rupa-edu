@@ -39,11 +39,13 @@ describe.skipIf(!REAL)('Buku nyata: Dasar-Dasar Seni Rupa Kelas X Semester 2', (
     expect(rows[0].authors).toEqual(['Giriluhita Retno Cahyaningsih', 'Haeni Purwanto']);
     expect(rows[0].isbn).toContain('978-623-194-552-5');
   });
-  it('tiga bab sesuai daftar isi buku (hlm 1, 53, 109)', async () => {
+  // Bab dimulai di halaman pembukanya. Bab 1 dan 2: halaman pembuka = nomor di daftar isi (1, 53).
+  // Bab 3: halaman pembuka ("Bab 3 · Desain Dasar Tiga Dimensi") hlm 107; daftar isi menunjuk halaman isi pertamanya, 109.
+  it('tiga bab mulai di halaman pembukanya (hlm 1, 53, 107)', async () => {
     const { rows } = await pool.query(
       `select c.ordinal, p.printed_label from public.book_chapters c join public.book_pages p on p.book_id = c.book_id and p.page_index = c.start_index
        where c.book_id = $1 and c.kind <> 'bagian' order by c.ordinal`, [bookId]);
-    expect(rows.map((r) => [r.ordinal, r.printed_label])).toEqual([[1, '1'], [2, '53'], [3, '109']]);
+    expect(rows.map((r) => [r.ordinal, r.printed_label])).toEqual([[1, '1'], [2, '53'], [3, '107']]);
   });
   it('siswa sekolah A menemukan "jenis arsiran" di halaman 17–18 buku', async () => {
     const rows = await as(pool, SISWA_A, async (c) => (await c.query(`select printed_label from public.search_book_chunks('arsiran hatching')`)).rows);
