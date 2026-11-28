@@ -177,6 +177,11 @@ describe('buku bergaya Prakarya (halaman pembuka unit, nomor bergeser)', () => {
     const pages = ['x', 'UNIT\nJudul Satu\nPenulis : A\nISBN : 1', 'isi', 'Unit 2\nJudul Dua\nPenulis : A\nISBN : 1'];
     expect(openerPages(pages, 0).map((o) => [o.n, o.title])).toEqual([[1, 'Judul Satu'], [2, 'Judul Dua']]);
   });
+  it('penanda bab yang menempel di baris ISBN ("ISBN 978-… BAB II"); judul berjalan dan pengulangan dibuang', () => {
+    const pages = ['x', 'KEMENTERIAN\nPanduan Guru Seni Rupa untuk SMP/MTs Kelas VIII\nPenulis: A dan B\nISBN 978-623-000-000-0 BAB II\nBerkreasi Seni Dua Dimensi\nPanduan Khusus',
+      'Bercerita dengan Seni Rupa 77\nBercerita\ndengan Seni Rupa\ndengan Seni Rupa\nPenulis: A\nISBN 978-623-000-000-0\nBAB III'];
+    expect(openerPages(pages, 0).map((o) => [o.n, o.title])).toEqual([[2, 'Berkreasi Seni Dua Dimensi'], [3, 'Bercerita dengan Seni Rupa']]);
+  });
   it('mengenali judul dari teks berlapis ganda', () => {
     expect(looksGarbled('Membuat K Membuat Konstruksi onstruksi Sederhana')).toBe(true);
     expect(looksGarbled('Simulasi Pasar, Magang dan Lokakarya')).toBe(false);

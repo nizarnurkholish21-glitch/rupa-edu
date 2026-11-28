@@ -282,15 +282,16 @@ function tocChapters(pages: string[], fm: number): { n: number; kind: 'bab' | 'u
  */
 export function openerPages(pages: string[], fm: number): { n: number; index: number; title: string; kind: 'bab' | 'unit' }[] {
   const out: { n: number; index: number; title: string; kind: 'bab' | 'unit' }[] = [];
-  const BOILER = /KEMENTERIAN|REPUBLIK INDONESIA|^Buku (Panduan Guru|Siswa)|^untuk\s|^Penulis\s*:|^ISBN\s*:|^Bagian\b|^(Unit|UNIT|Bab|BAB)\b|^\d{1,3}$|[“”"?]/i;
+  const BOILER = /KEMENTERIAN|REPUBLIK INDONESIA|^Buku (Panduan Guru|Siswa)|^Panduan (Guru|Khusus|Umum)\b|^untuk\s|^Penulis\s*:|^ISBN\b|^Bagian\b|^(Unit|UNIT|Bab|BAB)\b|^\d{1,3}$|[“”"?]/i;
   pages.forEach((p, i) => {
     if (i <= fm) return;
     const lines = p.split('\n').map((l) => l.trim()).filter(Boolean);
-    if (lines.length > 30 || !lines.some((l) => /^Penulis\s*:/i.test(l)) || !lines.some((l) => /^ISBN\s*:/i.test(l))) return;
+    if (lines.length > 30 || !lines.some((l) => /^Penulis\s*:/i.test(l)) || !lines.some((l) => /^ISBN\b/i.test(l))) return;
     let n: number | null = null; let kind: 'bab' | 'unit' | null = null;
     lines.forEach((l, k) => {
       if (n !== null) return;
-      const full = /^(Unit|Bab)\s+(\d{1,2}|[IVX]+)$/i.exec(l);
+      // "Unit 2" sendirian, atau menempel di akhir baris ISBN: "ISBN 978-… BAB I".
+      const full = /^(Unit|Bab)\s+(\d{1,2}|[IVX]+)$/i.exec(l) ?? (/^ISBN\b/i.test(l) ? /\b(UNIT|Unit|BAB|Bab)\s+(\d{1,2}|[IVX]+)$/.exec(l) : null);
       if (full) { n = numOf(full[2]!); kind = /unit/i.test(full[1]!) ? 'unit' : 'bab'; return; }
       if (/^(UNIT|Unit|BAB|Bab)$/.test(l)) {
         kind = /unit/i.test(l) ? 'unit' : 'bab';
@@ -302,11 +303,14 @@ export function openerPages(pages: string[], fm: number): { n: number; index: nu
     // Baris huruf kecil hanya diterima sebagai sambungan judul ("dan Perancangan"), bukan sisa kalimat pemantik.
     const kept: string[] = [];
     for (const l of lines) {
-      if (BOILER.test(l) || l.length > 60) continue;
+      if (BOILER.test(l) || l.length > 60 || /\s\d{1,3}$/.test(l) || /^[IVX]+$/.test(l) || kept.includes(l)) continue;
       if (/^[a-z]/.test(l) && !(kept.length && /^(dan|dengan|serta|di|ke|pada|untuk)\b/.test(l))) continue;
       kept.push(l);
     }
-    const title = kept.join(' ').replace(/\s+/g, ' ').trim();
+    let title = kept.join(' ').replace(/\s+/g, ' ').trim();
+    const half = /^(.+?) \1$/.exec(title); // "Judul Judul" (teks berlapis ganda) → "Judul"
+    if (half) title = half[1]!;
+    title = title.replace(/(\b\S+(?: \S+)+) \1\b/g, '$1'); // "dengan Seni Rupa dengan Seni Rupa" → sekali
     out.push({ n: n ?? (out.at(-1)?.n ?? 0) + 1, index: i, title, kind });
   });
   // Harus berurutan naik; buang nomor ganda.
@@ -348,6 +352,13 @@ export function tocTopEntries(pages: string[]): { title: string; printed: number
 
 type Detected = { chapters: ChapterProposal[]; warnings: string[] };
 
+const wordSet = (x: string) => new Set(x.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3));
+/** Kemiripan judul: proporsi kata (>3 huruf) yang sama terhadap judul yang lebih pendek. */
+function titleOverlap(a: string, b: string): number {
+  const A = wordSet(a), B = wordSet(b); let n = 0; A.forEach((w) => { if (B.has(w)) n++; });
+  return A.size && B.size ? n / Math.min(A.size, B.size) : 0;
+}
+
 /** Skor mutu: bab yang judulnya wajar dan benar-benar muncul di halaman awalnya. */
 function chapterScore(pages: string[], d: Detected): number {
   return verifyChapters(pages, d.chapters).filter((c) => c.kind !== 'bagian' && c.verified && !/^(Bab|Unit) \d+$/.test(c.title) && c.title.length <= 80 && !looksGarbled(c.title)).length;
@@ -366,7 +377,25 @@ export function looksGarbled(title: string): boolean {
 export function detectChapters(pages: string[], labels: PageLabel[]): Detected {
   const normal = detectChaptersWith(pages, labels, false);
   const viaOpener = detectChaptersWith(pages, labels, true);
-  return viaOpener && chapterScore(pages, viaOpener) > chapterScore(pages, normal) ? viaOpener : normal;
+  if (!viaOpener) return normal;
+  const so = chapterScore(pages, viaOpener), sn = chapterScore(pages, normal);
+  if (so > sn) return viaOpener;
+  // Nilai sama: halaman pembuka menang bila mencakup bab yang sama dan tidak pernah lebih lambat
+  // (judul berjalan di tengah bab tidak boleh dijadikan awal bab).
+  if (so === sn && so > 0) {
+    const on = new Map(viaOpener.chapters.filter((c) => c.kind !== 'bagian').map((c) => [c.ordinal, c.startIndex]));
+    const nn = normal.chapters.filter((c) => c.kind !== 'bagian');
+    if (nn.every((c) => on.has(c.ordinal) && on.get(c.ordinal)! <= c.startIndex) && nn.some((c) => on.get(c.ordinal)! < c.startIndex)) {
+      // Halaman awal dari halaman pembuka; judul dari cara biasa bila maknanya sama (biasanya lebih rapi).
+      const titles = new Map(nn.map((c) => [c.ordinal, c.title]));
+      const chapters = viaOpener.chapters.map((c) => {
+        const t = titles.get(c.ordinal);
+        return t && titleOverlap(t, c.title) >= 0.5 ? { ...c, title: t } : c;
+      });
+      return { ...viaOpener, chapters };
+    }
+  }
+  return normal;
 }
 
 function detectChaptersWith(pages: string[], labels: PageLabel[], useOpeners: true): Detected | null;
@@ -439,7 +468,7 @@ function detectChaptersWith(pages: string[], labels: PageLabel[], useOpeners: bo
     for (const n of ords) {
       const t = tocPath.get(n), h = headPath.get(n);
       let pick: { index: number; title: string; kind: 'bab' | 'unit'; running?: boolean }; let source: ChapterProposal['source'];
-      if (h?.opener) { pick = { ...h, title: h.title.length >= 3 ? h.title : t?.title ?? '' }; source = t && Math.abs(t.index - h.index) <= 2 ? 'gabungan' : 'judul_halaman'; }
+      if (h?.opener) { pick = { ...h, title: t && titleOverlap(t.title, h.title) >= 0.5 ? t.title : h.title.length >= 3 ? h.title : t?.title ?? '' }; source = t && Math.abs(t.index - h.index) <= 2 ? 'gabungan' : 'judul_halaman'; }
       else if (t && h && Math.abs(t.index - h.index) <= 2) { pick = t; source = 'gabungan'; }
       else if (t && h) { const useHead = !h.running && overlap(t.title, h.title) >= 0.5; pick = useHead ? { ...h, title: t.title } : t; source = useHead ? 'gabungan' : 'daftar_isi'; }
       else if (t) { pick = t; source = 'daftar_isi'; }
