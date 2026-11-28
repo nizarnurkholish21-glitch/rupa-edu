@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { sanitizeDeep } from '@/lib/library/sanitize';
 
 async function staffDb() {
   const user = await getCurrentUser();
@@ -173,7 +174,7 @@ const NewBookSchema = z.object({
 
 export async function createUploadedBook(input: unknown): Promise<{ id: string; slug: string } | { error: string }> {
   const { db, user } = await staffDb();
-  const b = NewBookSchema.parse(input);
+  const b = NewBookSchema.parse(sanitizeDeep(input));
   if (b.source_sha256) {
     const { data: dup } = await db.from('books').select('slug').eq('source_sha256', b.source_sha256).maybeSingle();
     if (dup) return { error: `Berkas yang sama sudah pernah diunggah (${dup.slug}).` };
@@ -202,6 +203,7 @@ const ChaptersSchema = z.array(z.object({
 export async function appendUploadPart(bookId: string, part: { pages?: unknown; chunks?: unknown; chapters?: unknown }): Promise<{ ok: true } | { error: string }> {
   const { db } = await staffDb();
   const id = z.string().uuid().parse(bookId);
+  part = sanitizeDeep(part); // lapis terakhir: tanpa NUL atau pecahan surrogate yang ditolak PostgreSQL
   if (part.pages) {
     const { error } = await db.from('book_pages').insert(PagesSchema.parse(part.pages).map((p) => ({ ...p, book_id: id })));
     if (error) return { error: error.message };

@@ -1,5 +1,6 @@
 // Mengubah hasil pemrosesan menjadi baris database. Dipakai skrip impor dan unggah dari browser.
 import type { IngestResult } from './ingest';
+import { sanitizeDeep } from './sanitize';
 
 export interface BookRow {
   slug: string; title: string; book_type: string; level: string | null; grade: number | null; semester: number | null;
@@ -23,7 +24,7 @@ export function bookRow(r: IngestResult, opts: { slug?: string; fileName?: strin
   const m = r.metadata;
   const gov = isGovernmentBook(m.copyrightHolder);
   const subject = m.subject ?? 'Belum diisi';
-  return {
+  return sanitizeDeep({
     slug: opts.slug ?? slugify(m.title ?? opts.fileName ?? 'buku'),
     title: m.title ?? opts.fileName ?? 'Tanpa judul',
     book_type: m.bookType, level: m.level, grade: m.grade, semester: m.semester, subject,
@@ -38,23 +39,24 @@ export function bookRow(r: IngestResult, opts: { slug?: string; fileName?: strin
     page_count: r.pageCount, label_coverage: Number(r.labelCoverage.toFixed(3)),
     metadata_public: true, content_public: gov, allow_ai_processing: false, status: 'perlu_tinjauan',
     source_file_name: opts.fileName ?? null, source_sha256: opts.sha256 ?? null, warnings: r.warnings,
-  };
+  });
 }
 
 export function pageRows(r: IngestResult) {
-  return r.pages.map((content, page_index) => ({
+  return sanitizeDeep(r.pages.map((content, page_index) => ({
     page_index, content, printed_label: r.labels[page_index]?.label ?? null,
     label_confidence: r.labels[page_index]?.confidence ?? 'tidak_diketahui',
-  }));
+  })));
 }
 
 export function chapterRows(r: IngestResult) {
-  return r.chapters.map((c) => ({
+  // Pemotongan (slice) bisa memisahkan pasangan surrogate; dibersihkan sesudahnya.
+  return sanitizeDeep(r.chapters.map((c) => ({
     ordinal: c.ordinal, kind: c.kind, title: c.title.slice(0, 300), start_index: c.startIndex, end_index: c.endIndex,
     source: c.source, auto_verified: Boolean(c.verified), reviewed: false,
-  }));
+  })));
 }
 
 export function chunkRows(r: IngestResult) {
-  return r.chunks.map((c) => ({ page_index: c.pageIndex, ord: c.ord, content: c.content.slice(0, 4000) }));
+  return sanitizeDeep(r.chunks.map((c) => ({ page_index: c.pageIndex, ord: c.ord, content: c.content.slice(0, 4000) })));
 }

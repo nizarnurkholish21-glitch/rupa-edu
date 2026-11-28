@@ -2,6 +2,8 @@
 // Murni TypeScript tanpa dependensi Node/browser, sehingga bisa dipakai di skrip maupun di browser admin.
 // Semua hasil otomatis bersifat USULAN: bab dan metadata wajib ditinjau manusia sebelum buku berstatus "siap".
 
+import { sanitizeText } from './sanitize';
+
 export type LabelConfidence = 'terdeteksi' | 'disimpulkan' | 'tidak_diketahui';
 
 export interface PageLabel {
@@ -75,7 +77,7 @@ const LIGATURE_FIXES: [RegExp, string][] = [
 
 /** Membersihkan artefak ekstraksi yang umum: tanda hubung lunak, spasi ganda, ligatur fi/fl yang hilang. */
 export function cleanText(s: string): string {
-  let t = s.replace(/­/g, '-').replace(/[ \t ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n');
+  let t = sanitizeText(s).replace(/­/g, '-').replace(/[ \t ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n');
   for (const [re, rep] of LIGATURE_FIXES) t = t.replace(re, rep);
   // Huruf renggang pada penanda bab ("B a b", "U N I T") dari pembacaan PDF di browser.
   t = t.replace(/(^|\n)B ?a ?b(?= |\n|$)/g, '$1Bab').replace(/(^|\n)B A B(?= |\n|$)/g, '$1BAB').replace(/(^|\n)U ?n ?i ?t(?= |\n|$)/g, '$1Unit').replace(/(^|\n)U N I T(?= |\n|$)/g, '$1UNIT');
@@ -606,8 +608,8 @@ export function chunkPages(pages: string[], maxLen = 1200): Chunk[] {
       let cut = rest.lastIndexOf('. ', maxLen);
       if (cut < maxLen * 0.5) cut = rest.lastIndexOf(' ', maxLen);
       if (cut <= 0) cut = maxLen;
-      out.push({ pageIndex, ord: ord++, content: rest.slice(0, cut + 1).trim() });
-      rest = rest.slice(cut + 1).trim();
+      out.push({ pageIndex, ord: ord++, content: sanitizeText(rest.slice(0, cut + 1)).trim() }); // potongan bisa memisah pasangan surrogate
+      rest = sanitizeText(rest.slice(cut + 1)).trim();
     }
   });
   return out;
