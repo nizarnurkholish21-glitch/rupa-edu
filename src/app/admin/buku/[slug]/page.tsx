@@ -6,7 +6,7 @@ import { Footer } from '@/components/Footer';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { getBook, getChapters, getLabels, LICENSE_LABEL, STATUS_LABEL } from '@/lib/library/queries';
-import { saveChapters, setBookAccess, setBookStatus, updateBookMeta } from '../actions';
+import { deleteBook, saveChapters, setBookAccess, setBookStatus, updateBookMeta } from '../actions';
 
 export const metadata: Metadata = { title: 'Tinjau buku', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -46,6 +46,7 @@ export default async function TinjauBukuPage({ params, searchParams }: Props) {
           {' · '}<Link href={`/perpustakaan/${book.slug}`}>Lihat sebagai pembaca</Link>
         </p>
         {tersimpan && SAVED[tersimpan] ? <div className="notice" role="status" style={{ marginTop: 16 }}><strong>{SAVED[tersimpan]}</strong></div> : null}
+        {galat === 'konfirmasi-hapus' ? <div className="notice notice-danger" role="alert" style={{ marginTop: 16 }}><strong>Buku belum dihapus</strong>Ketik HAPUS (huruf besar) di kotak konfirmasi untuk menghapus.</div> : null}
         {galat === 'bab-kosong' ? <div className="notice notice-danger" role="alert" style={{ marginTop: 16 }}><strong>Belum bisa ditandai siap</strong>Isi minimal satu bab terlebih dahulu.</div> : null}
         {book.warnings.length ? (
           <div className="notice" style={{ marginTop: 16 }}>
@@ -161,6 +162,20 @@ export default async function TinjauBukuPage({ params, searchParams }: Props) {
                 <button className="btn btn-secondary" type="submit">Tarik buku</button></form>
             ) : null}
           </div>
+        </section>
+
+        {/* 5. Hapus */}
+        <section aria-labelledby="judul-hapus" style={{ marginTop: 40, maxWidth: '72ch' }}>
+          <h2 id="judul-hapus" className="t-heading-2">5. Hapus buku</h2>
+          <p className="t-body-sm muted" style={{ marginTop: 4 }}>Menghapus buku ini beserta seluruh halaman, bab, dan hasil pencariannya. Tidak bisa dibatalkan. Pakai ini bila buku perlu diunggah ulang (misalnya hasil pembacaan lama kurang rapi); berkas yang sama baru bisa diunggah lagi setelah dihapus.</p>
+          <form action={deleteBook} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'end', marginTop: 12 }}>
+            <input type="hidden" name="id" value={book.id} /><input type="hidden" name="slug" value={book.slug} />
+            <div className="field" style={{ margin: 0 }}>
+              <label htmlFor="konfirmasi">Ketik <strong>HAPUS</strong> untuk mengonfirmasi</label>
+              <input id="konfirmasi" name="konfirmasi" autoComplete="off" required />
+            </div>
+            <button className="btn btn-danger" type="submit">Hapus buku ini</button>
+          </form>
         </section>
       </main>
       <Footer />

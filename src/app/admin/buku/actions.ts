@@ -115,6 +115,21 @@ export async function setBookStatus(formData: FormData) {
   redirect(`/admin/buku/${data.slug}?tersimpan=status`);
 }
 
+/** Menghapus buku beserta halaman, bab, potongan, dan aksesnya (cascade). Wajib mengetik HAPUS. Tercatat di audit. */
+export async function deleteBook(formData: FormData) {
+  const { db } = await staffDb();
+  const id = z.string().uuid().parse(formData.get('id'));
+  const slug = String(formData.get('slug'));
+  if (String(formData.get('konfirmasi') ?? '').trim().toUpperCase() !== 'HAPUS') redirect(`/admin/buku/${slug}?galat=konfirmasi-hapus#judul-hapus`);
+  const { data: book } = await db.from('books').select('title,source_sha256').eq('id', id).single();
+  await db.rpc('log_event', { p_action: 'book.deleted', p_school: null, p_target_table: 'books', p_target_id: id, p_meta: { title: book?.title ?? null, sha256: book?.source_sha256 ?? null } });
+  const { error } = await db.from('books').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+  revalidatePath('/admin/buku');
+  revalidatePath('/perpustakaan');
+  redirect('/admin/buku?dihapus=1');
+}
+
 export async function setBookAccess(formData: FormData) {
   const { db } = await staffDb();
   const id = z.string().uuid().parse(formData.get('id'));

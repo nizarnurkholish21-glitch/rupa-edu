@@ -130,3 +130,25 @@ describe('Staf dan aturan status', () => {
     expect(n).toBe(1);
   });
 });
+
+describe('Menghapus buku (untuk unggah ulang)', () => {
+  const count = async (table: string) => Number((await pool.query(`select count(*) from public.${table} where book_id = $1`, [BOOK.tertutup])).rows[0].count);
+  it('pengunjung tidak punya hak hapus; admin sekolah, guru, dan siswa tidak menghapus apa pun', async () => {
+    await expect(as(pool, null, (c) => c.query('delete from public.books where id = $1', [BOOK.tertutup]))).rejects.toThrow(/permission denied/);
+    for (const u of [U.adminA, U.guruB1, U.siswaA1]) {
+      expect(await as(pool, u, async (c) => (await c.query('delete from public.books where id = $1', [BOOK.tertutup])).rowCount)).toBe(0);
+    }
+    expect(await count('book_pages')).toBeGreaterThan(0);
+  });
+  it('staf menghapus buku; halaman, bab, potongan, dan akses ikut terhapus', async () => {
+    // Dihitung di dalam transaksi yang sama (harness membatalkan transaksi setelah selesai).
+    const r = await as(pool, U.superAdmin, async (c) => {
+      const deleted = (await c.query('delete from public.books where id = $1', [BOOK.tertutup])).rowCount;
+      await c.query('reset role');
+      const left: Record<string, number> = {};
+      for (const t of ['book_pages', 'book_chapters', 'book_chunks', 'book_access']) left[t] = Number((await c.query(`select count(*) from public.${t} where book_id = $1`, [BOOK.tertutup])).rows[0].count);
+      return { deleted, left };
+    });
+    expect(r).toEqual({ deleted: 1, left: { book_pages: 0, book_chapters: 0, book_chunks: 0, book_access: 0 } });
+  });
+});

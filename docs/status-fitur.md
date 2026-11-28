@@ -48,7 +48,8 @@ Gerbang Master Prompt Fase 2 (perpustakaan): *satu buku nyata diproses dan dicar
 | Pemroses buku: halaman, nomor halaman cetak (arab/romawi, selisih bergeser), metadata & mapel, bab/unit (termasuk halaman pembuka unit), potongan | Teruji | `tests/unit/ingest.test.ts` 22/22 + 17 buku nyata (lihat `docs/perpustakaan.md`) |
 | Pencarian isi buku (full-text Indonesia, cuplikan bertanda, halaman cetak) | Teruji | `library.test.ts` + uji buku nyata |
 | Impor lewat skrip (`npm run import:books`) | Teruji | 17 buku (termasuk Prakarya Kerajinan X–XII) diimpor ke PostgreSQL lokal tanpa galat; pencarian anonim diuji |
-| Ekstraksi PDF di browser (pdf.js) | Teruji (algoritma) | Dibandingkan dengan pdftotext pada 4 PDF: struktur bab sama di 3, satu bab ganda di 1 (tertangkap saat tinjauan) |
+| Ekstraksi PDF di browser (pdf.js) | Teruji (algoritma) | `scripts/pdf-browser-sim.ts` meniru unggahan persis (kode `pdf-lines.ts` yang sama). 5 PDF: struktur bab benar setelah perbaikan 29 Nov (buang teks berlapis ganda, "B a b", pertanyaan pemantik, subjudul "A." di daftar isi). `tests/unit/pdf-lines.test.ts` |
+| Hapus buku (staf, konfirmasi "HAPUS", tercatat di audit; halaman/bab/potongan/akses ikut terhapus) | Teruji | `library.test.ts` (non-staf tidak bisa menghapus) |
 | Isi buku publik per buku (anon membaca & mencari; draf/buku privat tetap tertutup) | Teruji | `library.test.ts` (24 tes) |
 | Pencarian isi menyertakan bab; pencarian judul bab | Teruji | `library.test.ts` + uji pada 14 buku (mis. "makrame" → Bab 4 SD V; "perspektif dua titik" → Bab Gambar Teknik) |
 | Pengelompokan hasil Buku → Bab → halaman | Teruji | `tests/unit/group.test.ts` |

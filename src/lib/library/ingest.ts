@@ -77,6 +77,8 @@ const LIGATURE_FIXES: [RegExp, string][] = [
 export function cleanText(s: string): string {
   let t = s.replace(/­/g, '-').replace(/[ \t ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n');
   for (const [re, rep] of LIGATURE_FIXES) t = t.replace(re, rep);
+  // Huruf renggang pada penanda bab ("B a b", "U N I T") dari pembacaan PDF di browser.
+  t = t.replace(/(^|\n)B ?a ?b(?= |\n|$)/g, '$1Bab').replace(/(^|\n)B A B(?= |\n|$)/g, '$1BAB').replace(/(^|\n)U ?n ?i ?t(?= |\n|$)/g, '$1Unit').replace(/(^|\n)U N I T(?= |\n|$)/g, '$1UNIT');
   return t.trim();
 }
 
@@ -304,6 +306,7 @@ export function openerPages(pages: string[], fm: number): { n: number; index: nu
     const kept: string[] = [];
     for (const l of lines) {
       if (BOILER.test(l) || l.length > 60 || /\s\d{1,3}$/.test(l) || /^[IVX]+$/.test(l) || kept.includes(l)) continue;
+      if (/^(Bagaimana|Mengapa|Apa|Apakah|Siapa|Kapan|Di ?mana|Berapa|Seberapa)\b/i.test(l)) continue; // pertanyaan pemantik tanpa tanda kutip
       if (/^[a-z]/.test(l) && !(kept.length && /^(dan|dengan|serta|di|ke|pada|untuk)\b/.test(l))) continue;
       kept.push(l);
     }
@@ -335,14 +338,14 @@ export function tocTopEntries(pages: string[]): { title: string; printed: number
   const out: { title: string; printed: number; kind: 'bab' | 'unit' | 'bagian' }[] = [];
   for (let i = 0; i < lines.length; i++) {
     let l = lines[i]!;
-    if (/^(Bab|BAB|Unit|UNIT)$/.test(l) && lines[i + 1]) l = `${l} ${lines[i + 1]}`; // "Bab" di baris sendiri
+    if (/^(Bab|BAB|Unit|UNIT)$/.test(l) && lines[i + 1] && !/^[A-Z]\.\s/.test(lines[i + 1]!)) l = `${l} ${lines[i + 1]}`; // "Bab" di baris sendiri, bukan sebelum "A. …"
     const m = /^(.*\S)\s+(\d{1,3})$/.exec(l);
     if (!m || /^([A-Z]|\d{1,2}|[a-z])\.\s/.test(l) || NON_CHAPTER.test(l)) continue;
     const next = lines.slice(i + 1, i + 4).find((x) => /^([A-Z]|\d{1,2})\.\s/.test(x));
     if (!next || !/^A\.\s/.test(next)) continue;
     let title = m[1]!.replace(/^(Bab|BAB|Unit|UNIT)\s+([IVX]+|\d{1,2})?\s*[:.\-–|]?\s*/, '').trim();
     const kind: 'bab' | 'unit' | 'bagian' = /^Panduan (Umum|Khusus)$/i.test(title) ? 'bagian' : /^unit/i.test(m[1]!) ? 'unit' : 'bab';
-    if (title.length < 3) continue;
+    if (title.length < 3 || /^[A-Z]\.\s/.test(title)) continue; // subjudul "A. Pendahuluan" bukan bab
     title = title.replace(/\s+/g, ' ');
     out.push({ title, printed: Number(m[2]), kind });
   }

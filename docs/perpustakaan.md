@@ -42,6 +42,17 @@ Cara membaca yang dipakai:
 
 Berkas `.txt` tidak memiliki penanda halaman resmi; pemisahnya disimpulkan dari baris kosong. Hasilnya cocok untuk buku-buku ini, tetapi bila memiliki PDF aslinya, unggah PDF agar nomor halaman lebih akurat.
 
+## Menguji hasil unggahan PDF tanpa situs
+
+Halaman unggah membaca PDF di browser dengan pdf.js, yang hasilnya bisa berbeda dari `pdftotext`. Untuk melihat persis apa yang akan dibaca halaman unggah:
+
+```bash
+npx tsx scripts/pdf-browser-sim.ts /tmp/hasil buku.pdf      # menulis /tmp/hasil/buku.pdf.browser.txt
+npx tsx scripts/ingest-books.ts /tmp/hasil /tmp/laporan     # laporan bab, nomor halaman, peringatan
+```
+
+Buku yang terlanjur diunggah dengan pembacaan lama bisa dihapus di halaman tinjauannya (bagian **5. Hapus buku**, ketik HAPUS) lalu diunggah ulang.
+
 ## Pencarian per bab
 
 - **Perpustakaan → kotak cari**: mencari di semua buku sekaligus. Hasil dibagi dua: *Bab yang membahas …* (judul bab yang cocok) dan *Di dalam isi buku* (dikelompokkan Buku → Bab → halaman, dengan cuplikan bertanda). Bisa disaring per jenjang.

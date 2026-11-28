@@ -12,7 +12,8 @@ import { bookSubtitle, STATUS_LABEL } from '@/lib/library/queries';
 export const metadata: Metadata = { title: 'Kelola buku', robots: { index: false } };
 export const dynamic = 'force-dynamic';
 
-export default async function AdminBukuPage() {
+export default async function AdminBukuPage({ searchParams }: { searchParams: Promise<{ dihapus?: string }> }) {
+  const { dihapus } = await searchParams;
   if (!supabaseConfig()) return (<><Header /><main id="konten" className="container" style={{ paddingTop: 48 }}><h1 className="t-heading-1">Kelola buku</h1><NotConfigured what="Pengelolaan buku" /></main><Footer /></>);
   const user = await getCurrentUser();
   if (!user) redirect('/masuk?lanjut=/admin/buku');
@@ -36,6 +37,7 @@ export default async function AdminBukuPage() {
           </div>
           <Link className="btn btn-primary" href="/admin/buku/unggah">Unggah buku</Link>
         </div>
+        {dihapus ? <div className="notice" role="status" style={{ marginTop: 16 }}><strong>Buku dihapus.</strong> Berkasnya sekarang bisa diunggah ulang.</div> : null}
         <div style={{ overflowX: 'auto', marginTop: 24 }}>
           <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 720 }} className="t-body-sm">
             <thead>

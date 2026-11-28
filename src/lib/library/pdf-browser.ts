@@ -2,7 +2,7 @@
 // Ekstraksi teks PDF di browser dengan pdf.js. Hasil per halaman dipisah form feed (\f), sama seperti pdftotext.
 // PDF hasil pindai (tanpa lapisan teks) menghasilkan halaman kosong; OCR belum tersedia (direncanakan).
 
-interface TextItem { str: string; transform: number[]; hasEOL?: boolean }
+import { itemsToText, type PdfTextItem } from './pdf-lines';
 
 export async function pdfToText(file: File, onProgress?: (done: number, total: number) => void): Promise<string> {
   const pdfjs = await import('pdfjs-dist');
@@ -12,16 +12,7 @@ export async function pdfToText(file: File, onProgress?: (done: number, total: n
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
     const content = await page.getTextContent();
-    // Kelompokkan potongan teks per baris berdasarkan posisi vertikal.
-    const lines: { y: number; parts: { x: number; s: string }[] }[] = [];
-    for (const raw of content.items as TextItem[]) {
-      if (!('str' in raw) || !raw.str.trim()) continue;
-      const x = raw.transform[4] ?? 0, y = raw.transform[5] ?? 0;
-      const line = lines.find((l) => Math.abs(l.y - y) < 3);
-      if (line) line.parts.push({ x, s: raw.str }); else lines.push({ y, parts: [{ x, s: raw.str }] });
-    }
-    lines.sort((a, b) => b.y - a.y);
-    pages.push(lines.map((l) => l.parts.sort((a, b) => a.x - b.x).map((p) => p.s).join(' ').replace(/\s+/g, ' ').trim()).join('\n'));
+    pages.push(itemsToText(content.items as PdfTextItem[]));
     page.cleanup();
     onProgress?.(n, doc.numPages);
   }

@@ -70,6 +70,8 @@ h1, h2, h3, p { margin: 0; }
 .btn-primary { background: var(--indigo); color: var(--on-indigo); }
 .btn-secondary { background: transparent; color: var(--ink); border-color: var(--line-strong); }
 .btn-secondary:hover { background: var(--surface-sunken); }
+.btn-danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+.btn-danger:hover { background: var(--surface-sunken); }
 .btn[disabled] { opacity: .6; cursor: not-allowed; }
 .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 16px; font-weight: 600; letter-spacing: .2px; padding: 4px 8px; border-radius: var(--radius-sm); }
 .badge-demo { background: var(--kunyit); color: var(--on-kunyit); }

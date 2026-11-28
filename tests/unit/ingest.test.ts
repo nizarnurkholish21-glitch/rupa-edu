@@ -182,6 +182,10 @@ describe('buku bergaya Prakarya (halaman pembuka unit, nomor bergeser)', () => {
       'Bercerita dengan Seni Rupa 77\nBercerita\ndengan Seni Rupa\ndengan Seni Rupa\nPenulis: A\nISBN 978-623-000-000-0\nBAB III'];
     expect(openerPages(pages, 0).map((o) => [o.n, o.title])).toEqual([[2, 'Berkreasi Seni Dua Dimensi'], [3, 'Bercerita dengan Seni Rupa']]);
   });
+  it('pertanyaan pemantik tanpa tanda kutip tidak masuk judul (pembacaan browser)', () => {
+    const p = ['x', 'Penulis : A, dkk.\nISBN : 978-602-000-000-0 (jil.3) Unit 1\nAnalisis\nRagam Kerajinan\nBagaimana kebutuhan dan budaya mempengaruhi kerajinan\n“\nsuatu negara?'];
+    expect(openerPages(p, 0).map((o) => [o.n, o.title])).toEqual([[1, 'Analisis Ragam Kerajinan']]);
+  });
   it('mengenali judul dari teks berlapis ganda', () => {
     expect(looksGarbled('Membuat K Membuat Konstruksi onstruksi Sederhana')).toBe(true);
     expect(looksGarbled('Simulasi Pasar, Magang dan Lokakarya')).toBe(false);
