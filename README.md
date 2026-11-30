@@ -16,7 +16,10 @@ Repositori ini dibangun bertahap. Setiap fase baru dimulai setelah gerbang uji f
 | 4a · Art Lab | 17 lab: Warna, Perspektif, Komposisi, Pola, Gelap-Terang, Membatik, Cetak Cukil, Anyaman, Mozaik & Simetri, Tebak Warna, Tipografi & Poster, Proporsi & Anatomi, Gambar Bentuk, Lukis, Patung, Detektif & Ingat Rupa, Panggung | **Selesai dan teruji** |
 | 4b · Jejak Karya | Portofolio, kode wali, kurasi, persetujuan wali, pameran, Galeri publik | Dibangun (gerbang database lulus; uji manual menunggu) |
 | 5a · Operasi sekolah | Absensi kode/QR, rekap & CSV, notifikasi, pengingat | Dibangun (gerbang database lulus; uji manual menunggu) |
-| 5b–8 | Analitik, Explore & Atlas, marketplace, produksi | Direncanakan |
+| 5b · Analitik | Sebaran nilai, rubrik, butir kuis, kehadiran | Teruji otomatis |
+| Keamanan | 2FA pengelola, audit RLS otomatis, CSP, aksesibilitas, cadangan | Sebagian (lihat `docs/audit-rilis.md`) |
+| Budaya & Explore | Warna Nusantara, pencarian terpadu, laporan & moderasi, tantangan | Teruji otomatis |
+| Marketplace | — | Butuh tinjauan hukum |
 
 ## Untuk pemilik proyek (tanpa latar belakang programming)
 
