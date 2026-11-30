@@ -1,4 +1,4 @@
-# Status fitur (diperbarui 30 Nov 2026, Fase 2b)
+# Status fitur (diperbarui 30 Nov 2026, Fase 4a)
 
 Label: **Teruji** = dibangun dan lulus tes otomatis/manual yang dicatat · **Belum diverifikasi** = dibangun, belum diuji terhadap layanan sungguhan · **Menunggu kredensial** · **Direncanakan** · **Tidak dikerjakan**.
 
@@ -79,6 +79,19 @@ Gerbang: *guru membuat tugas → siswa mengumpulkan → guru menilai*, ditegakka
 | Kalender (tenggat tugas/kuis, mulai modul, WIB) dan buku nilai | Teruji (unit + manual) | `tests/unit/lms.test.ts` |
 | Ruang saya: kelas, tugas belum dikumpulkan, perlu dinilai, nilai terbaru | Teruji (manual) | Nilai terbaru tampil untuk siswa uji, 30 Nov 2026 |
 | Notifikasi email/WA, absensi QR, impor CSV siswa | Direncanakan | Fase 5 |
+
+## Fase 4a · Art Lab — LULUS (otomatis + uji browser)
+
+Empat lab interaktif di `/art-lab`, tanpa login dan tanpa data ke server (skor terbaik dan catatan refleksi hanya di `localStorage` perangkat). Tiap lab: tujuan, cara bermain, pilihan jenjang SD/SMP/SMA-SMK, jelajah, tantangan dengan umpan balik dan skor, ulang, refleksi. Tanpa papan peringkat (Master Prompt §10).
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Lab Warna: roda RYB 12 warna, primer/sekunder/tersier, campur warna, harmoni (komplementer, analog, triadik, split), monokromatik; 5 soal per ronde | Teruji | `tests/unit/artlab.test.ts` (teori campuran & harmoni, setiap soal punya tepat satu jawaban); uji browser HP: 5 soal sampai skor tersimpan |
+| Lab Perspektif: jelajah satu/dua titik (geser titik hilang & horizon, kedalaman), tantangan menebak titik hilang dengan toleransi per jenjang | Teruji | Unit (titik hilang di horizon, garis petunjuk mengarah ke sana, toleransi); uji browser klik + periksa |
+| Lab Komposisi: keseimbangan asimetris (titik berat), titik sepertiga, irama; seret atau tombol panah; garis bantu | Teruji | Unit (posisi awal belum lulus, arah perbaikan, bentuk bertumpuk ditolak); uji browser seret + periksa |
+| Lab Pola: editor motif 5×5, susunan berulang, berselang-seling, simetris, memancar, setengah turun; tantangan mengenali susunan | Teruji | Unit (motif tidak simetris, susunan ubin benar) |
+| Aksesibilitas dasar: semua unsur bisa dipakai dengan keyboard, label untuk pembaca layar, nama warna disebut (tidak hanya mengandalkan warna) | Belum diverifikasi | Belum diaudit dengan pembaca layar sungguhan |
+| Game RUPA Play lain (Art Detective, Typography Quest, dll.), Lab Desain Grafis & Tipografi | Direncanakan | |
 
 ## Risiko tersisa
 

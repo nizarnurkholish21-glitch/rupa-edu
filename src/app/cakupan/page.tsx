@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: 'Cakupan & sumber' };
 
 const PHASES = [
   ['Fase 1 · Fondasi', 'Akun, peran, isolasi data sekolah, pencarian awal, tampilan dasar.', 'Selesai'],
-  ['Fase 2 · LMS dan perpustakaan', 'Perpustakaan buku (unggah, nomor halaman, bab, tinjauan, akses, pencarian isi dan per bab, jelajah bab) sudah dibangun. Berikutnya: kelas, modul pekanan, tugas, nilai.', 'Sedang berjalan'],
-  ['Fase 3 · AI belajar', 'Tutor AI dan jawaban bersitasi dari buku, Lesson Studio.', 'Direncanakan'],
-  ['Fase 4 · Praktik dan karya', 'Art Lab, game edukasi, portofolio, galeri dengan izin.', 'Direncanakan'],
+  ['Fase 2 · LMS dan perpustakaan', 'Perpustakaan buku dan kelas (modul pekanan, tugas berubrik dengan foto karya, nilai, kuis, pengumuman, kalender).', 'Selesai'],
+  ['Fase 3 · AI belajar', 'Tutor AI dan jawaban bersitasi dari buku, Lesson Studio.', 'Ditunda (keputusan pemilik)'],
+  ['Fase 4 · Praktik dan karya', 'Art Lab (warna, perspektif, komposisi, pola) sudah tersedia. Berikutnya: portofolio Jejak Karya dan galeri dengan izin.', 'Sedang berjalan'],
   ['Fase 5 · Operasi sekolah', 'Absensi QR, pengingat, analitik nilai, portal wali.', 'Direncanakan'],
   ['Fase 6 · Explore dan Atlas', 'Sumber terbuka (perpustakaan, jurnal, museum), Knowledge Atlas, Time Machine, Future Horizons.', 'Direncanakan'],
   ['Fase 7 · Marketplace', 'Hanya setelah tinjauan hukum, pembayaran, dan perlindungan anak lulus.', 'Direncanakan'],

@@ -36,13 +36,13 @@ export default function Beranda() {
             </article>
             <article className="card">
               <h3 className="t-title">Lanjutkan belajar</h3>
-              <p className="t-body-sm muted" style={{ marginTop: 8 }}>Siswa dan guru masuk dengan akun dari sekolah untuk membuka kelas, materi, dan tugas.</p>
+              <p className="t-body-sm muted" style={{ marginTop: 8 }}>Siswa dan guru masuk untuk membuka kelas, materi, tugas, dan kuis. Bergabung memakai kode dari guru atau sekolah.</p>
               <p style={{ marginTop: 16 }}><Link href="/masuk">Masuk ke ruang belajar</Link></p>
             </article>
             <article className="card">
               <h3 className="t-title">Mulai berkarya</h3>
-              <p className="t-body-sm muted" style={{ marginTop: 8 }}>Studio, laboratorium seni, dan portofolio sedang dibangun (Fase 4).</p>
-              <p style={{ marginTop: 16 }}><Link href="/cakupan#rencana">Lihat rencana</Link></p>
+              <p className="t-body-sm muted" style={{ marginTop: 8 }}>Coba Art Lab: campur warna, temukan titik hilang, susun komposisi, dan rancang pola. Tanpa login.</p>
+              <p style={{ marginTop: 16 }}><Link href="/art-lab">Buka Art Lab</Link></p>
             </article>
           </div>
         </section>

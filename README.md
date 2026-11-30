@@ -12,7 +12,9 @@ Repositori ini dibangun bertahap. Setiap fase baru dimulai setelah gerbang uji f
 | 1 · Fondasi | Design system, akun & peran, isolasi data sekolah (RLS), pencarian publik awal, halaman dasar | **Selesai dan teruji** (lihat [status fitur](docs/status-fitur.md)) |
 | 2a · Perpustakaan | Unggah buku (.pdf/.txt), nomor halaman cetak, bab, tinjauan admin, isi publik/privat per buku, pembaca, pencarian per bab, jelajah bab | **Selesai, teruji di database**; tampilan belum dicoba ke Supabase sungguhan |
 | 2b · LMS | Kelas, modul pekanan, tugas, nilai, kuis | **Selesai dan teruji** (database + manual di produksi, 30 Nov 2026) |
-| 3–8 | AI belajar, praktik & karya, operasi sekolah, Explore & Atlas, marketplace, produksi | Direncanakan |
+| 3 · AI | Tutor AI, Lesson Studio | Ditunda (keputusan pemilik) |
+| 4a · Art Lab | Lab Warna, Perspektif, Komposisi, Pola | **Selesai dan teruji** |
+| 4b–8 | Jejak Karya & galeri, operasi sekolah, Explore & Atlas, marketplace, produksi | Direncanakan |
 
 ## Untuk pemilik proyek (tanpa latar belakang programming)
 
