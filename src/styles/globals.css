@@ -111,3 +111,24 @@ h1, h2, h3, p { margin: 0; }
 
 /* ------------------------------------------------------------ tema */
 .theme-toggle { background: transparent; border: 1px solid var(--line-strong); color: var(--ink); border-radius: var(--radius-sm); min-height: 36px; min-width: 36px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Formulir & LMS */
+.field select, .field textarea { font: inherit; color: var(--ink); background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); min-height: 44px; padding: var(--space-2) var(--space-4); }
+.field textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+.field select:focus, .field textarea:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.field .hint { font-size: 13px; color: var(--ink-muted); }
+.row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-end; }
+.row > .field { flex: 1 1 180px; }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); border-bottom: 1px solid var(--line); margin-top: var(--space-6); }
+.tabs a { padding: var(--space-2) var(--space-4); text-decoration: none; color: var(--ink-muted); font-weight: 600; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--indigo); }
+.table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.table th, .table td { text-align: left; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--line); vertical-align: top; }
+.table th { font-weight: 600; color: var(--ink-muted); }
+.list-plain { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-4); }
+.code-box { font-family: ui-monospace, monospace; font-size: 28px; letter-spacing: 0.12em; font-weight: 700; }
+.thumbs { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.thumbs img { width: 160px; height: 160px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.thumbs-lg img { width: 100%; max-width: 560px; height: auto; object-fit: contain; }
+details.panel { border: 1px solid var(--line); border-radius: var(--radius-md); padding: var(--space-4) var(--space-4); background: var(--surface-raised); }
+details.panel > summary { cursor: pointer; font-weight: 600; }

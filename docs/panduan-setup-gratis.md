@@ -39,13 +39,14 @@ Hasil: login aktif, peran (siswa/guru/wali/admin) bekerja, aturan privasi ditega
 
 Berkas ini berisi semua tabel, aturan privasi, perpustakaan, dan 12 artikel demo. Jalankan **hanya sekali** di proyek yang masih kosong.
 
-### B3. Matikan pendaftaran publik (penting)
+### B3. Pengaturan pendaftaran (untuk fitur Kelas)
 
-Akun siswa dan guru dibuat oleh sekolah, bukan mendaftar sendiri.
+Guru dan siswa mendaftar sendiri **dengan kode** (kode guru dari admin, kode kelas dari guru). Akun tanpa kode hanya bisa melihat konten publik.
 
-1. **Authentication → Sign In / Providers** (atau *Settings*).
-2. Matikan **Allow new users to sign up**.
-3. Pastikan provider **Email** aktif.
+1. **Authentication → Sign In / Providers**.
+2. Nyalakan **Allow new users to sign up**.
+3. Matikan **Confirm email** (layanan email gratis Supabase hanya mengirim beberapa email per jam), lalu **Save**.
+4. Pastikan provider **Email** aktif.
 
 ### B4. Hubungkan ke Vercel
 
@@ -78,7 +79,26 @@ Akun pertama dibuat dari dashboard Supabase, lalu diberi peran super admin agar 
 
 Ikuti [panduan perpustakaan](perpustakaan.md): unggah tiap buku di **Kelola buku → Unggah buku**, tinjau bab, pilih sekolah, lalu tandai siap. Untuk mencoba sebagai guru/siswa, buat dulu sekolah demo (Bagian E).
 
-## Bagian E — Akun demo (opsional)
+## Bagian D2 — Memperbarui database (proyek yang sudah berjalan)
+
+Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi. Jalankan hanya migrasi baru:
+
+| Tanggal | Berkas | Isi |
+| --- | --- | --- |
+| 30 Nov 2026 | `supabase/migrations/20261130000004_lms.sql` | Fitur Kelas: sekolah, kode, modul, tugas, foto karya, nilai, kuis |
+
+Caranya sama dengan B2: buka berkasnya di GitHub → **Copy raw file** → Supabase **SQL Editor → New query** → tempel → **Run**.
+
+## Bagian D3 — Mencoba fitur Kelas
+
+1. Masuk sebagai super admin → **Ruang saya → Kelola sekolah dan kode guru** → buat "Sekolah Demo". Salin **kode guru**.
+2. Di jendela penyamaran (incognito), buka `/daftar`, daftar dengan email guru uji dan kode guru → buat kelas di **Kelas** → salin **kode kelas** di tab **Anggota**.
+3. Di jendela penyamaran lain, daftar sebagai siswa uji dengan kode kelas.
+4. Guru: buat tugas dan terbitkan. Siswa: unggah foto + teks. Guru: nilai dengan rubrik. Siswa: lihat nilai.
+
+Gunakan nama dan email uji saja, jangan data siswa sungguhan.
+
+## Bagian E — Akun demo lewat skrip (opsional)
 
 Skrip `scripts/seed-demo-users.mjs` membuat satu sekolah demo beserta admin, guru, dua siswa, dan satu wali. Skrip ini perlu dijalankan oleh seseorang yang bisa memakai terminal (Node.js 20+). Jika belum ada, minta bantuan saya di sesi berikutnya atau mitra teknis Anda.
 
