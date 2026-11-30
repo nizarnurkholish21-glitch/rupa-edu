@@ -91,7 +91,8 @@ Empat lab interaktif di `/art-lab`, tanpa login dan tanpa data ke server (skor t
 | Lab Komposisi: keseimbangan asimetris (titik berat), titik sepertiga, irama; seret atau tombol panah; garis bantu | Teruji | Unit (posisi awal belum lulus, arah perbaikan, bentuk bertumpuk ditolak); uji browser seret + periksa |
 | Lab Pola: editor motif 5×5, susunan berulang, berselang-seling, simetris, memancar, setengah turun; tantangan mengenali susunan | Teruji | Unit (motif tidak simetris, susunan ubin benar) |
 | Aksesibilitas dasar: semua unsur bisa dipakai dengan keyboard, label untuk pembaca layar, nama warna disebut (tidak hanya mengandalkan warna) | Belum diverifikasi | Belum diaudit dengan pembaca layar sungguhan |
-| Game RUPA Play lain (Art Detective, Typography Quest, dll.), Lab Desain Grafis & Tipografi | Direncanakan | |
+| Gelombang 2 (30 Nov): Lab Membatik (nyorek–nyanting–nyelup–nglorod, tutup-celup bertingkat, unduh), Lab Cetak Cukil (hasil cetak tercermin, tantangan huruf), Lab Gelap-Terang (arah cahaya, zona, bayangan jatuh, skala nada), Lab Anyaman (tunggal/kepang/silang, rancang sendiri, uji benang lepas), Mozaik & Simetri (unduh), Tebak Warna (campur cat, ΔE) | Teruji | `tests/unit/artlab2.test.ts` 11 tes (campuran subtraktif, pola anyaman, cermin cetak, gelap-terang, celup batik); uji browser: gores, celup, lorod, cukil + cetak, tanpa galat konsol |
+| Gelombang berikutnya: tipografi & poster, proporsi & anatomi, gambar bentuk, lukis, patung (pandangan 3D), Art Detective, Visual Memory, seni pertunjukan | Direncanakan | Permintaan pemilik 30 Nov |
 
 ## Fase 4b · Jejak Karya, kurasi, persetujuan wali, pameran, Galeri — gerbang database LULUS, uji manual menunggu
 

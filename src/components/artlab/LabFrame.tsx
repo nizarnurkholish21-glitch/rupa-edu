@@ -24,7 +24,7 @@ export function LabFrame({ lab, goal, steps, reflection, total = ROUNDS, childre
               onClick={() => { setLevel(l); setMode((m) => m + 1); }}>{LEVEL_LABEL[l]}</button>
           ))}
           <button type="button" className="btn btn-secondary" onClick={() => setMode((m) => m + 1)}>Ulang dari awal</button>
-          <span className="t-body-sm muted" aria-live="polite">Skor terbaikmu ({LEVEL_LABEL[level]}): {best[level] ?? '–'} / {max}</span>
+          {max > 0 ? <span className="t-body-sm muted" aria-live="polite">Skor terbaikmu ({LEVEL_LABEL[level]}): {best[level] ?? '–'} / {max}</span> : null}
         </div>
       </div>
       <div key={`${level}-${mode}`}>{children({ level, record: (s) => record(level, s) })}</div>
