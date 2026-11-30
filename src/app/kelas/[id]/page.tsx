@@ -215,7 +215,7 @@ async function Nilai({ classId, isTeacher }: { classId: string; isTeacher: boole
     return (
       <section aria-labelledby="judul-nilai">
         <h2 id="judul-nilai" className="t-heading-2">Buku nilai</h2>
-        <p className="t-body-sm muted" style={{ marginTop: 4 }}>Tugas: nilai dari guru. Kuis: skor tertinggi siswa. Sel kosong = belum ada.</p>
+        <p className="t-body-sm muted" style={{ marginTop: 4 }}>Tugas: nilai dari guru. Kuis: skor tertinggi siswa. Sel kosong = belum ada. <Link href={`/kelas/${classId}/analitik`}>Lihat analitik kelas</Link> (sebaran nilai, kriteria rubrik terlemah, butir kuis sulit, kehadiran per bulan).</p>
         <div style={{ overflowX: 'auto', marginTop: 12 }}>
           <table className="table">
             <thead><tr><th>Siswa</th>{asg.map((a) => <th key={a.id}>{a.title}<br /><span className="muted">/{a.max_points}</span></th>)}{qz.map((q) => <th key={q.id}>Kuis: {q.title}</th>)}</tr></thead>

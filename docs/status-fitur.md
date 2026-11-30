@@ -165,6 +165,15 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | Tantangan kreatif sekolah (guru/admin) dan platform (super admin, tampil di Galeri); siswa diberi tahu; ikut dengan karya non-pribadi; tanpa peringkat | Teruji (database) | |
 | Diskusi/komentar publik, blokir pengguna | Tidak dibangun | Sengaja: komentar hanya di lingkar pribadi (guru, wali, pemilik) agar anak tidak berinteraksi dengan orang asing |
 
+## Tahap C · Analitik guru (§8, §11) — teruji unit, uji manual menunggu
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Per tugas: jumlah mengumpulkan/terlambat/dinilai, rata-rata, median, rentang, sebaran 5 kelompok, jumlah di bawah KKTP (bisa diatur), kriteria rubrik terlemah | Teruji (unit) · Belum diverifikasi (produksi) | `tests/unit/analytics.test.ts` |
+| Butir kuis: % benar dari percobaan pertama, tingkat sulit/sedang/mudah, jawaban salah tersering (petunjuk miskonsepsi) | Teruji (unit) | |
+| Kehadiran per bulan (WIB) | Teruji (unit) | |
+| Hanya guru kelas & admin sekolah; tanpa label otomatis untuk siswa | Teruji (akses lewat RLS yang sudah diuji) | |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup dan non-komersial. Jangan memasukkan data siswa sungguhan.
