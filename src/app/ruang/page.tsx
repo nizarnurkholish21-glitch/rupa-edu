@@ -13,8 +13,6 @@ export const metadata: Metadata = { title: 'Ruang saya', robots: { index: false 
 // Fitur yang belum dibangun ditampilkan jujur sebagai rencana.
 const LATER: { label: string; phase: string; roles: string[] }[] = [
   { label: 'Tutor AI bersumber dari buku', phase: 'Fase 3', roles: ['teacher', 'student'] },
-  { label: 'Art Lab dan portofolio Jejak Karya', phase: 'Fase 4', roles: ['student', 'teacher'] },
-  { label: 'Persetujuan publikasi karya oleh wali', phase: 'Fase 4', roles: ['guardian'] },
   { label: 'Absensi QR, pengingat, dan analitik kelas', phase: 'Fase 5', roles: ['teacher', 'school_admin'] },
 ];
 
@@ -145,6 +143,14 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
               </section>
             </>
           ) : null}
+
+          <section aria-labelledby="judul-karya" className="card">
+            <h2 id="judul-karya" className="t-title">Jejak Karya</h2>
+            <p className="t-body-sm muted" style={{ marginTop: 4 }}>
+              {roles.has('guardian') ? 'Lihat karya anak Anda dan berikan persetujuan tayang di Galeri. ' : 'Portofolio karya, sketsa, dan proses berkaryamu. '}
+              <Link href="/karya">Buka Jejak Karya</Link> · <Link href="/art-lab">Art Lab</Link> · <Link href="/galeri">Galeri</Link>
+            </p>
+          </section>
 
           {roles.has('super_admin') || roles.has('school_admin') || roles.has('moderator') ? (
             <section aria-labelledby="judul-admin">

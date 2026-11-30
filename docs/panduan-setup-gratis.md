@@ -86,6 +86,7 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | Tanggal | Berkas | Isi |
 | --- | --- | --- |
 | 30 Nov 2026 | `supabase/migrations/20261130000004_lms.sql` | Fitur Kelas: sekolah, kode, modul, tugas, foto karya, nilai, kuis |
+| 30 Nov 2026 | `supabase/migrations/20261130000005_jejak_karya.sql` | Jejak Karya: kode wali, portofolio, kurasi, persetujuan wali, pameran, Galeri |
 
 Caranya sama dengan B2: buka berkasnya di GitHub → **Copy raw file** → Supabase **SQL Editor → New query** → tempel → **Run**.
 
@@ -97,6 +98,14 @@ Caranya sama dengan B2: buka berkasnya di GitHub → **Copy raw file** → Supab
 4. Guru: buat tugas dan terbitkan. Siswa: unggah foto + teks. Guru: nilai dengan rubrik. Siswa: lihat nilai.
 
 Gunakan nama dan email uji saja, jangan data siswa sungguhan.
+
+## Bagian D4 — Mencoba Jejak Karya dan Galeri
+
+1. Guru: kelas → tab **Anggota** → **Buat kode wali** di baris Siswa Uji. Catat kodenya.
+2. Daftar akun ketiga (mis. `nama+wali@gmail.com`) di `/daftar` dengan kode wali itu.
+3. Siswa: buka tugas yang sudah dikumpulkan → **Simpan ke Jejak Karya** → lengkapi → pilih **Publik (galeri)** → simpan.
+4. Guru: **Karya → Antrean kurasi** → buka karya → **Layak tampil** → simpan.
+5. Wali: **Karya** → buka karya anak → **Saya setuju**. Karya muncul di `/galeri` (coba buka di jendela tanpa login).
 
 ## Bagian E — Akun demo lewat skrip (opsional)
 

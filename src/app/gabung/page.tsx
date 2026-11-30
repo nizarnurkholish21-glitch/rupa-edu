@@ -20,7 +20,7 @@ export default async function GabungPage({ searchParams }: { searchParams: Promi
       <Header />
       <main id="konten" className="container" style={{ paddingTop: 48, maxWidth: 520 }}>
         <h1 className="t-heading-1">Gabung dengan kode</h1>
-        <p className="muted" style={{ marginTop: 8, marginBottom: 24 }}>Siswa: masukkan kode kelas dari guru. Guru: masukkan kode guru dari admin sekolah.</p>
+        <p className="muted" style={{ marginTop: 8, marginBottom: 24 }}>Siswa: kode kelas dari guru. Orang tua/wali: kode wali dari guru kelas. Guru: kode guru dari admin sekolah.</p>
         {galat && GALAT[galat] ? <div className="notice notice-danger" role="alert" style={{ marginBottom: 16 }}><strong>Perlu dicoba lagi</strong>{GALAT[galat]}</div> : null}
         <JoinForm code={kode} />
       </main>

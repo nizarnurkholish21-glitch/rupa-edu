@@ -1,4 +1,4 @@
-# Status fitur (diperbarui 30 Nov 2026, Fase 4a)
+# Status fitur (diperbarui 30 Nov 2026, Fase 4b)
 
 Label: **Teruji** = dibangun dan lulus tes otomatis/manual yang dicatat · **Belum diverifikasi** = dibangun, belum diuji terhadap layanan sungguhan · **Menunggu kredensial** · **Direncanakan** · **Tidak dikerjakan**.
 
@@ -93,6 +93,22 @@ Empat lab interaktif di `/art-lab`, tanpa login dan tanpa data ke server (skor t
 | Aksesibilitas dasar: semua unsur bisa dipakai dengan keyboard, label untuk pembaca layar, nama warna disebut (tidak hanya mengandalkan warna) | Belum diverifikasi | Belum diaudit dengan pembaca layar sungguhan |
 | Game RUPA Play lain (Art Detective, Typography Quest, dll.), Lab Desain Grafis & Tipografi | Direncanakan | |
 
+## Fase 4b · Jejak Karya, kurasi, persetujuan wali, pameran, Galeri — gerbang database LULUS, uji manual menunggu
+
+Migrasi `20261130000005_jejak_karya.sql`. `tests/db/jejak.test.ts`: **16/16 lulus** (total `test:db` 97 lulus, 6 dilewati).
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Kode wali sekali pakai (dibuat guru kelas, 14 hari) → akun wali terverifikasi tertaut ke siswa | Teruji (database) | Dipakai sekali; guru kelas lain tidak bisa membuat; tabel kode tak terbaca langsung |
+| Karya: judul, teknik, alat & bahan, tanggal, cerita proses/refleksi, ≤8 foto (sketsa → jadi), dari nol atau disalin dari pengumpulan tugas | Teruji (database) · Belum diverifikasi (antarmuka) | Pemilik diisi database; foto hanya dari folder karya itu; pengumpulan siswa lain ditolak |
+| Visibilitas pribadi / sekolah / publik; lingkar pribadi = pemilik, wali, guru siswa, admin sekolah | Teruji (database) | Matriks 9 peran: teman, guru kelas lain, sekolah lain, umum, anon tidak melihat karya pribadi |
+| Tayang publik butuh 3 syarat: siswa memilih publik + kurasi guru/admin + persetujuan wali terverifikasi; siswa tanpa wali tidak bisa tayang | Teruji (database) | Tiap syarat diuji terpisah; mengubah isi menurunkan karya sampai ditinjau ulang; pencabutan wali tercatat di `consent_records` |
+| Galeri publik tanpa identitas siswa (tanpa nama asli, sekolah, id) | Teruji (database) | Anon hanya lewat fungsi berkolom aman; akses langsung tabel ditolak; foto publik terbaca anon |
+| Umpan balik (komentar) di lingkar pribadi | Teruji (database) | Teman sekolah ditolak |
+| Pameran sekolah/publik oleh guru; karya pribadi tak bisa dipamerkan; pameran publik hanya menampilkan karya yang lolos 3 syarat | Teruji (database) | |
+| Antrean kurasi guru | Teruji (database) | Hanya karya siswa yang bisa ia kurasi |
+| Tombol laporkan untuk publik, moderasi komunitas, tantangan kreatif | Direncanakan | Sementara: tiga lapis persetujuan; pemilik/wali/guru bisa menurunkan kapan saja |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup dan non-komersial. Jangan memasukkan data siswa sungguhan.
@@ -102,3 +118,5 @@ Empat lab interaktif di `/art-lab`, tanpa login dan tanpa data ke server (skor t
 - Dua buku (SD IV, SMA XII) butuh koreksi struktur bab manual sebelum siap.
 - Pendaftaran mandiri dibuka untuk alur kode: siapa pun bisa membuat akun, tetapi akun tanpa kode tidak punya akses selain konten publik. Konfirmasi email dimatikan (batas email gratis Supabase ±2/jam), jadi alamat email tidak terverifikasi. Tinjau sebelum data nyata.
 - Foto karya disimpan di Supabase Storage gratis (1 GB). Belum ada pembersihan otomatis.
+- Galeri publik menampilkan karya anak (dengan persetujuan wali). Sebelum dipakai siswa sungguhan: tinjau kebijakan privasi, formulir persetujuan tertulis sekolah, dan prosedur penurunan karya (UU PDP, perlindungan anak).
+- Kode wali dibuat guru tanpa verifikasi identitas orang tua: guru wajib menyerahkan langsung kepada orang tua yang benar.

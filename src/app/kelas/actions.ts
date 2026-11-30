@@ -27,9 +27,9 @@ export async function joinWithCode(_p: FormState, fd: FormData): Promise<FormSta
   if (!code) return { error: 'Kode terdiri dari 8 huruf/angka, mis. ABCD-2345.' };
   const { data, error } = await c.rpc('join_with_code', { p_code: code });
   if (error) return { error: friendly(error.message) };
-  const r = data as { kind: 'guru' | 'siswa'; class_id: string | null };
+  const r = data as { kind: 'guru' | 'siswa' | 'wali'; class_id: string | null };
   revalidatePath('/ruang');
-  redirect(r.kind === 'siswa' && r.class_id ? `/kelas/${r.class_id}?ok=bergabung` : '/ruang?ok=guru');
+  redirect(r.kind === 'siswa' && r.class_id ? `/kelas/${r.class_id}?ok=bergabung` : r.kind === 'wali' ? '/karya?ok=wali' : '/ruang?ok=guru');
 }
 
 const ClassSchema = z.object({
@@ -232,4 +232,18 @@ export async function submitQuiz(_p: FormState, fd: FormData): Promise<FormState
   const { error } = await c.rpc('submit_quiz', { p_quiz: quizId.data, p_answers: answers });
   if (error) return { error: friendly(error.message) };
   redirect(`/kelas/${classId.data}/kuis/${quizId.data}?ok=selesai`);
+}
+
+// ---------------------------------------------------------------- kode wali
+export async function createGuardianInvite(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db: c } = await db();
+  const cls = uuid.safeParse(str(fd, 'class_id'));
+  const stu = uuid.safeParse(str(fd, 'student_id'));
+  if (!cls.success || !stu.success) return { error: 'Data tidak lengkap.' };
+  const { data, error } = await c.rpc('create_guardian_invite', { p_class: cls.data, p_student: stu.data });
+  if (error) return { error: friendly(error.message) };
+  const row = ((data ?? []) as { invite_code: string; valid_until: string }[])[0];
+  if (!row) return { error: 'Kode gagal dibuat.' };
+  const pretty = `${row.invite_code.slice(0, 4)}-${row.invite_code.slice(4)}`;
+  return { ok: `Kode wali: ${pretty} (sekali pakai, berlaku 14 hari). Berikan langsung kepada orang tua/wali; mereka mendaftar di /daftar dengan kode ini.` };
 }

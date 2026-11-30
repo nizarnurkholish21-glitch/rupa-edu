@@ -11,7 +11,7 @@ import {
   classAnnouncements, classAssignments, classAttempts, classGrades, classModules, classQuizzes, classSubmissions, roster,
 } from '@/lib/lms/queries';
 import { dayKey, formatDate, formatDateTime, isPast, prettyCode } from '@/lib/lms/format';
-import { createAnnouncement, createModule, setJoin } from '../actions';
+import { createAnnouncement, createGuardianInvite, createModule, setJoin } from '../actions';
 
 export const metadata: Metadata = { title: 'Kelas', robots: { index: false } };
 
@@ -281,11 +281,15 @@ async function Anggota({ classId, code, enabled, canEdit }: { classId: string; c
       <section aria-labelledby="judul-siswa">
         <h2 id="judul-siswa" className="t-heading-2">Siswa ({people.length})</h2>
         {people.length === 0 ? <p className="muted" style={{ marginTop: 8 }}>Belum ada siswa yang bergabung.</p> : (
-          <table className="table" style={{ marginTop: 12, maxWidth: 560 }}>
-            <thead><tr><th>Nama</th><th>Bergabung</th></tr></thead>
-            <tbody>{people.map((p) => <tr key={p.student_id}><td>{p.display_name}</td><td>{formatDateTime(p.joined_at)}</td></tr>)}</tbody>
+          <table className="table" style={{ marginTop: 12, maxWidth: 820 }}>
+            <thead><tr><th>Nama</th><th>Bergabung</th><th>Kode wali</th></tr></thead>
+            <tbody>{people.map((p) => <tr key={p.student_id}><td>{p.display_name}</td><td>{formatDateTime(p.joined_at)}</td>
+              <td><ActionForm action={createGuardianInvite} submit="Buat kode wali" pendingLabel="Membuat…" resetOnOk={false} className="">
+                <input type="hidden" name="class_id" value={classId} /><input type="hidden" name="student_id" value={p.student_id} />
+              </ActionForm></td></tr>)}</tbody>
           </table>
         )}
+        <p className="t-body-sm muted" style={{ marginTop: 8, maxWidth: '68ch' }}>Kode wali menautkan akun orang tua/wali ke siswa: wali bisa melihat nilai, memberi komentar karya, dan menyetujui karya tampil di Galeri. Berikan kode langsung kepada orang tuanya, bukan lewat siswa lain. Membuat kode baru membatalkan kode lama yang belum dipakai.</p>
       </section>
     </div>
   );

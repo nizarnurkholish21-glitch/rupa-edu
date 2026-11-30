@@ -37,6 +37,6 @@ export async function signup(_p: SignupState, fd: FormData): Promise<SignupState
   }
   const { data: j, error: je } = await db.rpc('join_with_code', { p_code: code });
   if (je) redirect(`/gabung?galat=${encodeURIComponent(/Kode tidak dikenali/.test(je.message) ? 'kode' : 'lain')}`);
-  const r = j as { kind: 'guru' | 'siswa'; class_id: string | null };
-  redirect(r.kind === 'siswa' && r.class_id ? `/kelas/${r.class_id}?ok=bergabung` : '/ruang?ok=guru');
+  const r = j as { kind: 'guru' | 'siswa' | 'wali'; class_id: string | null };
+  redirect(r.kind === 'siswa' && r.class_id ? `/kelas/${r.class_id}?ok=bergabung` : r.kind === 'wali' ? '/karya?ok=wali' : '/ruang?ok=guru');
 }

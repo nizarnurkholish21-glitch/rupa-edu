@@ -53,3 +53,19 @@ describe('rubrik', () => {
     expect(parseRubric('bukan array')).toEqual([]);
   });
 });
+
+import { publishStatus } from '../../src/lib/jejak/types';
+describe('status tayang karya', () => {
+  const base = { visibility: 'publik' as const, curation: 'menunggu' as const, guardian_ok_at: null, published_at: null, curation_note: null };
+  it('menunjukkan langkah yang masih kurang', () => {
+    const s = publishStatus(base);
+    expect(s.label).toBe('Menunggu persetujuan');
+    expect(s.steps.map((x) => x.done)).toEqual([true, false, false]);
+  });
+  it('tayang bila published_at ada; ditolak diberi label perbaikan; non-siswa tanpa langkah wali', () => {
+    expect(publishStatus({ ...base, curation: 'disetujui', guardian_ok_at: 'x', published_at: 'y' }).label).toBe('Tayang di Galeri');
+    expect(publishStatus({ ...base, curation: 'ditolak' }).label).toBe('Perlu diperbaiki');
+    expect(publishStatus(base, false).steps).toHaveLength(2);
+    expect(publishStatus({ ...base, visibility: 'pribadi' }).steps).toHaveLength(0);
+  });
+});

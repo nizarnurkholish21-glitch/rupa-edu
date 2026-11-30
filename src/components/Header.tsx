@@ -18,8 +18,9 @@ export async function Header({ query = '', showSearch = true }: { query?: string
         <nav className="header-nav" aria-label="Navigasi utama">
           <Link href="/perpustakaan" className="hide-sm">Perpustakaan</Link>
           <Link href="/art-lab" className="hide-sm">Art Lab</Link>
-          <Link href="/cakupan" className="hide-sm">Cakupan</Link>
-          {user ? <Link href="/kelas" className="hide-sm">Kelas</Link> : null}
+          <Link href="/galeri" className="hide-sm">Galeri</Link>
+                    {user ? <Link href="/kelas" className="hide-sm">Kelas</Link> : null}
+          {user ? <Link href="/karya" className="hide-sm">Karya</Link> : null}
           {user ? <Link href="/ruang">Ruang saya</Link> : <Link href="/masuk">Masuk</Link>}
           <ThemeToggle />
         </nav>

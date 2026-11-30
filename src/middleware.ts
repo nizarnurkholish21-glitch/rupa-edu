@@ -22,7 +22,7 @@ export async function middleware(request: NextRequest) {
   });
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user && ['/ruang', '/admin', '/kelas'].some((p) => request.nextUrl.pathname.startsWith(p))) {
+  if (!user && ['/ruang', '/admin', '/kelas', '/karya'].some((p) => request.nextUrl.pathname.startsWith(p))) {
     const to = request.nextUrl.clone();
     to.pathname = '/masuk';
     to.search = `?lanjut=${encodeURIComponent(request.nextUrl.pathname)}`;

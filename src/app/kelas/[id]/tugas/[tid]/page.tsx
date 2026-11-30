@@ -9,6 +9,7 @@ import { DeleteButton } from '@/components/lms/DeleteButton';
 import { PublishToggle, StatusBadge } from '@/components/lms/PublishToggle';
 import { SubmissionForm } from '@/components/lms/SubmissionForm';
 import { supabaseConfig } from '@/lib/config';
+import { fromSubmission } from '@/app/karya/actions';
 import { loadClass } from '@/lib/lms/load';
 import { classGrades, classSubmissions, getAssignment, roster, signedImageUrls } from '@/lib/lms/queries';
 import { formatDateTime, isPast } from '@/lib/lms/format';
@@ -96,6 +97,13 @@ async function StudentPart({ classId, a, userId, sub, grades }: { classId: strin
         <SubmissionForm supabaseUrl={cfg.url} anonKey={cfg.anonKey} classId={classId} assignmentId={a.id} userId={userId} maxImages={a.max_images}
           locked={Boolean(g)} initialBody={sub?.body ?? ''} initialImages={(sub?.images ?? []).map((p) => ({ path: p, url: urls.get(p) ?? null }))} />
       </section>
+      {sub ? (
+        <section className="card" aria-labelledby="judul-jejak">
+          <h3 id="judul-jejak" className="t-title">Simpan ke Jejak Karya</h3>
+          <p className="t-body-sm muted" style={{ marginTop: 4 }}>Salin foto dan catatan pengumpulan ini ke portofoliomu (pribadi). Kamu bisa melengkapi cerita prosesnya dan memilih siapa yang boleh melihat.</p>
+          <form action={fromSubmission} style={{ marginTop: 12 }}><input type="hidden" name="submission_id" value={sub.id} /><button className="btn btn-secondary" type="submit">Simpan ke Jejak Karya</button></form>
+        </section>
+      ) : null}
     </div>
   );
 }

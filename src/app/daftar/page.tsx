@@ -19,7 +19,7 @@ export default async function DaftarPage({ searchParams }: { searchParams: Promi
       <main id="konten" className="container" style={{ paddingTop: 48, maxWidth: 520 }}>
         <h1 className="t-heading-1">Daftar dengan kode</h1>
         <p className="muted" style={{ marginTop: 8, marginBottom: 24 }}>
-          Akun RUPA EDU untuk kelas dibuat dengan kode dari guru (siswa) atau dari admin sekolah (guru). Tanpa kode, Anda tetap bisa mencari pengetahuan dan membaca buku publik tanpa akun.
+          Akun RUPA EDU untuk kelas dibuat dengan kode: kode kelas dari guru (siswa), kode wali dari guru kelas (orang tua/wali), atau kode guru dari admin sekolah (guru). Tanpa kode, Anda tetap bisa mencari pengetahuan dan membaca buku publik tanpa akun.
         </p>
         <div className="notice" style={{ marginBottom: 24 }}>
           <strong>Untuk siswa di bawah 18 tahun</strong>
