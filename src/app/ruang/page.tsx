@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Ruang saya', robots: { index: false 
 
 // Fitur yang belum dibangun ditampilkan jujur sebagai rencana.
 const LATER: { label: string; phase: string; roles: string[] }[] = [
-  { label: 'Tutor AI dan generator kuis bersumber dari buku (draf AI, disetujui guru)', phase: 'Fase 3', roles: ['teacher', 'student'] },
+  { label: 'Tutor AI bersumber dari buku', phase: 'Fase 3', roles: ['teacher', 'student'] },
   { label: 'Art Lab dan portofolio Jejak Karya', phase: 'Fase 4', roles: ['student', 'teacher'] },
   { label: 'Persetujuan publikasi karya oleh wali', phase: 'Fase 4', roles: ['guardian'] },
   { label: 'Absensi QR, pengingat, dan analitik kelas', phase: 'Fase 5', roles: ['teacher', 'school_admin'] },
