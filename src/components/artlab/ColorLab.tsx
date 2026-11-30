@@ -57,7 +57,7 @@ function Explore() {
             {[base, ...h].map((i) => <div key={i} style={{ textAlign: 'center' }}><div style={{ width: 72, height: 48, background: swatch(i), borderRadius: 8, border: '1px solid var(--line)' }} /><span className="t-body-sm">{nameOf(i)}</span></div>)}
           </div>
           <p className="t-body-sm muted">Monokromatik (satu warna, terang-gelap berbeda):</p>
-          <div style={{ display: 'flex' }} aria-label={`Gradasi ${nameOf(base)}`}>
+          <div style={{ display: 'flex' }} role="img" aria-label={`Gradasi ${nameOf(base)}`}>
             {[-30, -18, -6, 6, 18, 30].map((l) => <div key={l} style={{ flex: 1, height: 32, background: swatch(base, l) }} />)}
           </div>
         </div>

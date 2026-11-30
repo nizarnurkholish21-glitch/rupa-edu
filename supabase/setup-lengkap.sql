@@ -1,6 +1,6 @@
 -- RUPA EDU — penyiapan database lengkap (dibuat otomatis oleh scripts/build-setup-sql.mjs; jangan diedit langsung).
 -- Jalankan SEKALI di proyek Supabase yang masih kosong: SQL Editor → New query → tempel semua isi berkas ini → Run.
--- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, seed.sql
+-- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, 20261201000008_keamanan.sql, seed.sql
 
 -- ===== 20261127000001_foundation.sql =====
 -- RUPA EDU — Tahap 1: fondasi identitas, peran, sekolah (tenant), kelas, audit, konten publik.
@@ -1935,6 +1935,41 @@ grant select, delete on public.lesson_plans to authenticated;
 grant insert (title, data, book_id, chapter_id, school_id) on public.lesson_plans to authenticated;
 grant update (title, data, sent_class_id, sent_module_id, sent_at) on public.lesson_plans to authenticated;
 revoke execute on function public.lesson_plans_guard() from public, anon;
+
+-- ===== 20261201000008_keamanan.sql =====
+-- RUPA EDU — Tahap A keamanan: verifikasi dua langkah (TOTP) untuk peran pengelola.
+-- Begitu super admin atau admin sekolah mengaktifkan 2FA, kewenangan pengelolanya hanya berlaku pada sesi
+-- yang sudah lolos kode (aal2). Sesi yang hanya memakai kata sandi tetap bisa masuk sebagai pengguna biasa.
+-- Ditegakkan di database, bukan hanya di tampilan.
+create or replace function public.mfa_ok() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+      or not exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified');
+$$;
+
+create or replace function public.is_super_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.memberships m where m.user_id = auth.uid() and m.role = 'super_admin') and public.mfa_ok();
+$$;
+
+create or replace function public.has_school_role(p_school uuid, p_roles public.app_role[]) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.memberships m
+                 where m.user_id = auth.uid() and m.school_id = p_school and m.role = any (p_roles)
+                   and (m.role <> 'school_admin' or public.mfa_ok()));
+$$;
+
+-- Status keamanan akun sendiri (untuk pengingat di antarmuka).
+create or replace function public.my_security() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'mfa', exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified'),
+    'aal', coalesce(auth.jwt() ->> 'aal', 'aal1'),
+    'manager', exists (select 1 from public.memberships m where m.user_id = auth.uid() and m.role in ('super_admin', 'school_admin', 'moderator')));
+$$;
+
+revoke execute on function public.mfa_ok(), public.my_security() from public, anon;
+grant execute on function public.mfa_ok(), public.my_security() to authenticated;
 
 -- ===== seed.sql (12 artikel demo) =====
 -- DIBUAT OTOMATIS oleh scripts/build-seed-sql.mjs dari src/content/demo-items.json. Jangan diedit manual.

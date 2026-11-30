@@ -27,6 +27,8 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
   const roles = new Set(user.memberships.map((m) => m.role));
   const db = await createServerSupabase();
   const classes = await myClasses();
+  const { data: sec } = await db.rpc('my_security');
+  const security = (sec ?? {}) as { mfa?: boolean; manager?: boolean };
   const { data: taught } = await db.from('class_teachers').select('class_id').eq('user_id', user.id);
   const teachIds = (taught ?? []).map((t) => t.class_id as string);
   const { data: enrolled } = await db.from('enrollments').select('class_id').eq('student_id', user.id);
@@ -91,6 +93,7 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
           </div>
           <form action="/keluar" method="post"><button className="btn btn-secondary" type="submit">Keluar</button></form>
         </div>
+        {security.manager && !security.mfa ? <div className="notice notice-danger" role="alert" style={{ marginTop: 24 }}><strong>Amankan akun pengelola</strong>Akun Anda punya kewenangan admin. Aktifkan <Link href="/akun/keamanan">verifikasi dua langkah</Link> agar akun tetap aman walau kata sandi bocor.</div> : null}
         {ok === 'guru' ? <div className="notice" role="status" style={{ marginTop: 24 }}><strong>Anda terdaftar sebagai guru</strong>Buat kelas pertama di halaman <Link href="/kelas">Kelas</Link>, lalu bagikan kode kelasnya kepada siswa.</div> : null}
 
         <div style={{ display: 'grid', gap: 40, marginTop: 32 }}>
@@ -160,6 +163,7 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
                 {roles.has('super_admin') || roles.has('school_admin') ? <li><Link href="/admin/sekolah">Kelola sekolah dan kode guru</Link></li> : null}
                 {roles.has('super_admin') || roles.has('moderator') ? <li><Link href="/admin/buku">Kelola buku</Link></li> : null}
                 {roles.has('super_admin') ? <li><Link href="/status">Status layanan</Link></li> : null}
+                <li><Link href="/akun/keamanan">Keamanan akun (verifikasi dua langkah)</Link></li>
               </ul>
             </section>
           ) : null}

@@ -1,4 +1,4 @@
-# Status fitur (diperbarui 30 Nov 2026, Modul ajar per bab)
+# Status fitur (diperbarui 30 Nov 2026, Tahap A keamanan)
 
 Label: **Teruji** = dibangun dan lulus tes otomatis/manual yang dicatat · **Belum diverifikasi** = dibangun, belum diuji terhadap layanan sungguhan · **Menunggu kredensial** · **Direncanakan** · **Tidak dikerjakan**.
 
@@ -140,6 +140,18 @@ Migrasi `20261130000007_modul_ajar.sql`. `tests/db/modul.test.ts` 3 kasus; `test
 | "Salin untuk Claude" (seluruh modul atau per pertemuan): prompt siap tempel agar Claude menyempurnakan dan membuat halaman HTML per pertemuan untuk disematkan ke Canvas; melarang mengarang tautan/sumber | Teruji (unit + browser clipboard) | Tanpa biaya API: dipakai di akun Claude guru |
 | Kirim ke kelas sebagai draf: 1 modul pekanan, 1 materi per pertemuan (bertaut bab buku), 1 tugas karya berubrik | Belum diverifikasi | Butuh migrasi + uji manual |
 | Hak akses: hanya guru yang menyusun; modul milik penyusun; admin sekolahnya bisa membaca; kirim hanya ke kelas yang diampu | Teruji (database) | |
+
+## Tahap A · Keamanan, aksesibilitas, cadangan (Prompt 11) — sebagian
+
+| Butir | Status | Bukti |
+| --- | --- | --- |
+| Audit RLS otomatis: semua tabel public ber-RLS; anon tanpa hak tulis; anon hanya membaca tabel konten publik terdaftar; semua fungsi security definer ber-search_path kosong | Teruji | `tests/db/keamanan.test.ts` (berjalan tiap CI, otomatis menangkap tabel baru yang lupa RLS) |
+| Verifikasi dua langkah (TOTP) untuk pengelola; setelah aktif, kewenangan super admin/admin sekolah hanya berlaku di sesi aal2 (ditegakkan database); halaman /admin meminta kode | Teruji (database) · Belum diverifikasi (produksi) | Migrasi `20261201000008_keamanan.sql`; pemilik perlu mengaktifkan 2FA |
+| Header keamanan + Content-Security-Policy | Teruji | Uji browser 26 halaman tanpa pelanggaran CSP |
+| Aksesibilitas otomatis (axe-core, WCAG 2.2 A/AA) di ukuran HP: 26 halaman publik/Art Lab | Teruji (otomatis) | `scripts/a11y_audit.py`: 0 pelanggaran setelah 3 perbaikan. Belum diuji dengan pembaca layar sungguhan |
+| Pemindaian kerentanan dependensi | Teruji | `npm audit --omit=dev`: 0 (Next 15.5.29, postcss ≥ 8.5.34) |
+| Cadangan database mingguan terenkripsi + jaga-aktif proyek | Belum dikonfigurasi | Alur kerja siap; butuh secret dari pemilik (`docs/cadangan-dan-pemulihan.md`). Foto di Storage tidak ikut |
+| Uji beban, latihan pemulihan cadangan, uji jaringan lambat | Direncanakan | |
 
 ## Risiko tersisa
 

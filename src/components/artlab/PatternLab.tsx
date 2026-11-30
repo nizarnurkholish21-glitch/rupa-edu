@@ -40,7 +40,7 @@ function Create({ level }: { level: Level }) {
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
       <div className="stack" style={{ gap: 8 }}>
         <p className="t-title">1. Buat motif</p>
-        <div role="grid" aria-label="Kotak motif 5 kali 5" style={{ display: 'grid', gridTemplateColumns: `repeat(${G}, 36px)`, gap: 2 }}>
+        <div role="group" aria-label="Kotak motif 5 kali 5" style={{ display: 'grid', gridTemplateColumns: `repeat(${G}, 36px)`, gap: 2 }}>
           {m.map((v, i) => (
             <button key={i} type="button" aria-pressed={v} aria-label={`Baris ${Math.floor(i / G) + 1} kolom ${(i % G) + 1}`}
               onClick={() => setM(m.map((x, j) => (j === i ? !x : x)))}

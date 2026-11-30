@@ -22,11 +22,21 @@ export async function middleware(request: NextRequest) {
   });
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user && ['/ruang', '/admin', '/kelas', '/karya', '/notifikasi', '/guru'].some((p) => request.nextUrl.pathname.startsWith(p))) {
+  if (!user && ['/ruang', '/admin', '/kelas', '/karya', '/notifikasi', '/guru', '/akun'].some((p) => request.nextUrl.pathname.startsWith(p))) {
     const to = request.nextUrl.clone();
     to.pathname = '/masuk';
     to.search = `?lanjut=${encodeURIComponent(request.nextUrl.pathname)}`;
     return NextResponse.redirect(to);
+  }
+  // Pengelola yang sudah mengaktifkan 2FA harus memasukkan kode sebelum membuka halaman admin.
+  if (user && request.nextUrl.pathname.startsWith('/admin')) {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+      const to = request.nextUrl.clone();
+      to.pathname = '/akun/verifikasi';
+      to.search = `?lanjut=${encodeURIComponent(request.nextUrl.pathname)}`;
+      return NextResponse.redirect(to);
+    }
   }
   return response;
 }
