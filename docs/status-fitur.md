@@ -153,6 +153,18 @@ Migrasi `20261130000007_modul_ajar.sql`. `tests/db/modul.test.ts` 3 kasus; `test
 | Cadangan database mingguan terenkripsi + jaga-aktif proyek | Belum dikonfigurasi | Alur kerja siap; butuh secret dari pemilik (`docs/cadangan-dan-pemulihan.md`). Foto di Storage tidak ikut |
 | Uji beban, latihan pemulihan cadangan, uji jaringan lambat | Direncanakan | |
 
+## Tahap B · Laporan, moderasi Galeri, tantangan kreatif (§12) — gerbang database LULUS, uji manual menunggu
+
+Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5.
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Tombol "Laporkan" di setiap karya Galeri (juga tanpa login); alasan: data pribadi anak, hak cipta, tidak pantas, lainnya | Teruji (database) | |
+| Laporan data pribadi anak langsung menyembunyikan karya; alasan lain setelah 3 laporan; satu pelapor tidak dihitung dua kali; karya yang tidak tayang tidak bisa dilaporkan | Teruji (database) | |
+| Antrean moderasi (guru siswa, admin sekolah, moderator, super admin), tayangkan kembali atau turunkan dengan catatan; pemilik diberi tahu; tercatat di audit | Teruji (database) | Guru kelas lain & siswa ditolak |
+| Tantangan kreatif sekolah (guru/admin) dan platform (super admin, tampil di Galeri); siswa diberi tahu; ikut dengan karya non-pribadi; tanpa peringkat | Teruji (database) | |
+| Diskusi/komentar publik, blokir pengguna | Tidak dibangun | Sengaja: komentar hanya di lingkar pribadi (guru, wali, pemilik) agar anak tidak berinteraksi dengan orang asing |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup dan non-komersial. Jangan memasukkan data siswa sungguhan.

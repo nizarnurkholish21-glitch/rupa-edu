@@ -90,6 +90,7 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | 30 Nov 2026 | `supabase/migrations/20261130000006_absensi_notifikasi.sql` | Absensi (kode/QR berganti), notifikasi, pengingat |
 | 30 Nov 2026 | `supabase/migrations/20261130000007_modul_ajar.sql` | Modul ajar per bab |
 | 1 Des 2026 | `supabase/migrations/20261201000008_keamanan.sql` | Verifikasi dua langkah untuk pengelola |
+| 1 Des 2026 | `supabase/migrations/20261201000009_moderasi_tantangan.sql` | Laporan & moderasi Galeri, tantangan kreatif |
 
 Jalankan berurutan dari atas; masing-masing hanya sekali.
 

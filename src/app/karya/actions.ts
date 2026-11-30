@@ -163,3 +163,54 @@ export async function deleteExhibition(fd: FormData) {
   await db.from('exhibitions').delete().eq('id', id);
   redirect('/karya/pameran');
 }
+
+// ---------------------------------------------------------------- laporan & moderasi
+const REASONS = ['data_pribadi', 'hak_cipta', 'tidak_pantas', 'lainnya'] as const;
+export async function reportArtwork(_p: FormState, fd: FormData): Promise<FormState> {
+  const db = await createServerSupabase();
+  const id = uuid.safeParse(str(fd, 'id'));
+  const reason = z.enum(REASONS).safeParse(str(fd, 'alasan'));
+  if (!id.success || !reason.success) return { error: 'Pilih alasan laporan.' };
+  const { data, error } = await db.rpc('report_artwork', { p_id: id.data, p_reason: reason.data, p_note: str(fd, 'catatan').slice(0, 1000) });
+  if (error) return { error: 'Laporan belum terkirim. Coba lagi.' };
+  if (data === 'sudah_dilaporkan') return { ok: 'Anda sudah melaporkan karya ini. Terima kasih, laporan sedang ditinjau.' };
+  return { ok: reason.data === 'data_pribadi' ? 'Terima kasih. Karya langsung disembunyikan dari Galeri sampai ditinjau guru/moderator.' : 'Terima kasih. Laporan Anda akan ditinjau guru/moderator.' };
+}
+
+export async function resolveReports(fd: FormData) {
+  const { db } = await ctx();
+  const id = uuid.parse(str(fd, 'id'));
+  await db.rpc('resolve_reports', { p_artwork: id, p_show: str(fd, 'keputusan') === 'tayang', p_note: str(fd, 'catatan').slice(0, 500) || null });
+  revalidatePath('/karya/moderasi');
+  redirect('/karya/moderasi?ok=1');
+}
+
+// ---------------------------------------------------------------- tantangan
+export async function createChallenge(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const school = str(fd, 'school_id');
+  const title = str(fd, 'title'), ends = str(fd, 'ends_on');
+  if (title.length < 3 || !/^\d{4}-\d{2}-\d{2}$/.test(ends)) return { error: 'Isi judul dan tanggal selesai.' };
+  const { data, error } = await db.from('challenges').insert({
+    school_id: school === 'platform' ? null : uuid.parse(school), title: title.slice(0, 120), brief: str(fd, 'brief').slice(0, 4000),
+    starts_on: str(fd, 'starts_on') || undefined, ends_on: ends, published: str(fd, 'published') === '1',
+  }).select('id').single();
+  if (error) return { error: friendly(error.message) };
+  redirect(`/karya/tantangan/${data.id}`);
+}
+export async function toggleChallenge(fd: FormData) {
+  const { db } = await ctx();
+  const id = uuid.parse(str(fd, 'id'));
+  await db.from('challenges').update({ published: str(fd, 'published') === '1' }).eq('id', id);
+  revalidatePath(`/karya/tantangan/${id}`);
+  redirect(`/karya/tantangan/${id}`);
+}
+export async function joinChallenge(fd: FormData) {
+  const { db } = await ctx();
+  const ch = uuid.parse(str(fd, 'challenge_id'));
+  const art = uuid.parse(str(fd, 'artwork_id'));
+  const op = str(fd, 'op');
+  const { error } = op === 'keluar' ? await db.from('challenge_entries').delete().eq('challenge_id', ch).eq('artwork_id', art)
+    : await db.from('challenge_entries').insert({ challenge_id: ch, artwork_id: art });
+  redirect(`/karya/tantangan/${ch}${error ? `?galat=${encodeURIComponent(friendly(error.message))}` : ''}`);
+}

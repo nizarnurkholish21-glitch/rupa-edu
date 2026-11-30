@@ -2,7 +2,7 @@ import 'server-only';
 import { createServerSupabase } from '@/lib/supabase/server';
 import type { Artwork, PublicArtwork } from './types';
 
-const COLS = 'id,owner_id,school_id,title,description,technique,materials,made_on,images,submission_id,visibility,public_credit,curation,curation_note,curated_at,guardian_ok_at,published_at,created_at,updated_at';
+const COLS = 'id,owner_id,school_id,title,description,technique,materials,made_on,images,submission_id,visibility,public_credit,curation,curation_note,curated_at,guardian_ok_at,published_at,hidden_at,hidden_reason,created_at,updated_at';
 
 export async function myArtworks(userId: string): Promise<Artwork[]> {
   const db = await createServerSupabase();

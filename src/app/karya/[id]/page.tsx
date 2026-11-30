@@ -46,6 +46,7 @@ export default async function KaryaDetail({ params, searchParams }: { params: Pr
           {isOwner ? <Link className="btn btn-secondary" href={`/karya/${a.id}/ubah`}>Ubah</Link> : null}
         </div>
         {ok === 'simpan' ? <div className="notice" role="status" style={{ marginTop: 16 }}><strong>Tersimpan</strong>{a.visibility === 'publik' && !a.published_at ? 'Karya diajukan ke Galeri. Menunggu kurasi guru dan persetujuan orang tua/wali.' : 'Perubahan tersimpan.'}</div> : null}
+        {a.hidden_at ? <div className="notice notice-danger" role="status" style={{ marginTop: 16 }}><strong>Disembunyikan dari Galeri</strong>{a.hidden_reason ?? 'Ada laporan yang sedang ditinjau.'}</div> : null}
         {galat ? <div className="notice notice-danger" role="alert" style={{ marginTop: 16 }}><strong>Belum berhasil</strong>{galat === 'konfirmasi' ? 'Ketik HAPUS untuk menghapus.' : 'Karya tidak bisa dihapus.'}</div> : null}
 
         <div style={{ display: 'grid', gap: 32, gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)', marginTop: 24 }} className="art-detail">

@@ -50,6 +50,7 @@ export default async function KaryaPage({ searchParams }: { searchParams: Promis
           <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Link className="btn btn-primary" href="/karya/baru">Tambah karya</Link>
             <Link className="btn btn-secondary" href="/karya/pameran">Pameran</Link>
+            <Link className="btn btn-secondary" href="/karya/tantangan">Tantangan</Link>
             <Link className="btn btn-secondary" href="/galeri">Galeri publik</Link>
           </span>
         </div>
@@ -60,7 +61,7 @@ export default async function KaryaPage({ searchParams }: { searchParams: Promis
           {isStaff || roles.has('super_admin') ? (
             <section aria-labelledby="judul-kurasi" className="card">
               <h2 id="judul-kurasi" className="t-title">Antrean kurasi: {queue.length} karya</h2>
-              <p className="t-body-sm muted" style={{ marginTop: 4 }}>Karya siswa Anda yang diajukan ke Galeri publik. <Link href="/karya/kurasi">Buka antrean</Link></p>
+              <p className="t-body-sm muted" style={{ marginTop: 4 }}>Karya siswa Anda yang diajukan ke Galeri publik. <Link href="/karya/kurasi">Buka antrean</Link> · <Link href="/karya/moderasi">Laporan Galeri</Link></p>
             </section>
           ) : null}
 

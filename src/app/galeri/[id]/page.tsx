@@ -5,6 +5,7 @@ import { Header } from '@/components/Header';
 import { supabaseConfig } from '@/lib/config';
 import { Footer } from '@/components/Footer';
 import { Paragraphs } from '@/components/lms/ClassShell';
+import { ReportForm } from '@/components/jejak/ReportForm';
 import { galleryItem, imageUrls } from '@/lib/jejak/queries';
 import { formatDate } from '@/lib/lms/format';
 
@@ -35,6 +36,7 @@ export default async function GaleriItem({ params }: { params: Promise<{ id: str
         {a.materials ? <p style={{ marginTop: 16 }}><strong>Alat & bahan:</strong> {a.materials}</p> : null}
         {a.description ? <section style={{ marginTop: 16 }}><h2 className="t-title">Cerita proses</h2><div style={{ marginTop: 8 }}><Paragraphs text={a.description} /></div></section> : null}
         <p className="t-body-sm muted" style={{ marginTop: 32 }}>© pembuat karya. Ditayangkan dengan persetujuan orang tua/wali dan kurasi guru. Tidak boleh disalin, dijual, atau dipakai ulang tanpa izin.</p>
+        <ReportForm id={a.id} />
       </main>
       <Footer />
     </>
