@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { distribute, extractSubbab, generatePlan, meetingMinutes, splitMinutes } from '../../src/lib/modul/generate';
+import { Plan } from '../../src/lib/modul/types';
+
+const base = { buku: 'Seni Rupa untuk SMP Kelas VII', bab: 'Menggambar Flora dan Fauna', halaman: '1–24', penerbit: 'Kemendikbudristek', tahun: '2021', karya: 'gambar', fase: 'D', kelas: 'VII', semester: '1', mapel: 'Seni Rupa', sekolah: 'SMP Demo', penyusun: 'Guru', jp: 1, menit: 40, tahunAjaran: '2026/2027' };
+
+describe('alur modul per bab', () => {
+  it('membaca subbab A., B., C. berurutan dan melewati daftar lain', () => {
+    const pages = ['Bab I\nA. Tujuan Pembelajaran\nA. Pengertian Gambar Flora\nlorem\n1. Langkah', 'B. Teknik Menggambar\nC. Langkah Menggambar Fauna\nB. Salah urut', 'D. Rangkuman'];
+    expect(extractSubbab(pages)).toEqual(['Pengertian Gambar Flora', 'Teknik Menggambar', 'Langkah Menggambar Fauna']);
+  });
+  it('menit per pertemuan tepat 40 (5 + 30 + 5) dan bisa untuk 2 JP', () => {
+    expect(splitMinutes(40)).toEqual([5, 30, 5]);
+    expect(splitMinutes(80).reduce((a, b) => a + b)).toBe(80);
+    expect(distribute(['a', 'b', 'c', 'd', 'e'], 2)).toEqual([['a', 'b', 'c'], ['d', 'e']]);
+  });
+  it('4 atau 5 pertemuan, selalu diakhiri merancang dan menyelesaikan karya; lolos validasi', () => {
+    for (const n of [4, 5] as const) {
+      const p = generatePlan({ ...base, pertemuan: n, subbab: ['Pengertian', 'Teknik', 'Langkah', 'Apresiasi'] });
+      expect(Plan.safeParse(p).success).toBe(true);
+      expect(p.pertemuan).toHaveLength(n);
+      expect(p.pertemuan.every((m) => meetingMinutes(m) === 40)).toBe(true);
+      expect(p.pertemuan.at(-2)!.judul).toMatch(/Merancang karya/);
+      expect(p.pertemuan.at(-1)!.judul).toMatch(/Berkarya/);
+      expect(p.pertemuan[0]!.pembukaan.isi).toMatch(/doa/);
+      expect(p.rubrik.reduce((a, r) => a + r.skor_maks, 0)).toBe(100);
+    }
+  });
+  it('tanpa subbab tetap menghasilkan materi; jenis karya menentukan alat & bahan', () => {
+    const p = generatePlan({ ...base, pertemuan: 4, subbab: [], karya: 'batik' });
+    expect(p.pertemuan).toHaveLength(4);
+    expect(p.karya.alat_bahan).toMatch(/canting/);
+    expect(p.desain.digital).toMatch(/art-lab\/batik/);
+  });
+});
+
+import { planDocx } from '../../src/lib/modul/docx';
+describe('ekspor Word', () => {
+  it('menghasilkan berkas .docx (zip) berisi judul bab dan LKPD', async () => {
+    const p = generatePlan({ ...base, pertemuan: 4, subbab: ['Pengertian'] });
+    const buf = await planDocx(p, 'Modul Bab 1');
+    expect(buf.subarray(0, 2).toString()).toBe('PK');
+    const JSZip = (await import('jszip')).default;
+    const xml = await (await JSZip.loadAsync(buf)).file('word/document.xml')!.async('string');
+    expect(xml).toContain('Menggambar Flora dan Fauna');
+    expect(xml).toContain('LKPD');
+    expect(xml).toContain('Pembukaan');
+  });
+});
+
+import { planPrompt } from '../../src/lib/modul/prompt';
+describe('perangkat per pertemuan dan salinan untuk Claude', () => {
+  it('setiap pertemuan berisi doa, pretest, video, slide, games, posttest, doa penutup', () => {
+    const p = generatePlan({ ...base, pertemuan: 5, subbab: ['Pengertian', 'Teknik', 'Langkah'] });
+    for (const m of p.pertemuan) {
+      expect(m.pembukaan.isi).toMatch(/doa sebelum belajar/i); expect(m.pembukaan.isi).toMatch(/pretest/i);
+      expect(m.penutup.isi).toMatch(/posttest 5–10 soal/); expect(m.penutup.isi).toMatch(/Doa penutup/);
+      expect(m.perangkat.video_pemantik).toMatch(/Video pemantik/); expect(m.perangkat.slide_materi).toBeTruthy(); expect(m.perangkat.games).toBeTruthy();
+    }
+  });
+  it('salinan prompt memuat instruksi Canvas, larangan mengarang tautan, dan bisa per pertemuan', () => {
+    const p = generatePlan({ ...base, pertemuan: 4, subbab: ['Pengertian'] });
+    const all = planPrompt(p, 'Bab 1'), one = planPrompt(p, 'Bab 1', 2);
+    expect(all).toMatch(/Canvas/); expect(all).toMatch(/JANGAN mengarang tautan/); expect(all).toContain('Pertemuan 4');
+    expect(one).toContain('Pertemuan 3'); expect(one).not.toContain('### Pertemuan 1');
+  });
+});

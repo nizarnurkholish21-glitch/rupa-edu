@@ -88,6 +88,7 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | 30 Nov 2026 | `supabase/migrations/20261130000004_lms.sql` | Fitur Kelas: sekolah, kode, modul, tugas, foto karya, nilai, kuis |
 | 30 Nov 2026 | `supabase/migrations/20261130000005_jejak_karya.sql` | Jejak Karya: kode wali, portofolio, kurasi, persetujuan wali, pameran, Galeri |
 | 30 Nov 2026 | `supabase/migrations/20261130000006_absensi_notifikasi.sql` | Absensi (kode/QR berganti), notifikasi, pengingat |
+| 30 Nov 2026 | `supabase/migrations/20261130000007_modul_ajar.sql` | Modul ajar per bab |
 
 Jalankan berurutan dari atas; masing-masing hanya sekali.
 

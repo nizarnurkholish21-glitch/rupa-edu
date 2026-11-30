@@ -1,4 +1,4 @@
-# Status fitur (diperbarui 30 Nov 2026, Fase 5a)
+# Status fitur (diperbarui 30 Nov 2026, Modul ajar per bab)
 
 Label: **Teruji** = dibangun dan lulus tes otomatis/manual yang dicatat · **Belum diverifikasi** = dibangun, belum diuji terhadap layanan sungguhan · **Menunggu kredensial** · **Direncanakan** · **Tidak dikerjakan**.
 
@@ -125,6 +125,21 @@ Migrasi `20261130000006_absensi_notifikasi.sql`. `tests/db/absensi.test.ts`: **7
 | Pengingat tenggat (≤3 hari, atau lewat ≤7 hari dan belum dikumpulkan) | Teruji (database) | Dihitung saat dibuka, tanpa penjadwal |
 | Notifikasi email/WhatsApp | Belum dikonfigurasi | Butuh penyedia resmi dan persetujuan (Master Prompt §11) |
 | Analitik nilai (distribusi, butir sulit) | Direncanakan | |
+
+## Modul ajar per bab (permintaan pemilik 30 Nov) — gerbang database LULUS, uji manual menunggu
+
+Migrasi `20261130000007_modul_ajar.sql`. `tests/db/modul.test.ts` 3 kasus; `tests/unit/modul.test.ts` 7 tes.
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Pilih bab buku → kerangka 4/5 pertemuan × JP (default 1 JP = 40 menit: pembukaan 5, inti 30, penutup 5); subbab A., B., C. dibaca otomatis dan dibagi ke pertemuan materi; dua pertemuan terakhir selalu merancang lalu menyelesaikan karya + apresiasi | Teruji (unit) · Belum diverifikasi (produksi) | Total menit tepat; tanpa subbab tetap tersusun |
+| Struktur mengikuti komponen Perencanaan Pembelajaran Mendalam 2025 (identifikasi, desain, pengalaman belajar memahami-mengaplikasi-merefleksi, asesmen awal-proses-akhir) dan komponen modul ajar (informasi umum, inti, lampiran: LKPD, bahan bacaan, glosarium, pustaka), plus rubrik karya, diferensiasi, remedial/pengayaan, refleksi | Teruji (unit, validasi skema) | CP resmi wajib diisi guru (tidak dikarang) |
+| Tiap pertemuan: doa sebelum belajar, pretest, slide aktivitas hari ini, video pemantik, slide materi, referensi karya, permainan (Art Lab), instruksi, posttest 5–10 soal, doa penutup | Teruji (unit) | |
+| Penyunting di web (semua bagian, cek total menit & total rubrik, tambah/hapus/urutkan pertemuan) | Teruji (browser, halaman uji sementara) | |
+| Unduh Word (.docx) | Teruji (unit: isi dokumen) | |
+| "Salin untuk Claude" (seluruh modul atau per pertemuan): prompt siap tempel agar Claude menyempurnakan dan membuat halaman HTML per pertemuan untuk disematkan ke Canvas; melarang mengarang tautan/sumber | Teruji (unit + browser clipboard) | Tanpa biaya API: dipakai di akun Claude guru |
+| Kirim ke kelas sebagai draf: 1 modul pekanan, 1 materi per pertemuan (bertaut bab buku), 1 tugas karya berubrik | Belum diverifikasi | Butuh migrasi + uji manual |
+| Hak akses: hanya guru yang menyusun; modul milik penyusun; admin sekolahnya bisa membaca; kirim hanya ke kelas yang diampu | Teruji (database) | |
 
 ## Risiko tersisa
 

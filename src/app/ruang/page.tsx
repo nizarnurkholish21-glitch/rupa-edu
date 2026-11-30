@@ -99,6 +99,7 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
               <h2 id="judul-kelas" className="t-heading-2">Kelas</h2>
               <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {roles.has('teacher') || roles.has('school_admin') ? <Link className="btn btn-primary" href="/kelas">Kelola / buat kelas</Link> : null}
+                {roles.has('teacher') || roles.has('school_admin') ? <Link className="btn btn-secondary" href="/guru/modul">Modul ajar per bab</Link> : null}
                 <Link className="btn btn-secondary" href="/gabung">Gabung dengan kode</Link>
               </span>
             </div>
