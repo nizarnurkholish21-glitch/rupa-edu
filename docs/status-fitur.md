@@ -62,22 +62,22 @@ Gerbang Master Prompt Fase 2 (perpustakaan): *satu buku nyata diproses dan dicar
 
 **Catatan keamanan pengujian:** saya mencoba menjalankan layanan Supabase (auth + API) secara lokal untuk menguji antarmuka login, tetapi menjalankan program unduhan ditolak oleh pengaman lingkungan kerja. Antarmuka berlogin akan diuji begitu proyek Supabase Anda tersambung.
 
-## Fase 2b · Kelas (LMS) — gerbang database LULUS, uji manual menunggu
+## Fase 2b · Kelas (LMS) — gerbang LULUS (database + manual di produksi)
 
-Gerbang: *guru membuat tugas → siswa mengumpulkan → guru menilai*, ditegakkan di database. `tests/db/lms.test.ts`: **21/21 lulus** (30 Nov 2026; total `test:db` 81 lulus, 6 dilewati karena butuh berkas buku). Tes menemukan satu celah nyata sebelum rilis: siswa bisa membaca kode guru di tabel `schools`; ditutup dengan izin per kolom dan diberi tes.
+Gerbang: *guru membuat tugas → siswa mengumpulkan → guru menilai*, ditegakkan di database. `tests/db/lms.test.ts`: **21/21 lulus** (30 Nov 2026; total `test:db` 81 lulus, 6 dilewati karena butuh berkas buku). **Uji manual produksi 30 Nov 2026 (rupa-edu.vercel.app, pemilik):** super admin membuat Sekolah Demo → guru uji daftar dengan kode guru → buat kelas → buat tugas berubrik dan terbitkan → siswa uji daftar dengan kode kelas di HP → unggah foto + teks → guru menilai per kriteria + umpan balik → siswa melihat nilai di halaman tugas dan Ruang saya. Semua berhasil. Tes menemukan satu celah nyata sebelum rilis: siswa bisa membaca kode guru di tabel `schools`; ditutup dengan izin per kolom dan diberi tes.
 
 | Fitur | Status | Bukti |
 | --- | --- | --- |
 | Sekolah & kode guru (super admin membuat sekolah; admin sekolah melihat/mengganti kode) | Teruji (database) | `lms.test.ts`: hanya super admin yang bisa membuat sekolah; kode guru tidak terbaca siswa/guru |
-| Daftar dengan kode (kode guru → peran guru; kode kelas → siswa + terdaftar di kelas); gabung untuk akun yang sudah ada | Teruji (database) · Belum diverifikasi (antarmuka) | Kode salah/ditutup ditolak; guru tidak bisa masuk sebagai siswa; anon tidak bisa memakai kode |
-| Kelas: buat, kode kelas (buka/tutup/ganti), daftar anggota (nama saja) | Teruji (database) | Anggota hanya terlihat oleh pengampu |
+| Daftar dengan kode (kode guru → peran guru; kode kelas → siswa + terdaftar di kelas); gabung untuk akun yang sudah ada | Teruji (database + manual) | Kode salah/ditutup ditolak; guru tidak bisa masuk sebagai siswa; anon tidak bisa memakai kode |
+| Kelas: buat, kode kelas (buka/tutup/ganti), daftar anggota (nama saja) | Teruji (database + manual) | Anggota hanya terlihat oleh pengampu |
 | Modul pekanan + materi (teks, tautan bab buku perpustakaan) | Teruji (database) | Hanya yang diterbitkan terlihat siswa; guru lain tidak melihat apa pun |
 | Pengumuman (siswa dan wali melihat) | Teruji (database) | |
-| Tugas dengan rubrik (skor 0–100, jumlah kriteria = skor maks), pengumpulan foto (≤5, dikecilkan di browser, EXIF dibuang) + teks | Teruji (database) | Alur lengkap; siswa tidak bisa memindah/memalsukan pengumpulan; foto di bucket privat, jalur diperiksa database |
-| Penilaian per kriteria + umpan balik; wali melihat nilai anaknya, teman sekelas tidak | Teruji (database) | Skor di atas maks ditolak; guru kelas lain tidak bisa menilai |
+| Tugas dengan rubrik (skor 0–100, jumlah kriteria = skor maks), pengumpulan foto (≤5, dikecilkan di browser, EXIF dibuang) + teks | Teruji (database + manual, unggah foto dari HP) | Alur lengkap; siswa tidak bisa memindah/memalsukan pengumpulan; foto di bucket privat, jalur diperiksa database |
+| Penilaian per kriteria + umpan balik; wali melihat nilai anaknya, teman sekelas tidak | Teruji (database + manual) | Skor di atas maks ditolak; guru kelas lain tidak bisa menilai |
 | Kuis buatan guru (pilihan ganda, benar/salah, isian), dinilai di server, batas percobaan, pembahasan setelah mengerjakan | Teruji (database) | Kunci jawaban di tabel terpisah yang tak terbaca siswa; skor 3/4 dihitung server |
 | Kalender (tenggat tugas/kuis, mulai modul, WIB) dan buku nilai | Teruji (unit: tanggal WIB) · Belum diverifikasi (antarmuka) | `tests/unit/lms.test.ts` |
-| Ruang saya: kelas, tugas belum dikumpulkan, perlu dinilai, nilai terbaru | Belum diverifikasi | Build + uji asap halaman lokal; uji manual di produksi menunggu migrasi |
+| Ruang saya: kelas, tugas belum dikumpulkan, perlu dinilai, nilai terbaru | Teruji (manual) | Nilai terbaru tampil untuk siswa uji, 30 Nov 2026 |
 | Notifikasi email/WA, absensi QR, impor CSV siswa | Direncanakan | Fase 5 |
 
 ## Risiko tersisa
