@@ -1,4 +1,4 @@
-# Status fitur (diperbarui 30 Nov 2026, Fase 4b)
+# Status fitur (diperbarui 30 Nov 2026, Fase 5a)
 
 Label: **Teruji** = dibangun dan lulus tes otomatis/manual yang dicatat · **Belum diverifikasi** = dibangun, belum diuji terhadap layanan sungguhan · **Menunggu kredensial** · **Direncanakan** · **Tidak dikerjakan**.
 
@@ -108,6 +108,22 @@ Migrasi `20261130000005_jejak_karya.sql`. `tests/db/jejak.test.ts`: **16/16 lulu
 | Pameran sekolah/publik oleh guru; karya pribadi tak bisa dipamerkan; pameran publik hanya menampilkan karya yang lolos 3 syarat | Teruji (database) | |
 | Antrean kurasi guru | Teruji (database) | Hanya karya siswa yang bisa ia kurasi |
 | Tombol laporkan untuk publik, moderasi komunitas, tantangan kreatif | Direncanakan | Sementara: tiga lapis persetujuan; pemilik/wali/guru bisa menurunkan kapan saja |
+
+## Fase 5a · Absensi dan notifikasi — gerbang database LULUS, uji manual menunggu
+
+Migrasi `20261130000006_absensi_notifikasi.sql`. `tests/db/absensi.test.ts`: **7/7 lulus**.
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Sesi absensi dibuka guru; kode 6 angka + QR berganti tiap 30 detik; siswa hadir dengan kode (toleransi satu jendela) | Teruji (database) · Belum diverifikasi (antarmuka, pindai QR di HP) | Kode salah/kedaluwarsa ditolak; rahasia sesi tak terbaca siswa; siswa kelas lain ditolak |
+| Status hadir / terlambat (otomatis setelah batas menit) / izin / sakit / tidak hadir | Teruji | Database + unit rekap |
+| Koreksi guru beraudit (status lama → baru), tidak tertimpa kode siswa; tutup sesi + tandai sisanya tidak hadir; buka lagi | Teruji (database) | |
+| Rekap per kelas (H/T/I/S/A, % kehadiran) dan unduh CSV untuk Excel | Teruji (unit CSV) · Belum diverifikasi (antarmuka) | |
+| Siswa melihat catatannya, wali melihat anaknya, guru kelas lain tidak | Teruji (database) | |
+| Notifikasi dalam aplikasi: tugas/kuis/materi terbit, pengumuman (+wali), nilai (+wali), keputusan kurasi, permintaan persetujuan wali; tanpa duplikat | Teruji (database) | Terbit-tarik-terbit tetap satu notifikasi; pengguna tak bisa membuat/mengubah notifikasi |
+| Pengingat tenggat (≤3 hari, atau lewat ≤7 hari dan belum dikumpulkan) | Teruji (database) | Dihitung saat dibuka, tanpa penjadwal |
+| Notifikasi email/WhatsApp | Belum dikonfigurasi | Butuh penyedia resmi dan persetujuan (Master Prompt §11) |
+| Analitik nilai (distribusi, butir sulit) | Direncanakan | |
 
 ## Risiko tersisa
 

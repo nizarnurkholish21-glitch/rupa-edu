@@ -15,7 +15,8 @@ Repositori ini dibangun bertahap. Setiap fase baru dimulai setelah gerbang uji f
 | 3 · AI | Tutor AI, Lesson Studio | Ditunda (keputusan pemilik) |
 | 4a · Art Lab | Lab Warna, Perspektif, Komposisi, Pola | **Selesai dan teruji** |
 | 4b · Jejak Karya | Portofolio, kode wali, kurasi, persetujuan wali, pameran, Galeri publik | Dibangun (gerbang database lulus; uji manual menunggu) |
-| 5–8 | Operasi sekolah, Explore & Atlas, marketplace, produksi | Direncanakan |
+| 5a · Operasi sekolah | Absensi kode/QR, rekap & CSV, notifikasi, pengingat | Dibangun (gerbang database lulus; uji manual menunggu) |
+| 5b–8 | Analitik, Explore & Atlas, marketplace, produksi | Direncanakan |
 
 ## Untuk pemilik proyek (tanpa latar belakang programming)
 

@@ -87,6 +87,9 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | --- | --- | --- |
 | 30 Nov 2026 | `supabase/migrations/20261130000004_lms.sql` | Fitur Kelas: sekolah, kode, modul, tugas, foto karya, nilai, kuis |
 | 30 Nov 2026 | `supabase/migrations/20261130000005_jejak_karya.sql` | Jejak Karya: kode wali, portofolio, kurasi, persetujuan wali, pameran, Galeri |
+| 30 Nov 2026 | `supabase/migrations/20261130000006_absensi_notifikasi.sql` | Absensi (kode/QR berganti), notifikasi, pengingat |
+
+Jalankan berurutan dari atas; masing-masing hanya sekali.
 
 Caranya sama dengan B2: buka berkasnya di GitHub → **Copy raw file** → Supabase **SQL Editor → New query** → tempel → **Run**.
 
@@ -106,6 +109,12 @@ Gunakan nama dan email uji saja, jangan data siswa sungguhan.
 3. Siswa: buka tugas yang sudah dikumpulkan → **Simpan ke Jejak Karya** → lengkapi → pilih **Publik (galeri)** → simpan.
 4. Guru: **Karya → Antrean kurasi** → buka karya → **Layak tampil** → simpan.
 5. Wali: **Karya** → buka karya anak → **Saya setuju**. Karya muncul di `/galeri` (coba buka di jendela tanpa login).
+
+## Bagian D5 — Mencoba absensi
+
+1. Guru (laptop): kelas → tab **Absensi** → **Buka sesi dan tampilkan kode**. Layar menampilkan QR dan 6 angka.
+2. Siswa (HP): pindai QR dengan kamera, lalu tekan **Saya hadir**. Atau buka kelas → Absensi → ketik kodenya.
+3. Guru: koreksi status bila perlu (izin/sakit), lalu **Tutup**. Rekap dan **Unduh CSV** ada di tab Absensi.
 
 ## Bagian E — Akun demo lewat skrip (opsional)
 

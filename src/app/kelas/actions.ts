@@ -247,3 +247,74 @@ export async function createGuardianInvite(_p: FormState, fd: FormData): Promise
   const pretty = `${row.invite_code.slice(0, 4)}-${row.invite_code.slice(4)}`;
   return { ok: `Kode wali: ${pretty} (sekali pakai, berlaku 14 hari). Berikan langsung kepada orang tua/wali; mereka mendaftar di /daftar dengan kode ini.` };
 }
+
+// ---------------------------------------------------------------- absensi
+const ATT = z.enum(['hadir', 'terlambat', 'izin', 'sakit', 'alpa']);
+
+export async function openAttendance(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db: c } = await db();
+  const cls = uuid.safeParse(str(fd, 'class_id'));
+  if (!cls.success) return { error: 'Kelas tidak dikenal.' };
+  const late = Math.max(0, Math.min(240, Number(str(fd, 'late_after')) || 15));
+  const { data, error } = await c.rpc('open_attendance', { p_class: cls.data, p_title: str(fd, 'title').slice(0, 120) || 'Pertemuan', p_late_after: late });
+  if (error) return { error: friendly(error.message) };
+  redirect(`/kelas/${cls.data}/absensi/${data as string}`);
+}
+
+export async function currentAttendanceCode(sessionId: string): Promise<{ code?: string; seconds?: number; error?: string }> {
+  const { db: c } = await db();
+  if (!uuid.safeParse(sessionId).success) return { error: 'Sesi tidak dikenal.' };
+  const { data, error } = await c.rpc('attendance_current_code', { p_session: sessionId });
+  if (error) return { error: friendly(error.message) };
+  const row = ((data ?? []) as { code: string; seconds_left: number }[])[0];
+  return row ? { code: row.code, seconds: row.seconds_left } : { error: 'Kode tidak tersedia.' };
+}
+
+export async function checkIn(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db: c } = await db();
+  const sid = uuid.safeParse(str(fd, 'session_id'));
+  const code = str(fd, 'kode').replace(/\D/g, '');
+  if (!sid.success || code.length !== 6) return { error: 'Masukkan 6 angka kode dari layar guru.' };
+  const { data, error } = await c.rpc('check_in', { p_session: sid.data, p_code: code });
+  if (error) return { error: friendly(error.message) };
+  revalidatePath(`/kelas/${str(fd, 'class_id')}`);
+  const st = String(data);
+  return { ok: st === 'terlambat' ? 'Tercatat: terlambat.' : st === 'hadir' ? 'Tercatat: hadir. Terima kasih!' : `Guru sudah mencatatmu: ${st}.` };
+}
+
+export async function setAttendance(fd: FormData) {
+  const { db: c } = await db();
+  const sid = uuid.parse(str(fd, 'session_id'));
+  const cls = uuid.parse(str(fd, 'class_id'));
+  const stu = uuid.parse(str(fd, 'student_id'));
+  const st = ATT.parse(str(fd, 'status'));
+  await c.rpc('set_attendance', { p_session: sid, p_student: stu, p_status: st, p_note: str(fd, 'note').slice(0, 300) || null });
+  revalidatePath(`/kelas/${cls}/absensi/${sid}`);
+  redirect(`/kelas/${cls}/absensi/${sid}`);
+}
+
+export async function closeAttendance(fd: FormData) {
+  const { db: c } = await db();
+  const sid = uuid.parse(str(fd, 'session_id'));
+  const cls = uuid.parse(str(fd, 'class_id'));
+  if (str(fd, 'op') === 'buka') await c.rpc('reopen_attendance', { p_session: sid });
+  else await c.rpc('close_attendance', { p_session: sid, p_mark_absent: str(fd, 'alpa') === '1' });
+  revalidatePath(`/kelas/${cls}/absensi/${sid}`);
+  redirect(`/kelas/${cls}/absensi/${sid}`);
+}
+
+export async function deleteAttendance(fd: FormData) {
+  const { db: c } = await db();
+  const sid = uuid.parse(str(fd, 'session_id'));
+  const cls = uuid.parse(str(fd, 'class_id'));
+  if (str(fd, 'konfirmasi') === 'HAPUS') await c.from('attendance_sessions').delete().eq('id', sid);
+  redirect(`/kelas/${cls}?tab=absensi`);
+}
+
+// ---------------------------------------------------------------- notifikasi
+export async function markAllRead() {
+  const { db: c, user } = await db();
+  await c.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', user.id).is('read_at', null);
+  revalidatePath('/notifikasi');
+  redirect('/notifikasi');
+}

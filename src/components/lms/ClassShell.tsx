@@ -4,7 +4,7 @@ import type { ClassRow } from '@/lib/lms/queries';
 
 export const TABS = [
   { id: 'beranda', label: 'Beranda' }, { id: 'tugas', label: 'Tugas' }, { id: 'kuis', label: 'Kuis' },
-  { id: 'kalender', label: 'Kalender' }, { id: 'nilai', label: 'Nilai' }, { id: 'anggota', label: 'Anggota' },
+  { id: 'kalender', label: 'Kalender' }, { id: 'absensi', label: 'Absensi' }, { id: 'nilai', label: 'Nilai' }, { id: 'anggota', label: 'Anggota' },
 ] as const;
 export type TabId = (typeof TABS)[number]['id'];
 

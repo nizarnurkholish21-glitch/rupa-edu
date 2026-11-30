@@ -69,3 +69,22 @@ describe('status tayang karya', () => {
     expect(publishStatus({ ...base, visibility: 'pribadi' }).steps).toHaveLength(0);
   });
 });
+
+import { attendanceCsv, recap, type AttRecord, type AttSession } from '../../src/lib/lms/attendance';
+describe('rekap absensi', () => {
+  const ss: AttSession[] = [1, 2, 3].map((i) => ({ id: `s${i}`, class_id: 'k', title: `Pekan ${i}`, starts_at: `2026-12-0${i}T01:00:00Z`, late_after: 15, open: false }));
+  const rec: AttRecord[] = [
+    { session_id: 's1', student_id: 'a', status: 'hadir', method: 'kode', note: null, recorded_at: '' },
+    { session_id: 's2', student_id: 'a', status: 'terlambat', method: 'kode', note: null, recorded_at: '' },
+    { session_id: 's3', student_id: 'a', status: 'sakit', method: 'guru', note: null, recorded_at: '' },
+  ];
+  it('persentase dihitung dari sesi yang tercatat; hadir + terlambat = hadir', () => {
+    expect(recap(ss, rec, 'a')).toMatchObject({ recorded: 3, percent: 67 });
+    expect(recap(ss, rec, 'b')).toMatchObject({ recorded: 0, percent: null });
+  });
+  it('CSV aman untuk nama berkoma dan terbaca Excel', () => {
+    const csv = attendanceCsv(ss, rec, [{ student_id: 'a', display_name: 'Budi, S.' }], (x) => x.slice(0, 10));
+    expect(csv.startsWith('﻿')).toBe(true);
+    expect(csv).toContain('"Budi, S.",Hadir,Terlambat,Sakit,1,1,0,1,0,67');
+  });
+});

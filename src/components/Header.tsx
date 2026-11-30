@@ -1,10 +1,19 @@
 import Link from 'next/link';
 import { getCurrentUser } from '@/lib/auth';
+import { createServerSupabase } from '@/lib/supabase/server';
 import { SearchForm } from './SearchForm';
 import { ThemeToggle } from './ThemeToggle';
 
 export async function Header({ query = '', showSearch = true }: { query?: string; showSearch?: boolean }) {
   const user = await getCurrentUser();
+  let unread = 0;
+  if (user) {
+    try {
+      const db = await createServerSupabase();
+      const { count } = await db.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+      unread = count ?? 0;
+    } catch { /* tabel belum dimigrasi: lewati */ }
+  }
   return (
     <header className="site-header">
       <div className="container bar">
@@ -21,6 +30,7 @@ export async function Header({ query = '', showSearch = true }: { query?: string
           <Link href="/galeri" className="hide-sm">Galeri</Link>
                     {user ? <Link href="/kelas" className="hide-sm">Kelas</Link> : null}
           {user ? <Link href="/karya" className="hide-sm">Karya</Link> : null}
+          {user ? <Link href="/notifikasi" aria-label={`Notifikasi${unread ? `, ${unread} belum dibaca` : ''}`}>Notifikasi{unread ? <span className="badge badge-demo" style={{ marginLeft: 4 }}>{unread > 99 ? '99+' : unread}</span> : null}</Link> : null}
           {user ? <Link href="/ruang">Ruang saya</Link> : <Link href="/masuk">Masuk</Link>}
           <ThemeToggle />
         </nav>
