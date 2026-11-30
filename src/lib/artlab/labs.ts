@@ -9,5 +9,12 @@ export const LABS = [
   { slug: 'cetak', title: 'Lab Cetak Cukil', desc: 'Cukil papan lalu cetak. Pahami kenapa hasil cetak terbalik dan buat huruf yang terbaca benar.', topics: 'Seni grafis' },
   { slug: 'anyaman', title: 'Lab Anyaman', desc: 'Lungsin dan pakan: anyaman tunggal, kepang, dan silang. Rancang pola sendiri dan uji kekuatannya.', topics: 'Kriya' },
   { slug: 'mozaik', title: 'Mozaik & Simetri', desc: 'Susun kepingan mozaik dan gambar ragam hias simetris dengan cermin 2, 4, atau 8 arah.', topics: 'Praktik' },
+  { slug: 'poster', title: 'Lab Tipografi & Poster', desc: 'Rancang poster: hierarki huruf, kontras warna, margin, dan grid, dengan pemeriksaan otomatis.', topics: 'Desain grafis' },
+  { slug: 'proporsi', title: 'Lab Proporsi & Anatomi', desc: 'Proporsi tubuh dalam satuan kepala (anak sampai dewasa), patokan wajah, dan manekin yang bisa digerakkan.', topics: 'Menggambar' },
+  { slug: 'gambar-bentuk', title: 'Lab Gambar Bentuk', desc: 'Silinder, gelas, dan kerucut: elips yang benar sesuai garis mata.', topics: 'Menggambar' },
+  { slug: 'lukis', title: 'Lab Lukis', desc: 'Campur cat di palet, lalu lukis dengan teknik plakat, aquarel, pointilis, atau sapuan kering.', topics: 'Praktik' },
+  { slug: 'patung', title: 'Lab Patung', desc: 'Pahat (subtraktif) dan butsir (aditif) patung kubus, putar dan lihat dari segala sisi.', topics: 'Seni tiga dimensi' },
+  { slug: 'permainan', title: 'Detektif & Ingat Rupa', desc: 'Permainan mengenali unsur dan prinsip seni rupa, dan permainan kartu memori.', topics: 'Permainan' },
+  { slug: 'panggung', title: 'Lab Panggung', desc: 'Seni pertunjukan: tata cahaya untuk suasana dan area panggung untuk blocking aktor.', topics: 'Seni pertunjukan' },
 ] as const;
 export type LabSlug = (typeof LABS)[number]['slug'];

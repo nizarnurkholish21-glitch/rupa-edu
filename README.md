@@ -13,7 +13,7 @@ Repositori ini dibangun bertahap. Setiap fase baru dimulai setelah gerbang uji f
 | 2a · Perpustakaan | Unggah buku (.pdf/.txt), nomor halaman cetak, bab, tinjauan admin, isi publik/privat per buku, pembaca, pencarian per bab, jelajah bab | **Selesai, teruji di database**; tampilan belum dicoba ke Supabase sungguhan |
 | 2b · LMS | Kelas, modul pekanan, tugas, nilai, kuis | **Selesai dan teruji** (database + manual di produksi, 30 Nov 2026) |
 | 3 · AI | Tutor AI, Lesson Studio | Ditunda (keputusan pemilik) |
-| 4a · Art Lab | 10 lab: Warna, Perspektif, Komposisi, Pola, Gelap-Terang, Membatik, Cetak Cukil, Anyaman, Mozaik & Simetri, Tebak Warna | **Selesai dan teruji** (gelombang berikutnya direncanakan) |
+| 4a · Art Lab | 17 lab: Warna, Perspektif, Komposisi, Pola, Gelap-Terang, Membatik, Cetak Cukil, Anyaman, Mozaik & Simetri, Tebak Warna, Tipografi & Poster, Proporsi & Anatomi, Gambar Bentuk, Lukis, Patung, Detektif & Ingat Rupa, Panggung | **Selesai dan teruji** |
 | 4b · Jejak Karya | Portofolio, kode wali, kurasi, persetujuan wali, pameran, Galeri publik | Dibangun (gerbang database lulus; uji manual menunggu) |
 | 5a · Operasi sekolah | Absensi kode/QR, rekap & CSV, notifikasi, pengingat | Dibangun (gerbang database lulus; uji manual menunggu) |
 | 5b–8 | Analitik, Explore & Atlas, marketplace, produksi | Direncanakan |

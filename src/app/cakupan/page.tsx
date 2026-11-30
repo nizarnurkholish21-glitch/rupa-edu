@@ -8,7 +8,7 @@ const PHASES = [
   ['Fase 1 · Fondasi', 'Akun, peran, isolasi data sekolah, pencarian awal, tampilan dasar.', 'Selesai'],
   ['Fase 2 · LMS dan perpustakaan', 'Perpustakaan buku dan kelas (modul pekanan, tugas berubrik dengan foto karya, nilai, kuis, pengumuman, kalender).', 'Selesai'],
   ['Fase 3 · AI belajar', 'Tutor AI dan jawaban bersitasi dari buku, Lesson Studio.', 'Ditunda (keputusan pemilik)'],
-  ['Fase 4 · Praktik dan karya', 'Art Lab (warna, perspektif, komposisi, pola, gelap-terang, batik, cetak cukil, anyaman, mozaik & simetri, tebak warna), portofolio Jejak Karya, pameran, dan Galeri dengan kurasi guru serta persetujuan wali.', 'Selesai (uji coba)'],
+  ['Fase 4 · Praktik dan karya', 'Art Lab 17 lab (menggambar, warna, desain grafis, kriya, seni grafis, patung, lukis, seni pertunjukan, permainan), portofolio Jejak Karya, pameran, dan Galeri dengan kurasi guru serta persetujuan wali.', 'Selesai (uji coba)'],
   ['Fase 5 · Operasi sekolah', 'Absensi dengan kode/QR berganti, rekap & CSV, notifikasi dan pengingat dalam aplikasi, akses wali. Berikutnya: analitik nilai.', 'Sedang berjalan'],
   ['Fase 6 · Explore dan Atlas', 'Sumber terbuka (perpustakaan, jurnal, museum), Knowledge Atlas, Time Machine, Future Horizons.', 'Direncanakan'],
   ['Fase 7 · Marketplace', 'Hanya setelah tinjauan hukum, pembayaran, dan perlindungan anak lulus.', 'Direncanakan'],
