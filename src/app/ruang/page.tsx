@@ -162,6 +162,7 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
               <ul style={{ marginTop: 8, paddingLeft: 20 }}>
                 {roles.has('super_admin') || roles.has('school_admin') ? <li><Link href="/admin/sekolah">Kelola sekolah dan kode guru</Link></li> : null}
                 {roles.has('super_admin') || roles.has('moderator') ? <li><Link href="/admin/buku">Kelola buku</Link></li> : null}
+                {roles.has('super_admin') || roles.has('moderator') ? <li><Link href="/admin/pengetahuan">Kelola pengetahuan & Warna Nusantara</Link></li> : null}
                 <li><Link href="/karya/moderasi">Laporan karya di Galeri</Link></li>
                 {roles.has('super_admin') ? <li><Link href="/status">Status layanan</Link></li> : null}
                 <li><Link href="/akun/keamanan">Keamanan akun (verifikasi dua langkah)</Link></li>

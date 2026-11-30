@@ -147,3 +147,4 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
 .steps li::before { content: "○ "; color: var(--ink-muted); }
 .steps li.done::before { content: "● "; color: var(--daun); }
 @media (max-width: 760px) { .art-detail { grid-template-columns: minmax(0, 1fr) !important; } }
+.chip-active { background: var(--indigo); border-color: var(--indigo); color: var(--surface); }

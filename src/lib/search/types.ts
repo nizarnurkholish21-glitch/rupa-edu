@@ -21,6 +21,10 @@ export interface KnowledgeItem {
   source_url: string | null;
   license: string;
   is_demo: boolean;
+  region?: string | null;
+  culture_category?: string | null;
+  extra_sources?: { name: string; url: string }[];
+  image_credit?: string | null;
 }
 
 export interface SearchHit {

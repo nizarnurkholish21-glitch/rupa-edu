@@ -56,7 +56,7 @@ export async function getPublicItem(slug: string): Promise<KnowledgeItem | null>
     const supabase = await createServerSupabase();
     const { data } = await supabase
       .from('public_items')
-      .select('slug,title,summary,body,kind,topics,min_grade,source_name,source_url,license,is_demo')
+      .select('slug,title,summary,body,kind,topics,min_grade,source_name,source_url,license,is_demo,region,culture_category,extra_sources,image_credit')
       .eq('slug', slug)
       .eq('published', true)
       .maybeSingle();

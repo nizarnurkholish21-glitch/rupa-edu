@@ -28,6 +28,7 @@ export async function Header({ query = '', showSearch = true }: { query?: string
           <Link href="/perpustakaan" className="hide-sm">Perpustakaan</Link>
           <Link href="/art-lab" className="hide-sm">Art Lab</Link>
           <Link href="/galeri" className="hide-sm">Galeri</Link>
+          <Link href="/nusantara" className="hide-sm">Nusantara</Link>
                     {user ? <Link href="/kelas" className="hide-sm">Kelas</Link> : null}
           {user ? <Link href="/karya" className="hide-sm">Karya</Link> : null}
           {user ? <Link href="/notifikasi" aria-label={`Notifikasi${unread ? `, ${unread} belum dibaca` : ''}`}>Notifikasi{unread ? <span className="badge badge-demo" style={{ marginLeft: 4 }}>{unread > 99 ? '99+' : unread}</span> : null}</Link> : null}

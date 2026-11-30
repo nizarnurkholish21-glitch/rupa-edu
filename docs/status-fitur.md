@@ -174,6 +174,17 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | Kehadiran per bulan (WIB) | Teruji (unit) | |
 | Hanya guru kelas & admin sekolah; tanpa label otomatis untuk siswa | Teruji (akses lewat RLS yang sudah diuji) | |
 
+## Tahap D · Warna Nusantara & Explore (§14, Prompt 9) — sebagian
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Warna Nusantara (`/nusantara`): entri budaya dengan kategori, asal daerah, isi, sumber utama + sumber lain, kredit gambar; filter kategori | Teruji (database) · Belum diverifikasi (produksi) | `tests/db/nusantara.test.ts` |
+| 3 entri awal (Batik, Keris, Wayang) bersumber halaman UNESCO dan daftar Kemendikbud; ringkasan ditulis sendiri | Teruji (database) | Isi perlu ditinjau guru/ahli sebelum dipakai mengajar |
+| Penyunting staf `/admin/pengetahuan`: entri terbit wajib punya tautan sumber https | Teruji (akses database) | |
+| Pencarian terpadu `/cari`: pengetahuan & Nusantara, buku, bab, Art Lab, Galeri (hanya karya tayang) | Teruji (database untuk Galeri) | |
+| Sumber eksternal (museum, jurnal, ensiklopedia terbuka), AI Explore | Belum dikonfigurasi / Ditunda | Butuh izin & kunci API; AI ditunda |
+| Desain Muda, Seni Berdampak sebagai bagian terpisah | Sebagian | Tercakup Art Lab (poster/desain grafis), tantangan kreatif; halaman khusus direncanakan |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup dan non-komersial. Jangan memasukkan data siswa sungguhan.

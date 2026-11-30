@@ -6,6 +6,7 @@ import { Footer } from '@/components/Footer';
 import { DemoBadge } from '@/components/DemoBadge';
 import { getPublicItem, relatedItems } from '@/lib/search';
 import { KIND_LABEL } from '@/lib/search/types';
+import { CULTURE_LABEL } from '@/lib/nusantara';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -32,7 +33,8 @@ export default async function PengetahuanPage({ params }: Props) {
           </div>
           <h1 className="t-heading-1" style={{ marginTop: 16 }}>{item.title}</h1>
           <p className="t-title" style={{ marginTop: 16, fontWeight: 400 }}>{item.summary}</p>
-          {item.body ? <p style={{ marginTop: 16 }}>{item.body}</p> : null}
+          {item.region || item.culture_category ? <p className="t-body-sm muted" style={{ marginTop: 8 }}>Warna Nusantara{item.culture_category ? ` · ${CULTURE_LABEL[item.culture_category] ?? item.culture_category}` : ''}{item.region ? ` · ${item.region}` : ''}</p> : null}
+          {item.body ? item.body.split(/\n{2,}/).map((p, i) => <p key={i} style={{ marginTop: 16 }}>{p}</p>) : null}
 
           {item.is_demo ? (
             <div className="notice" style={{ marginTop: 24 }}>
@@ -46,6 +48,8 @@ export default async function PengetahuanPage({ params }: Props) {
             <dl className="t-body-sm" style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', marginTop: 8 }}>
               <dt className="muted">Sumber</dt>
               <dd style={{ margin: 0 }}>{item.source_url ? <a href={item.source_url} rel="noopener noreferrer">{item.source_name}</a> : item.source_name}</dd>
+              {item.extra_sources?.length ? <><dt className="muted">Sumber lain</dt><dd style={{ margin: 0 }}>{item.extra_sources.map((x, i) => <span key={x.url}>{i ? '; ' : ''}<a href={x.url} rel="noopener noreferrer">{x.name}</a></span>)}</dd></> : null}
+              {item.image_credit ? <><dt className="muted">Kredit gambar</dt><dd style={{ margin: 0 }}>{item.image_credit}</dd></> : null}
               <dt className="muted">Lisensi</dt>
               <dd style={{ margin: 0 }}>{item.license}</dd>
               <dt className="muted">Topik</dt>

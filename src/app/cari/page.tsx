@@ -8,6 +8,15 @@ import { KIND_LABEL } from '@/lib/search/types';
 import { bookSubtitle, searchBookMetadata, searchBooks, searchChapters } from '@/lib/library/queries';
 import { ChapterHits } from '@/components/library/ChapterHits';
 import { GroupedHits } from '@/components/library/GroupedHits';
+import { LABS } from '@/lib/artlab/labs';
+import { supabaseConfig } from '@/lib/config';
+import { createServerSupabase } from '@/lib/supabase/server';
+
+/** Lab Art Lab yang cocok dengan kata kunci (judul, topik, deskripsi). */
+function labHits(q: string) {
+  const words = q.toLowerCase().split(/\s+/).filter((w) => w.length >= 3);
+  return LABS.filter((l) => words.some((w) => `${l.title} ${l.topics} ${l.desc}`.toLowerCase().includes(w))).slice(0, 4);
+}
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
@@ -23,6 +32,8 @@ export default async function CariPage({ searchParams }: Props) {
   const [bookHits, bookCards, chapterHits] = q
     ? await Promise.all([searchBooks(q, { limit: 30 }), searchBookMetadata(q), searchChapters(q, 6)])
     : [[], [], []];
+  const labs = q ? labHits(q) : [];
+  const art = q && supabaseConfig() ? (((await (await createServerSupabase()).rpc('gallery_search', { p_query: q })).data ?? []) as { id: string; title: string; credit: string }[]) : [];
 
   return (
     <>
@@ -44,7 +55,7 @@ export default async function CariPage({ searchParams }: Props) {
             <p className="t-body-sm muted" style={{ marginTop: 8 }}>
               {result.backend === 'demo-lokal'
                 ? 'Sumber: koleksi demo RUPA EDU (12 artikel contoh). Database dan sumber eksternal belum dihubungkan.'
-                : 'Sumber: koleksi RUPA EDU. Sumber eksternal (perpustakaan, jurnal, museum) menyusul di Fase 6.'}{' '}
+                : 'Sumber: pengetahuan & Warna Nusantara, buku perpustakaan, Art Lab, dan Galeri RUPA EDU. Sumber eksternal (museum, jurnal, ensiklopedia terbuka) belum dikonfigurasi.'}{' '}
               <Link href="/cakupan">Tentang cakupan</Link>
             </p>
 
@@ -55,6 +66,15 @@ export default async function CariPage({ searchParams }: Props) {
               </p>
             ) : null}
 
+            {labs.length || art.length ? (
+              <section aria-labelledby="judul-praktik" style={{ marginTop: 24, maxWidth: '72ch' }}>
+                <h2 id="judul-praktik" className="t-heading-2">Praktik dan karya</h2>
+                <ul style={{ paddingLeft: 20, marginTop: 8 }}>
+                  {labs.map((l) => <li key={l.slug}>Art Lab: <Link href={`/art-lab/${l.slug}`}>{l.title}</Link> <span className="muted">· {l.topics}</span></li>)}
+                  {art.map((a) => <li key={a.id}>Galeri: <Link href={`/galeri/${a.id}`}>{a.title}</Link> <span className="muted">· {a.credit}</span></li>)}
+                </ul>
+              </section>
+            ) : null}
             {chapterHits.length > 0 ? (
               <section aria-labelledby="judul-bab-cocok" style={{ marginTop: 24, maxWidth: '72ch' }}>
                 <h2 id="judul-bab-cocok" className="t-heading-2">Bab buku yang membahasnya</h2>
