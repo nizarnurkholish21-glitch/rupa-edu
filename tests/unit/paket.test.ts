@@ -157,6 +157,10 @@ describe('Ekspor Canvas', () => {
     const man = await z.file('imsmanifest.xml')!.async('string');
     valid(man);
     for (const f of files.filter((x) => x !== 'imsmanifest.xml')) { expect(man).toContain(`href="${f}"`); valid(await z.file(f)!.async('string')); }
+    const single = await JSZip.loadAsync(await qtiZip('plan-1', pk, 'Bab 1', { ke: 1, kind: 'posttest' }));
+    const xs = Object.keys(single.files).filter((f) => f.endsWith('.xml') && f !== 'imsmanifest.xml');
+    expect(xs).toHaveLength(1);
+    expect(await single.file(xs[0]!)!.async('string')).toContain('title="Posttest P1 · Bab 1"');
   });
   it('.imscc format ekspor Canvas: modul, halaman, kuis; semua belum dipublikasikan; id stabil', async () => {
     const make = () => courseExport(pk, { planKey: 'plan-1', babTitle: 'Bab 1 & Menggambar', slideUrl: (k) => `https://rupa.example/guru/modul/x/slide/${k}`, rupaKuisUrl: () => null });

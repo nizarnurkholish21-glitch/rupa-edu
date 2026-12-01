@@ -53,9 +53,9 @@ const MANIFEST_OPEN = (ident: string, title: string) => '<?xml version="1.0" enc
   + `<metadata><schema>IMS Common Cartridge</schema><schemaversion>1.1.0</schemaversion><lomimscc:lom><lomimscc:general><lomimscc:title><lomimscc:string>${esc(title)}</lomimscc:string></lomimscc:title></lomimscc:general></lomimscc:lom></metadata>`;
 
 /** Paket QTI 1.2 berisi semua pretest/posttest. */
-export async function qtiZip(planKey: string, paket: Paket, babTitle: string): Promise<Uint8Array> {
+export async function qtiZip(planKey: string, paket: Paket, babTitle: string, only?: { ke: number; kind: 'pretest' | 'posttest' }): Promise<Uint8Array> {
   const zip = new JSZip();
-  const qs = quizEntries(planKey, paket, babTitle);
+  const qs = quizEntries(planKey, paket, babTitle).filter((q) => !only || (q.ke === only.ke && q.kind === only.kind));
   const res = qs.map((q) => { zip.file(`${q.ident}/${q.ident}.xml`, assessmentXml(q.ident, q.title, q.soal, q.kind === 'pretest' ? -1 : 1)); return `<resource identifier="${q.ident}" type="imsqti_xmlv1p2"><file href="${q.ident}/${q.ident}.xml"/></resource>`; });
   zip.file('imsmanifest.xml', `${MANIFEST_OPEN(id(planKey, 'qti'), `Kuis ${babTitle}`)}<organizations/><resources>${res.join('')}</resources></manifest>\n`);
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });

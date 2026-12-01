@@ -17,11 +17,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!plan.success || !pk) return new NextResponse('Tempel paket dari Claude terlebih dahulu', { status: 422 });
   const bab = (plan.data.sumber.bab || String(row.title)).slice(0, 120);
   const applied = row.applied as { class_id?: string; kuis?: Record<string, { posttest?: string }> } | null;
-  const bytes = f === 'qti' ? await qtiZip(id, pk, bab) : await courseExport(pk, {
+  const ke = Number(url.searchParams.get('ke')), kind = url.searchParams.get('k');
+  const only = Number.isInteger(ke) && ke >= 1 && (kind === 'pretest' || kind === 'posttest') ? { ke, kind } as const : undefined;
+  if (only && !pk.pertemuan.find((m) => m.ke === only.ke)?.[only.kind].length) return new NextResponse('Kuis ini tidak punya soal', { status: 404 });
+  const bytes = f === 'qti' ? await qtiZip(id, pk, bab, only) : await courseExport(pk, {
     planKey: id, babTitle: bab,
     slideUrl: (ke) => `${url.origin}/guru/modul/${id}/slide/${ke}`,
     rupaKuisUrl: (ke) => (applied?.class_id && applied.kuis?.[String(ke)]?.posttest ? `${url.origin}/kelas/${applied.class_id}/kuis/${applied.kuis[String(ke)]!.posttest}` : null),
   });
-  const name = `${f === 'qti' ? 'kuis' : 'modul'}-${bab.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'rupa'}.${f === 'qti' ? 'zip' : 'imscc'}`;
+  const name = `${f === 'qti' ? (only ? `${only.kind}-P${only.ke}` : 'kuis') : 'modul'}-${bab.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'rupa'}.${f === 'qti' ? 'zip' : 'imscc'}`;
   return new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${name}"`, 'cache-control': 'no-store' } });
 }
