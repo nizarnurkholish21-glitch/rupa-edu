@@ -67,6 +67,20 @@ describe('RUPA-PAKET: tempel balik hasil Claude', () => {
     expect(m.canva_url).toBeUndefined();
     expect(r.notes.join(' | ')).toMatch(/video 2 bukan https.*referensi karya 1 dilewati.*Canva tidak valid/);
   });
+  it('teks keterangan panjang dipotong, angka diterima sebagai teks, daftar panjang dipotong (uji pemilik 1 Des: tahun)', () => {
+    const tahun = 'Sekitar abad ke-8 sampai ke-9 Masehi, masa Dinasti Syailendra (pembangunan bertahap)';
+    const m = ok(wrap([one({
+      referensi_karya: [{ pembuat: 'Wangsa Syailendra', judul: 'Relief Borobudur', tahun, sumber: 'UNESCO' }, { pembuat: 'Dürer', judul: 'Melencolia I', tahun: 1514, sumber: 'The Met' }],
+      tujuan: Array.from({ length: 12 }, (_, i) => `T${i}`), aktivitas: { langkah: [{ nama: 'Praktik', menit: '500' }, { nama: 'Refleksi', menit: 'lima' }] },
+    })])).pertemuan[0]!;
+    expect(m.referensi_karya.map((r) => r.tahun)).toEqual([tahun, '1514']);
+    expect(ok(wrap([one({ referensi_karya: [{ pembuat: 'X', judul: 'Y', sumber: 'Z', tahun: 'a'.repeat(300) }] })])).pertemuan[0]!.referensi_karya[0]!.tahun).toHaveLength(120);
+    expect(m.tujuan).toHaveLength(8);
+    expect(m.aktivitas.langkah.map((l) => l.menit)).toEqual([240, 0]);
+  });
+  it('soal tetap ketat: pilihan lebih dari 6 ditolak (memotong bisa membuang kunci)', () => {
+    expect(parsePaket(wrap([one({ pretest: [{ ...soalPG, pilihan: ['1', '2', '3', '4', '5', '6', '7'] }] })]))).toMatchObject({ error: expect.stringMatching(/pretest › #1 › pilihan: maksimal 6 butir/) });
+  });
   it('nama Art Lab yang tidak dikenal dikosongkan', () => {
     expect(ok(wrap([one({ permainan: { nama: 'X', art_lab: 'tidak-ada' } })])).pertemuan[0]!.permainan.art_lab).toBe('');
   });

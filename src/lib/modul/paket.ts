@@ -6,17 +6,23 @@ import { LABS } from '@/lib/artlab/labs';
  * RUPA tidak memanggil AI. Guru menyalin paket dari RUPA ke Claude, lalu menempel blok JSON jawaban Claude di sini.
  * Dari data ini RUPA membuat slide interaktif (khusus guru), kuis latihan di Kelas RUPA, dan berkas impor Canvas.
  */
-const T = (max: number, min = 0) => z.string().trim().min(min).max(max);
+// Teks keterangan: angka diterima sebagai teks (mis. tahun 1514) dan teks yang terlalu panjang dipotong dengan "…",
+// bukan ditolak. Uji pemilik 1 Des 2026: tempelan gagal hanya karena "tahun" berisi keterangan panjang.
+const T = (max: number, min = 0) => z.union([z.string(), z.number()]).transform((v) => String(v).trim())
+  .pipe(z.string().min(min)).transform((v) => (v.length > max ? `${v.slice(0, max - 1)}…` : v));
+// Daftar yang terlalu panjang dipotong ke batasnya (bukan ditolak).
+const A = <S extends z.ZodTypeAny>(item: S, max: number) => z.array(item).transform((a) => a.slice(0, max));
+const N = (max: number) => z.unknown().transform((v) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(0, Math.round(n))) : 0; });
 const Url = z.string().trim().max(600).refine((u) => /^https:\/\/[^\s"'<>]+$/.test(u), 'harus diawali https://');
 const OptUrl = z.union([Url, z.literal('')]).optional().transform((v) => v || undefined);
 
-const Doa = z.object({ judul: T(120).default(''), arab: T(1500).default(''), latin: T(1500).default(''), arti: T(1500).default(''), sumber: T(300).default('') });
+const Doa = z.object({ judul: T(200).default(''), arab: T(3000).default(''), latin: T(3000).default(''), arti: T(3000).default(''), sumber: T(600).default('') });
 
 const LETTERS = 'ABCDEF';
 const Soal = z.object({
   jenis: z.enum(['pilihan_ganda', 'benar_salah', 'isian']),
   soal: T(2000, 2),
-  pilihan: z.array(T(500, 1)).max(6).default([]),
+  pilihan: z.array(T(500, 1)).max(6).default([]), // tidak dipotong: memotong pilihan bisa membuang kunci
   // pilihan_ganda: huruf A–F (atau teks pilihan yang persis sama); benar_salah: "benar"/"salah"; isian: daftar jawaban diterima.
   kunci: z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]),
   pembahasan: T(2000).default(''),
@@ -50,16 +56,16 @@ export function normalizeSoal(s: SoalIn): SoalNorm | string {
 const PertemuanIn = z.object({
   ke: z.coerce.number().int().min(1).max(8),
   judul: T(160, 2),
-  tujuan: z.array(T(400, 1)).max(6).default([]),
+  tujuan: A(T(600, 1), 8).default([]),
   doa_pembuka: Doa.default({ judul: '', arab: '', latin: '', arti: '', sumber: '' }),
-  pretest: z.array(Soal).max(10).default([]),
-  aktivitas: z.object({ langkah: z.array(z.object({ nama: T(200, 1), menit: z.coerce.number().int().min(0).max(120).default(0) })).max(12).default([]), alat: z.array(T(200, 1)).max(15).default([]) }).default({ langkah: [], alat: [] }),
-  video: z.array(z.object({ judul: T(200, 1), kanal: T(120).default(''), durasi: T(20).default(''), url: OptUrl, kata_kunci: T(200).default('') })).max(4).default([]),
-  slide_materi: z.array(z.object({ judul: T(160, 1), poin: z.array(T(400, 1)).max(8).default([]), pertanyaan: T(400).default(''), catatan_guru: T(1500).default(''), saran_gambar: T(300).default('') })).max(20).default([]),
-  referensi_karya: z.array(z.object({ pembuat: T(160, 1), judul: T(200, 1), tahun: T(20).default(''), sumber: T(300, 1), url: OptUrl })).max(8).default([]),
-  permainan: z.object({ nama: T(160).default(''), cara: z.array(T(400, 1)).max(10).default([]), menit: z.coerce.number().int().min(0).max(60).default(0), art_lab: T(60).default('') }).default({ nama: '', cara: [], menit: 0, art_lab: '' }),
-  instruksi: z.array(T(500, 1)).max(12).default([]),
-  posttest: z.array(Soal).max(10).default([]),
+  pretest: A(Soal, 10).default([]),
+  aktivitas: z.object({ langkah: A(z.object({ nama: T(300, 1), menit: N(240).default(0) }), 15).default([]), alat: A(T(300, 1), 20).default([]) }).default({ langkah: [], alat: [] }),
+  video: A(z.object({ judul: T(300, 1), kanal: T(200).default(''), durasi: T(60).default(''), url: OptUrl, kata_kunci: T(300).default('') }), 6).default([]),
+  slide_materi: A(z.object({ judul: T(200, 1), poin: A(T(600, 1), 10).default([]), pertanyaan: T(600).default(''), catatan_guru: T(3000).default(''), saran_gambar: T(600).default('') }), 25).default([]),
+  referensi_karya: A(z.object({ pembuat: T(300, 1), judul: T(300, 1), tahun: T(120).default(''), sumber: T(600, 1), url: OptUrl }), 10).default([]),
+  permainan: z.object({ nama: T(200).default(''), cara: A(T(600, 1), 12).default([]), menit: N(90).default(0), art_lab: T(60).default('') }).default({ nama: '', cara: [], menit: 0, art_lab: '' }),
+  instruksi: A(T(800, 1), 15).default([]),
+  posttest: A(Soal, 10).default([]),
   doa_penutup: Doa.default({ judul: '', arab: '', latin: '', arti: '', sumber: '' }),
   canva_url: OptUrl,
 });
