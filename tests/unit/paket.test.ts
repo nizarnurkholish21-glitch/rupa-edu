@@ -47,7 +47,25 @@ describe('RUPA-PAKET: tempel balik hasil Claude', () => {
     expect(parsePaket('halo')).toMatchObject({ error: expect.stringMatching(/Tidak menemukan blok JSON/) });
     expect(parsePaket('```json\n{"rupa_paket": 1, "pertemuan": [,]}\n```')).toMatchObject({ error: expect.stringMatching(/JSON tidak terbaca/) });
     expect(parsePaket(wrap([one(), one()]))).toMatchObject({ error: expect.stringMatching(/ganda/) });
-    expect(parsePaket(wrap([one({ video: [{ judul: 'x', url: 'javascript:alert(1)' }] })]))).toMatchObject({ error: expect.stringMatching(/video › #1 › url: harus diawali https/) });
+    expect(parsePaket(wrap([one({ judul: '' })]))).toMatchObject({ error: 'Isi belum sesuai format di pertemuan › #1 › judul: minimal 2 karakter.' });
+    expect(parsePaket(wrap([one({ pretest: 'tiga soal' })]))).toMatchObject({ error: expect.stringMatching(/pretest: harus berupa daftar/) });
+  });
+  it('merapikan kekurangan kecil dari Claude (uji pemilik 1 Des: video tanpa judul) dan mencatatnya', () => {
+    const r = parsePaket(wrap([one({
+      ke: '1', tujuan: ['A', '', null], doa_pembuka: { judul: null, latin: 'x', arab: null },
+      aktivitas: { langkah: [{ nama: 'Pretest', menit: '5' }, { nama: '' }], alat: [] },
+      video: [{ judul: '', kata_kunci: 'teknik arsir', url: '' }, { judul: 'Bahaya', url: 'javascript:alert(1)' }, { judul: '' }],
+      referensi_karya: [{ pembuat: 'X', judul: 'Y', sumber: '' }, { pembuat: 'Dürer', judul: 'Melencolia I', sumber: 'The Met', url: 'http://x' }],
+      canva_url: 'canva.com/abc',
+    })]));
+    if ('error' in r) throw new Error(r.error);
+    const m = r.ok.pertemuan[0]!;
+    expect(m.tujuan).toEqual(['A']);
+    expect(m.aktivitas.langkah).toEqual([{ nama: 'Pretest', menit: 5 }]);
+    expect(m.video.map((v) => [v.judul, v.url])).toEqual([['Cari: teknik arsir', undefined], ['Bahaya', undefined]]);
+    expect(m.referensi_karya.map((x) => [x.judul, x.url])).toEqual([['Melencolia I', undefined]]);
+    expect(m.canva_url).toBeUndefined();
+    expect(r.notes.join(' | ')).toMatch(/video 2 bukan https.*referensi karya 1 dilewati.*Canva tidak valid/);
   });
   it('nama Art Lab yang tidak dikenal dikosongkan', () => {
     expect(ok(wrap([one({ permainan: { nama: 'X', art_lab: 'tidak-ada' } })])).pertemuan[0]!.permainan.art_lab).toBe('');

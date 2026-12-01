@@ -48,16 +48,16 @@ export function normalizeSoal(s: SoalIn): SoalNorm | string {
 }
 
 const PertemuanIn = z.object({
-  ke: z.number().int().min(1).max(8),
+  ke: z.coerce.number().int().min(1).max(8),
   judul: T(160, 2),
   tujuan: z.array(T(400, 1)).max(6).default([]),
   doa_pembuka: Doa.default({ judul: '', arab: '', latin: '', arti: '', sumber: '' }),
   pretest: z.array(Soal).max(10).default([]),
-  aktivitas: z.object({ langkah: z.array(z.object({ nama: T(200, 1), menit: z.number().int().min(0).max(120).default(0) })).max(12).default([]), alat: z.array(T(200, 1)).max(15).default([]) }).default({ langkah: [], alat: [] }),
+  aktivitas: z.object({ langkah: z.array(z.object({ nama: T(200, 1), menit: z.coerce.number().int().min(0).max(120).default(0) })).max(12).default([]), alat: z.array(T(200, 1)).max(15).default([]) }).default({ langkah: [], alat: [] }),
   video: z.array(z.object({ judul: T(200, 1), kanal: T(120).default(''), durasi: T(20).default(''), url: OptUrl, kata_kunci: T(200).default('') })).max(4).default([]),
   slide_materi: z.array(z.object({ judul: T(160, 1), poin: z.array(T(400, 1)).max(8).default([]), pertanyaan: T(400).default(''), catatan_guru: T(1500).default(''), saran_gambar: T(300).default('') })).max(20).default([]),
   referensi_karya: z.array(z.object({ pembuat: T(160, 1), judul: T(200, 1), tahun: T(20).default(''), sumber: T(300, 1), url: OptUrl })).max(8).default([]),
-  permainan: z.object({ nama: T(160).default(''), cara: z.array(T(400, 1)).max(10).default([]), menit: z.number().int().min(0).max(60).default(0), art_lab: T(60).default('') }).default({ nama: '', cara: [], menit: 0, art_lab: '' }),
+  permainan: z.object({ nama: T(160).default(''), cara: z.array(T(400, 1)).max(10).default([]), menit: z.coerce.number().int().min(0).max(60).default(0), art_lab: T(60).default('') }).default({ nama: '', cara: [], menit: 0, art_lab: '' }),
   instruksi: z.array(T(500, 1)).max(12).default([]),
   posttest: z.array(Soal).max(10).default([]),
   doa_penutup: Doa.default({ judul: '', arab: '', latin: '', arti: '', sumber: '' }),
@@ -77,19 +77,82 @@ export function extractJson(text: string): string | null {
   return start >= 0 && end > start ? text.slice(start, end + 1) : null;
 }
 
+type J = Record<string, unknown>;
+const isObj = (v: unknown): v is J => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
+const httpsOk = (u: unknown) => typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u.trim());
+/** Buang null (Claude kadang menulis null untuk isian kosong). */
+function dropNulls(v: unknown): unknown {
+  if (Array.isArray(v)) return v.filter((x) => x !== null).map(dropNulls);
+  if (isObj(v)) return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => [k, dropNulls(x)]));
+  return v;
+}
+/**
+ * Rapikan kekurangan kecil yang lazim dari Claude tanpa mengubah makna: butir kosong dibuang, video tanpa judul memakai
+ * kata kuncinya, tautan bukan https dikosongkan, referensi tanpa pembuat/judul/sumber dilewati (tidak dikarang).
+ * Soal dan kunci TIDAK dirapikan: kekeliruan di sana tetap ditolak agar kunci jawaban tidak salah.
+ */
+function tidy(root: unknown, notes: string[]): unknown {
+  const r = dropNulls(root);
+  if (!isObj(r) || !Array.isArray(r.pertemuan)) return r;
+  r.pertemuan = r.pertemuan.map((p0, pi) => {
+    if (!isObj(p0)) return p0;
+    const p: J = { ...p0 };
+    const at = `Pertemuan ${str(p.ke) || pi + 1}`;
+    const strs = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : v);
+    for (const k of ['tujuan', 'instruksi']) if (k in p) p[k] = strs(p[k]);
+    if (isObj(p.aktivitas)) p.aktivitas = { ...p.aktivitas, alat: strs(p.aktivitas.alat ?? []), langkah: Array.isArray(p.aktivitas.langkah) ? p.aktivitas.langkah.filter((l) => isObj(l) && str(l.nama)) : p.aktivitas.langkah };
+    if (isObj(p.permainan)) p.permainan = { ...p.permainan, cara: strs(p.permainan.cara ?? []) };
+    if (Array.isArray(p.slide_materi)) p.slide_materi = p.slide_materi.filter((s) => isObj(s) && str(s.judul)).map((s) => ({ ...(s as J), poin: strs((s as J).poin ?? []) }));
+    if (Array.isArray(p.video)) {
+      p.video = p.video.filter(isObj).map((v, vi) => {
+        const o: J = { ...v };
+        if (o.url !== undefined && str(o.url) && !httpsOk(o.url)) { notes.push(`${at}: tautan video ${vi + 1} bukan https, dikosongkan`); o.url = ''; }
+        if (!str(o.judul)) o.judul = str(o.kata_kunci) ? `Cari: ${str(o.kata_kunci)}` : str(o.url) ? 'Video pemantik' : '';
+        return o;
+      }).filter((v) => str(v.judul));
+    }
+    if (Array.isArray(p.referensi_karya)) {
+      p.referensi_karya = p.referensi_karya.filter(isObj).filter((x, xi) => {
+        const okRef = str(x.pembuat) && str(x.judul) && str(x.sumber);
+        if (!okRef) notes.push(`${at}: referensi karya ${xi + 1} dilewati karena pembuat, judul, atau sumbernya kosong`);
+        return okRef;
+      }).map((x) => (x.url !== undefined && str(x.url) && !httpsOk(x.url) ? { ...x, url: '' } : x));
+    }
+    if (p.canva_url !== undefined && str(p.canva_url) && !httpsOk(p.canva_url)) { notes.push(`${at}: tautan Canva tidak valid, dikosongkan`); p.canva_url = ''; }
+    return p;
+  });
+  return r;
+}
+
+/** Pesan pemeriksaan dalam bahasa Indonesia. */
+function pesan(i: z.core.$ZodIssue): string {
+  const x = i as unknown as { code: string; minimum?: number | bigint; maximum?: number | bigint; origin?: string; expected?: string; values?: unknown[]; message: string };
+  const unit = x.origin === 'array' ? 'butir' : x.origin === 'string' ? 'karakter' : '';
+  switch (x.code) {
+    case 'too_small': return x.origin === 'string' && Number(x.minimum) === 1 ? 'tidak boleh kosong' : `minimal ${x.minimum}${unit ? ` ${unit}` : ''}`;
+    case 'too_big': return `maksimal ${x.maximum}${unit ? ` ${unit}` : ''}`;
+    case 'invalid_type': return `harus berupa ${({ string: 'teks', number: 'angka', array: 'daftar [ ]', object: 'objek { }', boolean: 'benar/salah' } as Record<string, string>)[x.expected ?? ''] ?? x.expected}`;
+    case 'invalid_value': return `harus salah satu dari: ${(x.values ?? []).map((v) => JSON.stringify(v)).join(', ')}`;
+    case 'invalid_union': return 'bentuknya tidak dikenali';
+    default: return x.message;
+  }
+}
+
 const pathLabel = (path: PropertyKey[]) => path.map((p) => (typeof p === 'number' ? `#${p + 1}` : String(p))).join(' › ');
 
 /** Baca dan periksa tempelan guru. Pesan galat dalam bahasa Indonesia dan menunjuk letaknya. */
-export function parsePaket(text: string): { ok: Paket } | { error: string } {
+export function parsePaket(text: string): { ok: Paket; notes: string[] } | { error: string } {
   if (text.length > 600_000) return { error: 'Tempelan terlalu panjang (maks. ±600 ribu karakter). Tempel per pertemuan.' };
   const raw = extractJson(text);
   if (!raw) return { error: 'Tidak menemukan blok JSON RUPA-PAKET. Salin blok yang diawali {"rupa_paket": 1, ...} dari jawaban Claude.' };
   let json: unknown;
   try { json = JSON.parse(raw); } catch (e) { return { error: `JSON tidak terbaca (${(e as Error).message}). Minta Claude: "Tulis ulang blok RUPA-PAKET sebagai JSON yang valid."` }; }
-  const r = PaketIn.safeParse(json);
+  const notes: string[] = [];
+  const r = PaketIn.safeParse(tidy(json, notes));
   if (!r.success) {
     const i = r.error.issues[0]!;
-    return { error: `Isi belum sesuai format di ${pathLabel(i.path) || 'akar'}: ${i.message}.` };
+    return { error: `Isi belum sesuai format di ${pathLabel(i.path) || 'akar'}: ${pesan(i)}.` };
   }
   const out: PertemuanPaket[] = [];
   for (const [pi, p] of r.data.pertemuan.entries()) {
@@ -104,7 +167,7 @@ export function parsePaket(text: string): { ok: Paket } | { error: string } {
   }
   const kes = out.map((p) => p.ke);
   if (new Set(kes).size !== kes.length) return { error: 'Nomor pertemuan ("ke") ganda dalam satu tempelan.' };
-  return { ok: { rupa_paket: 1, pertemuan: out.sort((a, b) => a.ke - b.ke) } };
+  return { ok: { rupa_paket: 1, pertemuan: out.sort((a, b) => a.ke - b.ke) }, notes };
 }
 
 /** Gabungkan tempelan baru ke paket lama per nomor pertemuan (yang baru menggantikan). */

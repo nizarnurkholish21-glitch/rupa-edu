@@ -128,7 +128,8 @@ export async function savePaket(_p: FormState, fd: FormData): Promise<FormState>
   if (error) return { error: friendly(error.message) };
   revalidatePath(`/guru/modul/${id.data}/claude`);
   const parts = [merged.added.length ? `ditambahkan: pertemuan ${merged.added.join(', ')}` : '', merged.replaced.length ? `diperbarui: pertemuan ${merged.replaced.join(', ')}` : ''].filter(Boolean);
-  return { ok: `Paket tersimpan (${parts.join('; ')}). Periksa kelengkapan di bawah.` };
+  const notes = parsed.notes.length ? ` Dirapikan otomatis: ${parsed.notes.slice(0, 6).join('; ')}${parsed.notes.length > 6 ? `; dan ${parsed.notes.length - 6} lainnya` : ''}.` : '';
+  return { ok: `Paket tersimpan (${parts.join('; ')}).${notes} Periksa kelengkapan di bawah.` };
 }
 
 /** Isi atau ubah tautan slide Canva satu pertemuan (tautan "lihat" dari tombol Bagikan di Canva). */

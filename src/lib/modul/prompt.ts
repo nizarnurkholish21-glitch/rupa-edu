@@ -52,7 +52,7 @@ LANGKAH KERJA
    - doa sebelum belajar dan doa penutup: doa yang lazim di sekolah Islam di Indonesia. Tulis teks Arab hanya bila kamu yakin benar; selalu sertakan latin, arti, dan sumber. Saya akan memeriksanya;
    - pretest 3–5 soal untuk mengetahui pengetahuan awal;
    - "aktivitas hari ini": langkah dan menitnya (jumlah menit = durasi pertemuan) serta alat yang disiapkan;
-   - video pemantik 1–2 buah: HANYA video nyata yang bisa kamu pastikan ada (judul, kanal, durasi, tautan). Bila tidak bisa memastikan, kosongkan "url" dan isi "kata_kunci" pencarian. JANGAN mengarang tautan;
+   - video pemantik 1–2 buah: HANYA video nyata yang bisa kamu pastikan ada (judul, kanal, durasi, tautan). Bila tidak bisa memastikan, tulis topik videonya di "judul", kosongkan "url", dan isi "kata_kunci" pencarian. JANGAN mengarang tautan;
    - slide materi 5–12 buah: ringkas dengan kata-katamu sendiri (jangan menyalin buku secara panjang), satu gagasan per slide, ada pertanyaan pemantik di beberapa slide, catatan guru untuk penjelasan lisan, dan saran gambar;
    - referensi karya 2–5 buah dengan pembuat, judul, tahun, dan sumber yang bisa dicek. Jangan mengarang karya, tahun, atau sumber;
    - permainan pembelajaran yang relevan, 5–10 menit (boleh memakai Art Lab RUPA EDU; isi "art_lab" dengan salah satu nama lab berikut atau kosongkan: ${LABS.map((l) => `${l.slug} (${l.title.replace('Lab ', '')})`).join(', ')});
@@ -64,7 +64,8 @@ LANGKAH KERJA
 5. TERAKHIR, tulis SATU blok kode \`\`\`json berisi RUPA-PAKET dengan format persis seperti contoh di bawah. Aturan format:
    - "rupa_paket": 1; "ke" = nomor pertemuan sesuai rancangan;
    - pilihan ganda: 2–6 pilihan, "kunci" berupa HURUF (A, B, C, ...). Benar/salah: "kunci" "benar" atau "salah". Isian: "kunci" berupa daftar jawaban yang diterima;
-   - "url" hanya diawali https://, atau kosong;
+   - "url" hanya diawali https://, atau kosong; jangan menulis null;
+   - setiap video dan referensi wajib punya "judul" (referensi juga "pembuat" dan "sumber"); butir yang tidak lengkap akan dilewati RUPA;
    - JSON harus valid (tanda kutip ganda, tanpa komentar, tanpa koma berlebih).
 
 CONTOH FORMAT RUPA-PAKET:
