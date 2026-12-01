@@ -85,6 +85,6 @@ describe('rekap absensi', () => {
   it('CSV aman untuk nama berkoma dan terbaca Excel', () => {
     const csv = attendanceCsv(ss, rec, [{ student_id: 'a', display_name: 'Budi, S.' }], (x) => x.slice(0, 10));
     expect(csv.startsWith('﻿')).toBe(true);
-    expect(csv).toContain('"Budi, S.",Hadir,Terlambat,Sakit,1,1,0,1,0,67');
+    expect(csv).toContain('"Budi, S.";Hadir;Terlambat;Sakit;1;1;0;1;0;67');
   });
 });

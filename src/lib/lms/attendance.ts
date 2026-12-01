@@ -19,7 +19,8 @@ export function recap(sessions: AttSession[], records: AttRecord[], studentId: s
 }
 
 const esc = (v: string) => (/[",\n;]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-/** CSV rekap absensi (pemisah koma, UTF-8 dengan BOM agar terbaca benar di Excel). */
+/** CSV rekap absensi. Pemisah titik koma: Excel berbahasa Indonesia (desimal koma) memakai ";" sebagai pemisah daftar,
+ *  sehingga berkas berpemisah koma terbuka sebagai satu kolom (uji pemilik 1 Des 2026). UTF-8 dengan BOM. */
 export function attendanceCsv(sessions: AttSession[], records: AttRecord[], students: { student_id: string; display_name: string }[], fmt: (iso: string) => string): string {
   const head = ['Nama', ...sessions.map((s) => `${s.title} (${fmt(s.starts_at)})`), 'Hadir', 'Terlambat', 'Izin', 'Sakit', 'Tidak hadir', '% kehadiran'];
   const rows = students.map((p) => {
@@ -27,5 +28,5 @@ export function attendanceCsv(sessions: AttSession[], records: AttRecord[], stud
     return [p.display_name, ...sessions.map((s) => { const x = records.find((y) => y.session_id === s.id && y.student_id === p.student_id); return x ? ATT_LABEL[x.status] : ''; }),
       ...ATT_STATUS.map((k) => String(r.counts[k])), r.percent === null ? '' : String(r.percent)];
   });
-  return '﻿' + [head, ...rows].map((r) => r.map(esc).join(',')).join('\r\n') + '\r\n';
+  return '﻿' + [head, ...rows].map((r) => r.map(esc).join(';')).join('\r\n') + '\r\n';
 }
