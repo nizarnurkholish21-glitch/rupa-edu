@@ -6,6 +6,8 @@ import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { wibInputToIso } from '@/lib/lms/format';
 import { extractSubbab, faseOf, generatePlan, romanGrade } from '@/lib/modul/generate';
+import { lessonBody, rupaKey } from '@/lib/modul/lesson';
+import { mergePaket, parsePaket, readPaket } from '@/lib/modul/paket';
 import { Plan } from '@/lib/modul/types';
 import type { FormState } from '@/app/kelas/actions';
 
@@ -84,9 +86,11 @@ export async function sendPlan(_p: FormState, fd: FormData): Promise<FormState> 
     summary: `Tujuan:\n${p.desain.tujuan}\n\nKarya akhir: ${p.karya.judul}`.slice(0, 2000), starts_on: str(fd, 'starts_on') || null,
   }).select('id').single();
   if (me || !mod) return { error: friendly(me?.message ?? 'Gagal membuat modul.') };
+  const { data: pkRow } = await db.from('lesson_plans').select('paket').eq('id', id.data).maybeSingle();
+  const pk = readPaket(pkRow?.paket);
   const lessons = p.pertemuan.map((m, i) => ({
     class_id: cls.data, module_id: mod.id, position: i, title: m.judul.slice(0, 160),
-    body: [`Tujuan: ${m.tujuan}`, `Yang akan kita lakukan:\n${m.inti.isi}`, m.lkpd ? `Lembar kerja:\n${m.lkpd}` : '', `Bacaan: ${p.sumber.buku}${m.halaman ? `, hlm. ${m.halaman}` : ''}`].filter(Boolean).join('\n\n').slice(0, 20000),
+    body: lessonBody(p, m, pk?.pertemuan.find((x) => x.ke === i + 1)),
     book_id: row.book_id, chapter_id: row.chapter_id, page_from: ch?.start_index ?? null,
   }));
   const { error: le } = await db.from('lessons').insert(lessons);
@@ -98,7 +102,113 @@ export async function sendPlan(_p: FormState, fd: FormData): Promise<FormState> 
     rubric: p.rubrik.slice(0, 10).map((r) => ({ kriteria: r.kriteria, skor_maks: r.skor_maks, deskripsi: r.sangat_baik })),
   });
   if (ae) return { error: friendly(ae.message) };
-  await db.from('lesson_plans').update({ sent_class_id: cls.data, sent_module_id: mod.id, sent_at: new Date().toISOString() }).eq('id', id.data);
+  await db.from('lesson_plans').update({ sent_class_id: cls.data, sent_module_id: mod.id, sent_at: new Date().toISOString(), applied: null }).eq('id', id.data);
   revalidatePath(`/kelas/${cls.data}`);
   redirect(`/kelas/${cls.data}/modul/${mod.id}?ok=dari-modul`);
+}
+
+// ---------------------------------------------------------------- paket Claude → RUPA & Canvas
+
+/** Tempel hasil Claude (blok JSON RUPA-PAKET). Pertemuan dengan nomor sama digantikan; yang lain tetap. */
+export async function savePaket(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const id = z.string().uuid().safeParse(str(fd, 'id'));
+  if (!id.success) return { error: 'Modul tidak dikenal.' };
+  const text = String(fd.get('teks') ?? '');
+  if (!text.trim()) return { error: 'Tempel jawaban Claude terlebih dahulu.' };
+  const parsed = parsePaket(text);
+  if ('error' in parsed) return { error: parsed.error };
+  const { data: row } = await db.from('lesson_plans').select('id,data,paket,owner_id').eq('id', id.data).maybeSingle();
+  if (!row) return { error: 'Modul tidak ditemukan.' };
+  const plan = Plan.safeParse(row.data);
+  if (!plan.success) return { error: 'Simpan modul terlebih dahulu.' };
+  const merged = mergePaket(readPaket(row.paket), parsed.ok, plan.data.pertemuan.length);
+  if ('error' in merged) return { error: merged.error };
+  const { error } = await db.from('lesson_plans').update({ paket: merged.paket }).eq('id', id.data);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath(`/guru/modul/${id.data}/claude`);
+  const parts = [merged.added.length ? `ditambahkan: pertemuan ${merged.added.join(', ')}` : '', merged.replaced.length ? `diperbarui: pertemuan ${merged.replaced.join(', ')}` : ''].filter(Boolean);
+  return { ok: `Paket tersimpan (${parts.join('; ')}). Periksa kelengkapan di bawah.` };
+}
+
+/** Isi atau ubah tautan slide Canva satu pertemuan (tautan "lihat" dari tombol Bagikan di Canva). */
+export async function setCanva(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const id = z.string().uuid().safeParse(str(fd, 'id'));
+  const ke = Number(str(fd, 'ke'));
+  const url = str(fd, 'canva_url');
+  if (!id.success || !Number.isInteger(ke)) return { error: 'Data tidak valid.' };
+  if (url && !/^https:\/\/(www\.)?canva\.com\/design\/[A-Za-z0-9_-]+\/[^\s"'<>]+$/.test(url)) return { error: 'Tautan harus dari canva.com/design/… (Bagikan → salin tautan lihat).' };
+  const { data: row } = await db.from('lesson_plans').select('paket').eq('id', id.data).maybeSingle();
+  const pk = readPaket(row?.paket);
+  const m = pk?.pertemuan.find((x) => x.ke === ke);
+  if (!pk || !m) return { error: 'Tempel paket pertemuan ini terlebih dahulu.' };
+  m.canva_url = url || undefined;
+  const { error } = await db.from('lesson_plans').update({ paket: pk }).eq('id', id.data);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath(`/guru/modul/${id.data}/claude`);
+  return { ok: url ? 'Tautan Canva tersimpan.' : 'Tautan Canva dihapus.' };
+}
+
+interface Applied { class_id: string; module_id: string; kuis: Record<string, { pretest?: string; posttest?: string }> }
+
+/**
+ * Terapkan paket ke kelas yang sudah menerima modul ini: materi per pertemuan diperbarui (riwayat untuk murid)
+ * dan dibuat kuis latihan pretest/posttest (draf, 5 kesempatan, pembahasan tampil setelah mengerjakan).
+ * Kuis yang sudah dikerjakan murid tidak diubah.
+ */
+export async function applyPaket(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const id = z.string().uuid().safeParse(str(fd, 'id'));
+  if (!id.success) return { error: 'Modul tidak dikenal.' };
+  const { data: row } = await db.from('lesson_plans').select('id,data,paket,applied,sent_class_id,sent_module_id').eq('id', id.data).maybeSingle();
+  if (!row) return { error: 'Modul tidak ditemukan.' };
+  if (!row.sent_class_id || !row.sent_module_id) return { error: 'Kirim modul ke kelas terlebih dahulu (bagian "Kirim ke kelas" di halaman modul).' };
+  const plan = Plan.safeParse(row.data), pk = readPaket(row.paket);
+  if (!plan.success || !pk) return { error: 'Tempel paket dari Claude terlebih dahulu.' };
+  const cls = row.sent_class_id as string, mod = row.sent_module_id as string;
+  const { data: modRow } = await db.from('modules').select('id').eq('id', mod).maybeSingle();
+  if (!modRow) return { error: 'Modul pekanan di kelas sudah dihapus. Kirim ulang modul ke kelas.' };
+  const prev = row.applied as Applied | null;
+  const applied: Applied = prev && prev.class_id === cls && prev.module_id === mod ? prev : { class_id: cls, module_id: mod, kuis: {} };
+  const { data: lessons } = await db.from('lessons').select('id,position').eq('module_id', mod);
+  const kept: string[] = [];
+  let made = 0, updated = 0;
+  for (const m of pk.pertemuan) {
+    const meeting = plan.data.pertemuan[m.ke - 1];
+    if (!meeting) continue;
+    const lesson = (lessons ?? []).find((l) => l.position === m.ke - 1);
+    if (lesson) {
+      const { error } = await db.from('lessons').update({ body: lessonBody(plan.data, meeting, m) }).eq('id', lesson.id);
+      if (error) return { error: friendly(error.message) };
+      updated++;
+    }
+    const slot = (applied.kuis[String(m.ke)] ??= {});
+    for (const kind of ['pretest', 'posttest'] as const) {
+      const soal = m[kind];
+      if (!soal.length) continue;
+      const old = slot[kind];
+      if (old) {
+        const { count } = await db.from('quiz_attempts').select('id', { count: 'exact', head: true }).eq('quiz_id', old);
+        if ((count ?? 0) > 0) { kept.push(`${kind} P${m.ke}`); continue; }
+        await db.from('quizzes').delete().eq('id', old);
+      }
+      const { data: q, error } = await db.from('quizzes').insert({
+        class_id: cls, module_id: mod, title: `${kind === 'pretest' ? 'Pretest' : 'Posttest'} P${m.ke}: ${m.judul}`.slice(0, 160),
+        instructions: kind === 'pretest' ? 'Latihan awal sebelum belajar. Jawab sejujurnya; nilai tidak dihitung.' : 'Latihan setelah belajar. Boleh diulang sampai 5 kali; pembahasan tampil setelah selesai.',
+        max_attempts: 5, show_answers: true, published: false,
+      }).select('id').single();
+      if (error || !q) return { error: friendly(error?.message ?? 'Gagal membuat kuis.') };
+      const { data: qs, error: qe } = await db.from('quiz_questions').insert(soal.map((s, i) => ({ quiz_id: q.id, kind: s.jenis, prompt: s.soal.slice(0, 2000), options: s.jenis === 'pilihan_ganda' ? s.pilihan : [], points: 1, position: i + 1 }))).select('id,position');
+      if (qe || !qs) { await db.from('quizzes').delete().eq('id', q.id); return { error: friendly(qe?.message ?? 'Gagal menyimpan soal.') }; }
+      const { error: ke } = await db.from('quiz_keys').insert(qs.map((x) => { const s = soal[(x.position as number) - 1]!; return { question_id: x.id, answer: rupaKey(s), explanation: s.pembahasan.slice(0, 2000) }; }));
+      if (ke) { await db.from('quizzes').delete().eq('id', q.id); return { error: friendly(ke.message) }; }
+      slot[kind] = q.id as string; made++;
+    }
+  }
+  const { error } = await db.from('lesson_plans').update({ applied }).eq('id', id.data);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath(`/kelas/${cls}`);
+  revalidatePath(`/guru/modul/${id.data}/claude`);
+  return { ok: `Diterapkan ke kelas: ${updated} materi diperbarui, ${made} kuis latihan dibuat sebagai draf.${kept.length ? ` Tidak diubah karena sudah dikerjakan murid: ${kept.join(', ')}.` : ''} Terbitkan kuis dan materi di kelas setelah diperiksa.` };
 }

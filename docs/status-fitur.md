@@ -137,9 +137,24 @@ Migrasi `20261130000007_modul_ajar.sql`. `tests/db/modul.test.ts` 3 kasus; `test
 | Tiap pertemuan: doa sebelum belajar, pretest, slide aktivitas hari ini, video pemantik, slide materi, referensi karya, permainan (Art Lab), instruksi, posttest 5–10 soal, doa penutup | Teruji (unit) | |
 | Penyunting di web (semua bagian, cek total menit & total rubrik, tambah/hapus/urutkan pertemuan) | Teruji (browser, halaman uji sementara) | |
 | Unduh Word (.docx) | Teruji (unit: isi dokumen) | |
-| "Salin untuk Claude" (seluruh modul atau per pertemuan): prompt siap tempel agar Claude menyempurnakan dan membuat halaman HTML per pertemuan untuk disematkan ke Canvas; melarang mengarang tautan/sumber | Teruji (unit + browser clipboard) | Tanpa biaya API: dipakai di akun Claude guru |
+| "Salin untuk Claude" | Digantikan | Lihat bagian Paket Claude → Canvas |
 | Kirim ke kelas sebagai draf: 1 modul pekanan, 1 materi per pertemuan (bertaut bab buku), 1 tugas karya berubrik | Belum diverifikasi | Butuh migrasi + uji manual |
 | Hak akses: hanya guru yang menyusun; modul milik penyusun; admin sekolahnya bisa membaca; kirim hanya ke kelas yang diampu | Teruji (database) | |
+
+## Paket Claude → Canvas (permintaan pemilik 1 Des 2026) — teruji otomatis, uji manual menunggu
+
+Migrasi `20261201000011_paket_claude.sql` (kolom `paket`, `applied` di `lesson_plans`; policy lama berlaku). `tests/db/modul.test.ts` 4 kasus; `tests/unit/paket.test.ts` 16 tes.
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Halaman `/guru/modul/[id]/claude`: paket satu bab dan per pertemuan, berisi instruksi, rancangan, **teks bab dari buku** (seluruh bab sekali; per pertemuan hanya subbabnya), daftar Art Lab, dan format jawaban RUPA-PAKET | Teruji (unit) · Belum diverifikasi (produksi) | Teks bab hanya untuk guru yang berhak membaca buku (RLS) |
+| Tempel balik jawaban Claude: blok ```json diambil dari tengah penjelasan; pesan galat menunjuk letaknya; kunci pilihan ganda harus huruf (angka ditolak agar tidak bergeser); tautan harus https; nama Art Lab tak dikenal dikosongkan; digabung per nomor pertemuan | Teruji (unit) | |
+| Paket (berisi kunci jawaban) hanya ditulis pemilik; tak terbaca siswa, wali, guru lain | Teruji (database) | |
+| Slide interaktif khusus guru `/guru/modul/[id]/slide/[n]`: doa, pretest (pilih jawaban lalu tampilkan kunci + pembahasan), aktivitas dengan pengatur waktu, video, materi (poin muncul satu per satu, catatan guru N), referensi, permainan (+ Art Lab, waktu), instruksi, posttest, doa penutup; panah/klik/remote, layar penuh F | Teruji (browser + axe 0 pelanggaran di 19 slide, desktop dan HP) | Halaman uji sementara dengan data contoh, dihapus setelah uji |
+| Tautan slide Canva per pertemuan (dari Claude atau diisi guru); disematkan bila tautan "view" | Teruji (unit) | |
+| Unduh Canvas: `.imscc` (Canvas Course Export Package: 1 modul; per pertemuan halaman murid + Pretest + Posttest + Panduan guru) dan QTI 1.2 `.zip` (kuis saja); semua tidak dipublikasikan; id stabil sehingga impor ulang memperbarui | Teruji (unit: struktur, XML valid, rujukan manifest) · **Belum diverifikasi di Canvas sungguhan** | Struktur disalin dari importer dan berkas uji `instructure/canvas-lms` (dibaca, tidak dijalankan). Tidak menyertakan `course_settings.xml` agar pengaturan course tidak berubah |
+| Terapkan ke Kelas RUPA: materi per pertemuan diisi ringkasan, video, slide Canva, referensi (riwayat untuk murid, tanpa kunci/catatan guru) + kuis latihan pretest/posttest (draf, 5 kesempatan, pembahasan tampil); kuis yang sudah dikerjakan tidak diubah | Teruji (unit isi) · Belum diverifikasi (produksi) | |
+| Tautan https di materi kelas bisa diklik | Teruji (tipe/lint) | |
 
 ## Tahap A · Keamanan, aksesibilitas, cadangan (Prompt 11) — sebagian
 

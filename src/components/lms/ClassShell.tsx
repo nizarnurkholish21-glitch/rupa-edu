@@ -27,7 +27,12 @@ export function ClassShell({ cls, role, tab, children }: { cls: ClassRow; role: 
   );
 }
 
+/** Tautan https:// dan tautan internal /art-lab/… di teks guru dijadikan tautan yang bisa diklik (tanpa HTML mentah). */
+function linkify(text: string) {
+  const parts = text.split(/(https:\/\/[^\s<>"')]*[^\s<>"').,;:!?]|\/art-lab\/[a-z-]+)/g);
+  return parts.map((t, i) => (i % 2 ? <a key={i} href={t} {...(t.startsWith('https://') ? { target: '_blank', rel: 'noopener noreferrer' } : {})} style={{ overflowWrap: 'anywhere' }}>{t}</a> : t));
+}
 export function Paragraphs({ text }: { text: string }) {
   const ps = text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  return <div className="prose stack">{ps.map((p, i) => <p key={i} style={{ whiteSpace: 'pre-line' }}>{p}</p>)}</div>;
+  return <div className="prose stack">{ps.map((p, i) => <p key={i} style={{ whiteSpace: 'pre-line' }}>{linkify(p)}</p>)}</div>;
 }

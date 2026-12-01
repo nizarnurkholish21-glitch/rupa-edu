@@ -39,4 +39,24 @@ describe('Modul ajar', () => {
     expect(r.mine).toBe(1);
     expect(String(r.other)).toMatch(/Bukan kelas Anda/);
   });
+  it('paket Claude (berisi kunci jawaban) hanya ditulis pemilik dan tak terbaca siswa/wali/guru lain', async () => {
+    const r = await as(pool, U.guruA1, async (c) => {
+      const id = (await c.query(`insert into public.lesson_plans (title, data) values ('Bab 3', '{}') returning id`)).rows[0].id;
+      const paket = JSON.stringify({ rupa_paket: 1, pertemuan: [{ ke: 1, judul: 'P1', pretest: [{ jenis: 'benar_salah', soal: 'Garis itu unsur rupa', kunci: 'benar' }] }] });
+      const own = await attempt(c, 'update public.lesson_plans set paket = $2::jsonb, applied = $3::jsonb where id = $1', [id, paket, '{"class_id":null}']);
+      const seen: Record<string, unknown> = { own };
+      for (const [k, u] of Object.entries({ admin: U.adminA, guruLain: U.guruA2, guruB: U.guruB1, siswa: U.siswaA1, wali: U.waliA1 })) {
+        await sw(c, u);
+        seen[k] = (await c.query(`select paket->'pertemuan'->0->'pretest'->0->>'kunci' as k from public.lesson_plans where id = $1`, [id])).rows[0]?.k ?? null;
+        seen[`${k}Ubah`] = await attempt(c, `update public.lesson_plans set paket = '{"rupa_paket":1,"pertemuan":[]}' where id = $1`, [id]);
+      }
+      await sw(c, U.guruA1);
+      seen.bukanObjek = await attempt(c, `update public.lesson_plans set paket = '[1,2]' where id = $1`, [id]);
+      seen.tetap = (await c.query(`select paket->'pertemuan'->0->>'judul' as j from public.lesson_plans where id = $1`, [id])).rows[0].j;
+      return seen;
+    });
+    expect(r).toMatchObject({ own: 1, admin: 'benar', guruLain: null, guruB: null, siswa: null, wali: null, guruLainUbah: 0, guruBUbah: 0, siswaUbah: 0, waliUbah: 0, tetap: 'P1' });
+    expect(String(r.adminUbah)).toBe('0');
+    expect(String(r.bukanObjek)).toMatch(/check constraint/);
+  });
 });

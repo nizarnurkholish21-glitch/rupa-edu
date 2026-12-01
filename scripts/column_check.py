@@ -3,8 +3,9 @@ mig = ''.join(open(f).read() for f in sorted(glob.glob('supabase/migrations/*.sq
 cols = {}
 for m in re.finditer(r'create table public\.(\w+) \((.*?)\n\);', mig, re.S):
     cols[m.group(1)] = set(re.findall(r'^\s+([a-z_]+)\s', m.group(2), re.M))
-for m in re.finditer(r'alter table public\.(\w+) add column (\w+)', mig):
-    cols.setdefault(m.group(1), set()).add(m.group(2))
+for m in re.finditer(r'alter table public\.(\w+)\s+(add column.*?);', mig, re.S):
+    for c in re.findall(r'add column (?:if not exists )?(\w+)', m.group(2)):
+        cols.setdefault(m.group(1), set()).add(c)
 bad = []
 for f in glob.glob('src/**/*.ts*', recursive=True):
     s = open(f).read()

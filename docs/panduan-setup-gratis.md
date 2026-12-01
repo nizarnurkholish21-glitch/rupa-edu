@@ -92,6 +92,7 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | 1 Des 2026 | `supabase/migrations/20261201000008_keamanan.sql` | Verifikasi dua langkah untuk pengelola |
 | 1 Des 2026 | `supabase/migrations/20261201000009_moderasi_tantangan.sql` | Laporan & moderasi Galeri, tantangan kreatif |
 | 1 Des 2026 | `supabase/migrations/20261201000010_nusantara.sql` | Warna Nusantara + pencarian Galeri |
+| 1 Des 2026 | `supabase/migrations/20261201000011_paket_claude.sql` | Paket Claude → Canvas (kolom paket di modul ajar) |
 
 Jalankan berurutan dari atas; masing-masing hanya sekali.
 

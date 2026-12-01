@@ -3,7 +3,6 @@
 import { useId, useState } from 'react';
 import { savePlan } from '@/app/guru/modul/actions';
 import { meetingMinutes } from '@/lib/modul/generate';
-import { planPrompt } from '@/lib/modul/prompt';
 import { DPL, type Meeting, type Plan } from '@/lib/modul/types';
 
 type Path = (string | number)[];
@@ -35,25 +34,18 @@ export function PlanEditor({ id, initialTitle, initial }: { id: string; initialT
   const up = (path: Path) => (v: unknown) => { setP((x) => setIn(x, path, v)); setDirty(true); };
   const target = p.identitas.jp_per_pertemuan * p.identitas.menit_per_jp;
   const rubricTotal = p.rubrik.reduce((a, r) => a + r.skor_maks, 0);
-  const [copied, setCopied] = useState<string | null>(null);
-  const copy = async (text: string, label: string) => {
-    try { await navigator.clipboard.writeText(text); setCopied(label); setMsg({ ok: `${label} tersalin. Tempel di Claude (claude.ai) untuk disempurnakan dan dibuatkan halaman Canvas.` }); }
-    catch { setCopied(null); setMsg({ error: 'Peramban menolak menyalin. Gunakan kotak teks di bawah.' }); setFallback(text); }
-  };
-  const [fallback, setFallback] = useState<string | null>(null);
   const save = async () => { setBusy(true); const r = await savePlan(id, title, p); setMsg(r); setBusy(false); if (r.ok) setDirty(false); };
 
   return (
     <div className="stack" style={{ gap: 24 }}>
       <div className="card" style={{ position: 'sticky', top: 8, zIndex: 5, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <button type="button" className="btn btn-primary" onClick={save} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan'}</button>
-        <button type="button" className="btn btn-secondary" onClick={() => copy(planPrompt(p, title), 'Seluruh modul')}>Salin untuk Claude</button>
+        <a className="btn btn-secondary" href={`/guru/modul/${id}/claude`} onClick={(e) => { if (dirty) { e.preventDefault(); setMsg({ error: 'Simpan dulu sebelum membuat paket Claude.' }); } }}>Paket Claude & Canvas</a>
         <a className="btn btn-secondary" href={`/guru/modul/${id}/docx`} aria-disabled={dirty} onClick={(e) => { if (dirty) { e.preventDefault(); setMsg({ error: 'Simpan dulu sebelum mengunduh.' }); } }}>Unduh Word (.docx)</a>
         <span className="t-body-sm muted" role="status">{msg.error ? <span style={{ color: 'var(--danger)' }}>{msg.error}</span> : msg.ok ?? (dirty ? 'Ada perubahan belum disimpan.' : '')}</span>
       </div>
 
-      {fallback ? <div className="field"><label htmlFor="salin-manual">Salin manual (Ctrl+A lalu Ctrl+C)</label><textarea id="salin-manual" readOnly value={fallback} rows={8} onFocus={(e) => e.currentTarget.select()} /></div> : null}
-      <p className="t-body-sm muted">{copied ? null : 'Tombol "Salin untuk Claude" menyalin rancangan beserta instruksi agar Claude menyempurnakannya dan membuat halaman per pertemuan (doa, pretest, slide, video, referensi karya, permainan, posttest) yang siap disematkan ke Canvas.'}</p>
+      <p className="t-body-sm muted">Setelah kerangka sesuai, buka <strong>Paket Claude & Canvas</strong>: salin paket (berisi teks bab) ke Claude, tempel hasilnya kembali, lalu RUPA membuat slide interaktif, kuis latihan, dan berkas impor Canvas untuk setiap pertemuan.</p>
       <div className="field"><label htmlFor="judul-modul">Judul modul</label><input id="judul-modul" value={title} maxLength={200} onChange={(e) => { setTitle(e.target.value); setDirty(true); }} /></div>
 
       <details className="panel" open><summary className="t-title">A. Identitas</summary>
@@ -118,7 +110,6 @@ export function PlanEditor({ id, initialTitle, initial }: { id: string; initialT
                   <Area label="Asesmen pertemuan" value={m.asesmen} onChange={up(['pertemuan', i, 'asesmen'])} rows={2} />
                   <Area label="LKPD / lembar kerja" value={m.lkpd} onChange={up(['pertemuan', i, 'lkpd'])} rows={4} />
                   <div className="row" style={{ gap: 8 }}>
-                    <button type="button" className="btn btn-secondary" onClick={() => copy(planPrompt(p, title, i), `Pertemuan ${i + 1}`)}>Salin pertemuan ini untuk Claude</button>
                     <button type="button" className="btn btn-secondary" disabled={i === 0} onClick={() => { const a = [...p.pertemuan]; [a[i - 1], a[i]] = [a[i]!, a[i - 1]!]; up(['pertemuan'])(a); }}>Naikkan</button>
                     <button type="button" className="btn btn-secondary" disabled={p.pertemuan.length <= 1} onClick={() => up(['pertemuan'])(p.pertemuan.filter((_, j) => j !== i))}>Hapus pertemuan</button>
                   </div>

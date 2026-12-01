@@ -1,6 +1,6 @@
 -- RUPA EDU — penyiapan database lengkap (dibuat otomatis oleh scripts/build-setup-sql.mjs; jangan diedit langsung).
 -- Jalankan SEKALI di proyek Supabase yang masih kosong: SQL Editor → New query → tempel semua isi berkas ini → Run.
--- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, 20261201000008_keamanan.sql, 20261201000009_moderasi_tantangan.sql, 20261201000010_nusantara.sql, seed.sql
+-- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, 20261201000008_keamanan.sql, 20261201000009_moderasi_tantangan.sql, 20261201000010_nusantara.sql, 20261201000011_paket_claude.sql, seed.sql
 
 -- ===== 20261127000001_foundation.sql =====
 -- RUPA EDU — Tahap 1: fondasi identitas, peran, sekolah (tenant), kelas, audit, konten publik.
@@ -2223,6 +2223,21 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.gallery_search(text, int) from public;
 grant execute on function public.gallery_search(text, int) to anon, authenticated;
+
+-- ===== 20261201000011_paket_claude.sql =====
+-- RUPA EDU — Paket Claude → Canvas (permintaan pemilik 1 Des 2026).
+-- Guru menempel hasil Claude (RUPA-PAKET, JSON) ke modul ajarnya. Dari situ RUPA membuat slide interaktif khusus guru,
+-- kuis latihan di Kelas RUPA, dan berkas impor Canvas. Tidak ada tabel baru: dua kolom di lesson_plans, jadi seluruh
+-- policy lesson_plans berlaku (hanya pemilik yang menulis; pemilik, admin sekolahnya, dan super admin yang membaca;
+-- siswa dan wali tidak bisa membaca, termasuk kunci jawaban di dalam paket).
+alter table public.lesson_plans
+  add column paket   jsonb check (paket is null or (jsonb_typeof(paket) = 'object' and pg_column_size(paket) < 900000)),
+  add column applied jsonb check (applied is null or (jsonb_typeof(applied) = 'object' and pg_column_size(applied) < 20000));
+
+comment on column public.lesson_plans.paket is 'RUPA-PAKET dari Claude (divalidasi aplikasi): doa, pretest/posttest + kunci, aktivitas, video, slide materi, referensi, permainan, instruksi, tautan Canva per pertemuan.';
+comment on column public.lesson_plans.applied is 'Catatan penerapan ke Kelas RUPA: kelas, modul, dan id kuis latihan per pertemuan.';
+
+grant update (paket, applied) on public.lesson_plans to authenticated;
 
 -- ===== seed.sql (12 artikel demo) =====
 -- DIBUAT OTOMATIS oleh scripts/build-seed-sql.mjs dari src/content/demo-items.json. Jangan diedit manual.
