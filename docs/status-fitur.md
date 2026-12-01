@@ -23,7 +23,7 @@ Label: **Teruji** = dibangun dan lulus tes otomatis/manual yang dicatat · **Bel
 | Header keamanan (nosniff, frame DENY, referrer, permissions, HSTS) | Teruji | `curl -I` |
 | Tidak ada rahasia di bundle browser | Teruji | `npm run check:secrets` |
 | Ketahanan bila Supabase tidak terjangkau (pencarian jatuh ke demo berlabel, /ruang dialihkan ke /masuk) | Teruji (manual) | Dijalankan dengan URL Supabase palsu |
-| Login email + kata sandi, keluar, perlindungan /ruang | Belum diverifikasi | Kode lengkap; perlu proyek Supabase (Bagian B panduan setup) |
+| Login email + kata sandi, keluar, perlindungan /ruang | Teruji (manual, produksi) | Dipakai super admin, guru, siswa, wali uji (28 Nov–1 Des 2026) |
 | Ruang per peran (/ruang) | Belum diverifikasi | Menampilkan peran dan rencana fitur, tanpa tombol palsu |
 | Skrip akun demo | Belum diverifikasi | Perlu proyek Supabase + service role key |
 | CI GitHub Actions (lint, tipe, tes unit, tes RLS, build, cek rahasia) | Teruji | Run pertama di GitHub lulus semua langkah (27 Nov 2026) |
@@ -31,9 +31,9 @@ Label: **Teruji** = dibangun dan lulus tes otomatis/manual yang dicatat · **Bel
 | Pencarian semantik (embedding) | Direncanakan | Penyedia belum dipilih |
 | Autocomplete, riwayat pencarian, command palette | Direncanakan | Fase 6 (riwayat hanya dengan kontrol privasi) |
 | Pemulihan kata sandi lewat email | Direncanakan | Butuh layanan email |
-| Audit aksesibilitas otomatis (axe), Core Web Vitals | Direncanakan | Sebelum Fase 8 |
-| Content-Security-Policy ketat | Direncanakan | Fase 8 |
-| Admin UI untuk membuat sekolah, kelas, dan akun | Direncanakan | Fase 2 |
+| Audit aksesibilitas otomatis (axe), Core Web Vitals | Sebagian | axe: lihat bagian Keamanan & aksesibilitas; Core Web Vitals belum diukur |
+| Content-Security-Policy ketat | Teruji | `next.config.ts` (Tahap B) |
+| Admin UI untuk membuat sekolah, kelas, dan akun | Teruji (manual, produksi) | Sekolah oleh super admin, kelas oleh guru, akun lewat kode guru/kelas/wali |
 
 ## Fase 2a · Perpustakaan — gerbang LULUS
 
@@ -94,21 +94,21 @@ Empat lab interaktif di `/art-lab`, tanpa login dan tanpa data ke server (skor t
 | Gelombang 2 (30 Nov): Lab Membatik (nyorek–nyanting–nyelup–nglorod, tutup-celup bertingkat, unduh), Lab Cetak Cukil (hasil cetak tercermin, tantangan huruf), Lab Gelap-Terang (arah cahaya, zona, bayangan jatuh, skala nada), Lab Anyaman (tunggal/kepang/silang, rancang sendiri, uji benang lepas), Mozaik & Simetri (unduh), Tebak Warna (campur cat, ΔE) | Teruji | `tests/unit/artlab2.test.ts` 11 tes (campuran subtraktif, pola anyaman, cermin cetak, gelap-terang, celup batik); uji browser: gores, celup, lorod, cukil + cetak, tanpa galat konsol |
 | Gelombang 3 (30 Nov): Tipografi & Poster (pemeriksaan hierarki, kontras WCAG, margin; unduh PNG), Proporsi & Anatomi (satuan kepala anak–dewasa, wajah, manekin bergerak, tantangan patokan), Gambar Bentuk (elips vs garis mata), Lukis (palet campur, plakat/aquarel/pointilis/sapuan kering), Patung (pahat/butsir kubus isometrik, putar, tantangan siluet), Detektif & Ingat Rupa (unsur/prinsip, kartu memori), Panggung (tata cahaya aditif & suasana, blocking 9 area) | Teruji | `tests/unit/artlab3.test.ts` 8 tes; uji browser 7 lab tanpa galat konsol |
 
-## Fase 4b · Jejak Karya, kurasi, persetujuan wali, pameran, Galeri — gerbang database LULUS, uji manual menunggu
+## Fase 4b · Jejak Karya, kurasi, persetujuan wali, pameran, Galeri — LULUS (database + manual di produksi 1 Des 2026: simpan dari tugas → publik → kurasi guru → setuju wali → tampil di /galeri dengan nama samaran)
 
 Migrasi `20261130000005_jejak_karya.sql`. `tests/db/jejak.test.ts`: **16/16 lulus** (total `test:db` 97 lulus, 6 dilewati).
 
 | Fitur | Status | Bukti |
 | --- | --- | --- |
-| Kode wali sekali pakai (dibuat guru kelas, 14 hari) → akun wali terverifikasi tertaut ke siswa | Teruji (database) | Dipakai sekali; guru kelas lain tidak bisa membuat; tabel kode tak terbaca langsung |
-| Karya: judul, teknik, alat & bahan, tanggal, cerita proses/refleksi, ≤8 foto (sketsa → jadi), dari nol atau disalin dari pengumpulan tugas | Teruji (database) · Belum diverifikasi (antarmuka) | Pemilik diisi database; foto hanya dari folder karya itu; pengumpulan siswa lain ditolak |
+| Kode wali sekali pakai (dibuat guru kelas, 14 hari) → akun wali terverifikasi tertaut ke siswa | Teruji (database + manual) | Dipakai sekali; guru kelas lain tidak bisa membuat; tabel kode tak terbaca langsung |
+| Karya: judul, teknik, alat & bahan, tanggal, cerita proses/refleksi, ≤8 foto (sketsa → jadi), dari nol atau disalin dari pengumpulan tugas | Teruji (database + manual) | Pemilik diisi database; foto hanya dari folder karya itu; pengumpulan siswa lain ditolak. Uji produksi 1 Des 2026 menemukan galat kolom `created_at` saat menyalin pengumpulan; diperbaiki, ditambah `scripts/column_check.py` |
 | Visibilitas pribadi / sekolah / publik; lingkar pribadi = pemilik, wali, guru siswa, admin sekolah | Teruji (database) | Matriks 9 peran: teman, guru kelas lain, sekolah lain, umum, anon tidak melihat karya pribadi |
-| Tayang publik butuh 3 syarat: siswa memilih publik + kurasi guru/admin + persetujuan wali terverifikasi; siswa tanpa wali tidak bisa tayang | Teruji (database) | Tiap syarat diuji terpisah; mengubah isi menurunkan karya sampai ditinjau ulang; pencabutan wali tercatat di `consent_records` |
-| Galeri publik tanpa identitas siswa (tanpa nama asli, sekolah, id) | Teruji (database) | Anon hanya lewat fungsi berkolom aman; akses langsung tabel ditolak; foto publik terbaca anon |
+| Tayang publik butuh 3 syarat: siswa memilih publik + kurasi guru/admin + persetujuan wali terverifikasi; siswa tanpa wali tidak bisa tayang | Teruji (database + manual) | Tiap syarat diuji terpisah; mengubah isi menurunkan karya sampai ditinjau ulang; pencabutan wali tercatat di `consent_records` |
+| Galeri publik tanpa identitas siswa (tanpa nama asli, sekolah, id) | Teruji (database + manual) | Anon hanya lewat fungsi berkolom aman; akses langsung tabel ditolak; foto publik terbaca anon |
 | Umpan balik (komentar) di lingkar pribadi | Teruji (database) | Teman sekolah ditolak |
 | Pameran sekolah/publik oleh guru; karya pribadi tak bisa dipamerkan; pameran publik hanya menampilkan karya yang lolos 3 syarat | Teruji (database) | |
-| Antrean kurasi guru | Teruji (database) | Hanya karya siswa yang bisa ia kurasi |
-| Tombol laporkan untuk publik, moderasi komunitas, tantangan kreatif | Direncanakan | Sementara: tiga lapis persetujuan; pemilik/wali/guru bisa menurunkan kapan saja |
+| Antrean kurasi guru | Teruji (database + manual) | Hanya karya siswa yang bisa ia kurasi. Karya salinan dari tugas tersimpan Pribadi; baru masuk antrean setelah siswa memilih Publik |
+| Tombol laporkan untuk publik, moderasi komunitas, tantangan kreatif | Teruji (database) · Belum diverifikasi (produksi) | Lihat bagian Moderasi & tantangan |
 
 ## Fase 5a · Absensi dan notifikasi — gerbang database LULUS, uji manual menunggu
 
