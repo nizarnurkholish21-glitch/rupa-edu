@@ -100,12 +100,12 @@ export async function addComment(_p: FormState, fd: FormData): Promise<FormState
 export async function fromSubmission(fd: FormData) {
   const { db } = await ctx();
   const sid = uuid.parse(str(fd, 'submission_id'));
-  const { data: s } = await db.from('submissions').select('id,assignment_id,body,images,created_at').eq('id', sid).maybeSingle();
+  const { data: s } = await db.from('submissions').select('id,assignment_id,body,images,submitted_at').eq('id', sid).maybeSingle();
   if (!s) redirect('/karya?galat=salin');
   const { data: a } = await db.from('assignments').select('title').eq('id', s.assignment_id).maybeSingle();
   const { data: art, error } = await db.from('artworks').insert({
     title: String(a?.title ?? 'Karya dari tugas').slice(0, 120), description: String(s.body ?? '').slice(0, 4000),
-    submission_id: sid, made_on: String(s.created_at).slice(0, 10),
+    submission_id: sid, made_on: String(s.submitted_at).slice(0, 10),
   }).select('id').single();
   if (error || !art) redirect('/karya?galat=salin');
   const copied: string[] = [];
