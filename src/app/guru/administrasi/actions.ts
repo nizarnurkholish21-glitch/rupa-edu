@@ -1,0 +1,83 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import { getCurrentUser } from '@/lib/auth';
+import { createServerSupabase } from '@/lib/supabase/server';
+import { cpFase } from '@/lib/administrasi/data';
+import { parsePerencanaan } from '@/lib/administrasi/perencanaan';
+import { parseRombel } from '@/lib/administrasi/rombel';
+import type { FormState } from '@/app/kelas/actions';
+
+async function ctx() {
+  const user = await getCurrentUser();
+  if (!user) redirect('/masuk?lanjut=/guru/administrasi');
+  return { db: await createServerSupabase(), user };
+}
+const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim();
+const friendly = (m: string) => {
+  if (/belum dibuka untuk sekolah/i.test(m)) return 'Administrasi Guru belum dibuka untuk sekolah ini. Hubungi super admin RUPA EDU.';
+  if (/Fase E untuk kelas X/.test(m)) return 'Fase E untuk kelas X; fase F untuk kelas XI dan XII.';
+  if (/duplicate key/.test(m)) return 'Anda sudah punya Data Kelas Seni Rupa untuk tingkat dan tahun ajaran ini.';
+  return /row-level security|permission denied|Bukan sekolah/i.test(m) ? 'Anda tidak berwenang melakukan ini.' : m;
+};
+
+const Kelas = z.object({
+  school_id: z.string().uuid('Pilih sekolah.'),
+  tahun_ajaran: z.string().regex(/^20\d{2}\/20\d{2}$/, 'Tahun ajaran contoh: 2026/2027.').refine((t) => Number(t.slice(5)) === Number(t.slice(0, 4)) + 1, 'Tahun ajaran harus berurutan.'),
+  tingkat: z.enum(['X', 'XI', 'XII'], { message: 'Pilih kelas X, XI, atau XII.' }),
+  rombel: z.array(z.string().regex(/^[A-Za-z0-9 ._-]{1,20}$/, 'Nama rombel hanya huruf, angka, spasi, titik, garis.')).min(1, 'Isi minimal satu rombel.').max(20),
+  jp_per_minggu: z.coerce.number().int().min(1, 'JP per minggu 1–10.').max(10, 'JP per minggu 1–10.'),
+  menit_per_jp: z.coerce.number().int().min(30, 'Menit per JP 30–60.').max(60, 'Menit per JP 30–60.'),
+  guru_nama: z.string().trim().min(2, 'Isi nama guru.').max(120),
+  guru_nip: z.string().trim().max(40).optional().transform((v) => v || null),
+});
+
+export async function saveKelas(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const id = str(fd, 'id');
+  const r = Kelas.safeParse({
+    school_id: str(fd, 'school_id'), tahun_ajaran: str(fd, 'tahun_ajaran'), tingkat: str(fd, 'tingkat'), rombel: parseRombel(str(fd, 'rombel')),
+    jp_per_minggu: str(fd, 'jp_per_minggu'), menit_per_jp: str(fd, 'menit_per_jp') || 45, guru_nama: str(fd, 'guru_nama'), guru_nip: str(fd, 'guru_nip'),
+  });
+  if (!r.success) return { error: r.error.issues[0]!.message };
+  const v = { ...r.data, fase: r.data.tingkat === 'X' ? 'E' : 'F' };
+  if (id) {
+    if (!z.string().uuid().safeParse(id).success) return { error: 'Data kelas tidak dikenal.' };
+    const upd: Partial<typeof v> = { ...v };
+    delete upd.school_id; delete upd.tahun_ajaran;
+    const { error } = await db.from('teaching_assignments').update(upd).eq('id', id);
+    if (error) return { error: friendly(error.message) };
+    revalidatePath(`/guru/administrasi/kelas/${id}`);
+    return { ok: 'Data kelas tersimpan.' };
+  }
+  const { data, error } = await db.from('teaching_assignments').insert(v).select('id').single();
+  if (error || !data) return { error: friendly(error?.message ?? 'Gagal menyimpan.') };
+  redirect(`/guru/administrasi/kelas/${data.id}?ok=baru`);
+}
+
+export async function deleteKelas(fd: FormData) {
+  const { db } = await ctx();
+  const id = str(fd, 'id');
+  if (z.string().uuid().safeParse(id).success) await db.from('teaching_assignments').delete().eq('id', id);
+  redirect('/guru/administrasi');
+}
+
+export async function savePerencanaan(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const id = z.string().uuid().safeParse(str(fd, 'id'));
+  if (!id.success) return { error: 'Data kelas tidak dikenal.' };
+  const text = String(fd.get('teks') ?? '');
+  if (!text.trim()) return { error: 'Tempel jawaban Claude terlebih dahulu.' };
+  if (text.length > 400_000) return { error: 'Tempelan terlalu panjang.' };
+  const { data: k } = await db.from('teaching_assignments').select('fase').eq('id', id.data).maybeSingle();
+  if (!k) return { error: 'Data kelas tidak ditemukan.' };
+  const cp = await cpFase(db, k.fase as string);
+  const r = parsePerencanaan(text, cp?.elemen.map((e) => e.nama) ?? []);
+  if ('error' in r) return { error: r.error };
+  const { error } = await db.from('teaching_assignments').update({ perencanaan: r.ok }).eq('id', id.data);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath(`/guru/administrasi/kelas/${id.data}`);
+  revalidatePath('/guru/administrasi');
+  return { ok: `Tersimpan: ${r.ok.tp.length} TP (semester 1: ${r.ok.tp.filter((t) => t.semester === 1).length}, semester 2: ${r.ok.tp.filter((t) => t.semester === 2).length}).${r.notes.length ? ` Catatan: ${r.notes.join('; ')}.` : ''} Dokumen sudah bisa diunduh.` };
+}

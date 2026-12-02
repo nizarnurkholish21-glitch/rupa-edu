@@ -141,6 +141,21 @@ Migrasi `20261130000007_modul_ajar.sql`. `tests/db/modul.test.ts` 3 kasus; `test
 | Kirim ke kelas sebagai draf: 1 modul pekanan, 1 materi per pertemuan (bertaut bab buku), 1 tugas karya berubrik | Belum diverifikasi | Butuh migrasi + uji manual |
 | Hak akses: hanya guru yang menyusun; modul milik penyusun; admin sekolahnya bisa membaca; kirim hanya ke kelas yang diampu | Teruji (database) | |
 
+## Administrasi Guru · gelombang 1 Perencanaan (permintaan pemilik 2 Des 2026) — teruji otomatis, uji manual menunggu
+
+Lingkup: guru Seni Rupa SMA Alfa Centauri; sekolah lain dibuka super admin. Migrasi `20261202000012_administrasi_guru.sql`; `tests/db/administrasi.test.ts` 5 kasus (semua peran); `tests/unit/administrasi.test.ts` 10 tes.
+
+| Fitur | Status | Bukti / catatan |
+| --- | --- | --- |
+| Akses per sekolah (`school_features`), dibuka/ditutup super admin; guru sekolah lain mendapat pesan "hubungi super admin" | Teruji (database) | |
+| Data Kelas Saya: tahun ajaran, kelas X/XI/XII (fase otomatis E/F), rombel paralel (`X-1..6`), JP/minggu, menit/JP, nama & NIP guru | Teruji (database + unit) · Belum diverifikasi (produksi) | Admin sekolah membaca (supervisi); siswa/wali/guru lain tidak |
+| Kop sekolah (nama resmi, yayasan, NPSN, alamat, kontak, kota, kepala sekolah) + unggah logo & contoh format | Teruji (database) · Belum diverifikasi (produksi) | Contoh format disimpan; peniruan tata letak menunggu berkas dari pemilik |
+| Kalender akademik: unggah berkas → paket Claude → tempel RUPA-KALENDER → tabel minggu (koreksi per minggu) → konfirmasi | Teruji (unit: minggu efektif ≥3 hari, bulan menurut Kamis, koreksi) · Belum diverifikasi (produksi) | |
+| CP resmi Seni Rupa Fase E/F (super admin, sumber wajib, tanda "diperiksa") | Teruji (database) · **CP belum dimuat** | Menunggu PDF resmi 046/H/KR/2025 dari pemilik; salinan pihak ketiga tidak dipakai |
+| Paket Claude TP & ATP dari CP resmi + JP tersedia; tempel RUPA-PERENCANAAN (kode unik, elemen dicocokkan dengan CP) | Teruji (unit) | Tanpa CP, paket melarang Claude menulis CP dari ingatan |
+| Dokumen Word: CP & TP, ATP, Rincian Minggu Efektif, Prota, Promes S1/S2 (JP per minggu, minggu tidak efektif diarsir), Silabus; kop + identitas + tanda tangan; unduh semua (.zip) atau per rombel | Teruji (unit + dirender ke PDF dengan LibreOffice dan diperiksa visual) | Bagian yang belum lengkap tercetak "(… belum …)" |
+| Gelombang berikutnya (LKPD, soal harian/QTI, sumatif, STS/SAS, nilai, jurnal, deskripsi rapor, rekap e-Rapor, paket supervisi) | Direncanakan | Ditampilkan sebagai teks, bukan tombol |
+
 ## Paket Claude → Canvas (permintaan pemilik 1 Des 2026) — teruji otomatis, uji manual menunggu
 
 Migrasi `20261201000011_paket_claude.sql` (kolom `paket`, `applied` di `lesson_plans`; policy lama berlaku). `tests/db/modul.test.ts` 4 kasus; `tests/unit/paket.test.ts` 16 tes.

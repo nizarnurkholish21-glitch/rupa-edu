@@ -93,6 +93,7 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | 1 Des 2026 | `supabase/migrations/20261201000009_moderasi_tantangan.sql` | Laporan & moderasi Galeri, tantangan kreatif |
 | 1 Des 2026 | `supabase/migrations/20261201000010_nusantara.sql` | Warna Nusantara + pencarian Galeri |
 | 1 Des 2026 | `supabase/migrations/20261201000011_paket_claude.sql` | Paket Claude → Canvas (kolom paket di modul ajar) |
+| 2 Des 2026 | `supabase/migrations/20261202000012_administrasi_guru.sql` | Administrasi Guru: akses per sekolah, kop, kalender, CP, Data Kelas |
 
 Jalankan berurutan dari atas; masing-masing hanya sekali.
 
