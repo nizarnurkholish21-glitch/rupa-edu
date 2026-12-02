@@ -7,7 +7,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { wibInputToIso } from '@/lib/lms/format';
 import { extractSubbab, faseOf, generatePlan, romanGrade } from '@/lib/modul/generate';
 import { lessonBody, rupaKey } from '@/lib/modul/lesson';
-import { mergePaket, parsePaket, readPaket } from '@/lib/modul/paket';
+import { canvaEmbed, mergePaket, normalizeCanva, parsePaket, readPaket } from '@/lib/modul/paket';
 import { Plan } from '@/lib/modul/types';
 import type { FormState } from '@/app/kelas/actions';
 
@@ -137,18 +137,34 @@ export async function setCanva(_p: FormState, fd: FormData): Promise<FormState> 
   const { db } = await ctx();
   const id = z.string().uuid().safeParse(str(fd, 'id'));
   const ke = Number(str(fd, 'ke'));
-  const url = str(fd, 'canva_url');
   if (!id.success || !Number.isInteger(ke)) return { error: 'Data tidak valid.' };
-  if (url && !/^https:\/\/(www\.)?canva\.com\/design\/[A-Za-z0-9_-]+\/[^\s"'<>]+$/.test(url)) return { error: 'Tautan harus dari canva.com/design/… (Bagikan → salin tautan lihat).' };
+  const raw = String(fd.get('canva_url') ?? '').slice(0, 3000);
+  let url: string | undefined;
+  const n = normalizeCanva(raw);
+  if (n && 'error' in n) return { error: n.error };
+  if (n) {
+    url = n.url;
+    // Tautan pendek canva.link: ikuti pengalihannya sekali (hanya ke canva.com) agar bisa disematkan.
+    if (url.includes('canva.link/')) {
+      try {
+        const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(5000) });
+        const loc = r.headers.get('location');
+        const m = loc ? normalizeCanva(loc) : null;
+        if (m && 'url' in m && m.url.includes('canva.com/design/')) url = m.url;
+        else if (m && 'error' in m) return { error: m.error };
+      } catch { /* tetap simpan tautan pendek; tampil sebagai tautan biasa */ }
+    }
+  }
   const { data: row } = await db.from('lesson_plans').select('paket').eq('id', id.data).maybeSingle();
   const pk = readPaket(row?.paket);
   const m = pk?.pertemuan.find((x) => x.ke === ke);
   if (!pk || !m) return { error: 'Tempel paket pertemuan ini terlebih dahulu.' };
-  m.canva_url = url || undefined;
+  m.canva_url = url;
   const { error } = await db.from('lesson_plans').update({ paket: pk }).eq('id', id.data);
   if (error) return { error: friendly(error.message) };
   revalidatePath(`/guru/modul/${id.data}/claude`);
-  return { ok: url ? 'Tautan Canva tersimpan.' : 'Tautan Canva dihapus.' };
+  if (!url) return { ok: 'Tautan Canva dihapus.' };
+  return { ok: canvaEmbed(url) ? 'Tautan Canva tersimpan dan bisa disematkan. Pratinjau tampil di bawah; unduh ulang .imscc lalu impor lagi ke Canvas.' : 'Tautan tersimpan, tetapi hanya tampil sebagai tautan (bukan slide tersemat). Gunakan Bagikan → Tautan lihat publik di Canva.' };
 }
 
 interface Applied { class_id: string; module_id: string; kuis: Record<string, { pretest?: string; posttest?: string }> }

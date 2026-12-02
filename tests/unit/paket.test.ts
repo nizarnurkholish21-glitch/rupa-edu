@@ -5,7 +5,7 @@ import { bookTexts, subbabStarts, type BookPage } from '../../src/lib/modul/book
 import { assessmentXml, courseExport, qtiZip, studentPageHtml, teacherPageHtml } from '../../src/lib/modul/canvas';
 import { generatePlan } from '../../src/lib/modul/generate';
 import { lessonBody, rupaKey } from '../../src/lib/modul/lesson';
-import { canvaEmbed, completeness, extractJson, mergePaket, parsePaket, type Paket } from '../../src/lib/modul/paket';
+import { canvaEmbed, completeness, normalizeCanva, extractJson, mergePaket, parsePaket, type Paket } from '../../src/lib/modul/paket';
 import { planPrompt } from '../../src/lib/modul/prompt';
 
 const soalPG = { jenis: 'pilihan_ganda', soal: 'Unsur rupa paling dasar adalah …', pilihan: ['Titik', 'Warna', 'Tekstur'], kunci: 'A', pembahasan: 'Titik adalah unsur paling dasar.' };
@@ -65,7 +65,7 @@ describe('RUPA-PAKET: tempel balik hasil Claude', () => {
     expect(m.video.map((v) => [v.judul, v.url])).toEqual([['Cari: teknik arsir', undefined], ['Bahaya', undefined]]);
     expect(m.referensi_karya.map((x) => [x.judul, x.url])).toEqual([['Melencolia I', undefined]]);
     expect(m.canva_url).toBeUndefined();
-    expect(r.notes.join(' | ')).toMatch(/video 2 bukan https.*referensi karya 1 dilewati.*Canva tidak valid/);
+    expect(r.notes.join(' | ')).toMatch(/video 2 bukan https.*referensi karya 1 dilewati.*Canva tidak dipakai/);
   });
   it('teks keterangan panjang dipotong, angka diterima sebagai teks, daftar panjang dipotong (uji pemilik 1 Des: tahun)', () => {
     const tahun = 'Sekitar abad ke-8 sampai ke-9 Masehi, masa Dinasti Syailendra (pembangunan bertahap)';
@@ -97,6 +97,14 @@ describe('RUPA-PAKET: tempel balik hasil Claude', () => {
   it('tautan Canva disematkan hanya bila tautan "view"', () => {
     expect(canvaEmbed('https://www.canva.com/design/DAF1/abc/view?utm=x')).toBe('https://www.canva.com/design/DAF1/abc/view?embed');
     expect(canvaEmbed('https://www.canva.com/design/DAF1/edit')).toBeNull();
+    // tautan dari menu Sematkan (tanpa token) dan kode iframe utuh: kasus yang tadinya tidak tersemat
+    expect(canvaEmbed('https://www.canva.com/design/DAGx9/view?embed')).toBe('https://www.canva.com/design/DAGx9/view?embed');
+    expect(normalizeCanva('<div><iframe loading="lazy" src="https://www.canva.com/design/DAGx9/view?embed" allowfullscreen></iframe></div>')).toEqual({ url: 'https://www.canva.com/design/DAGx9/view' });
+    expect(normalizeCanva('https://www.canva.com/design/DAGx9/tok3n/watch?utm_content=x')).toEqual({ url: 'https://www.canva.com/design/DAGx9/tok3n/view' });
+    expect(normalizeCanva('https://www.canva.com/design/DAGx9/tok3n/edit')).toMatchObject({ error: expect.stringMatching(/EDIT/) });
+    expect(normalizeCanva('https://canva.link/abc123')).toEqual({ url: 'https://canva.link/abc123' });
+    expect(canvaEmbed('https://canva.link/abc123')).toBeNull();
+    expect(ok(wrap([one({ canva_url: 'https://www.canva.com/design/DAGx9/tok3n/edit' })])).pertemuan[0]!.canva_url).toBeUndefined();
     expect(canvaEmbed('https://evil.example/design/DAF1/abc/view')).toBeNull();
   });
 });

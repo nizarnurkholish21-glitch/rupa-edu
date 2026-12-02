@@ -7,7 +7,7 @@ const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
-  // CSP: hanya sumber sendiri + Supabase. Skrip inline Next.js diizinkan (tanpa nonce); objek/plugin, bingkai luar, dan basis lain diblokir.
+  // CSP: hanya sumber sendiri + Supabase (+ bingkai Canva untuk pratinjau slide guru). Skrip inline Next.js diizinkan (tanpa nonce); objek/plugin, bingkai luar, dan basis lain diblokir.
   {
     key: 'Content-Security-Policy',
     value: [
@@ -18,6 +18,8 @@ const securityHeaders = [
       "font-src 'self' data:",
       "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
       "worker-src 'self' blob:",
+      // Pratinjau slide Canva di halaman guru (Paket Claude & Canvas).
+      "frame-src 'self' https://www.canva.com",
       "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
     ].join('; '),
   },

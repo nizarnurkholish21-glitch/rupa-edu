@@ -7,7 +7,7 @@ import { ActionForm } from '@/components/lms/ActionForm';
 import { CopyBox } from '@/components/modul/CopyBox';
 import { getCurrentUser } from '@/lib/auth';
 import { bookTexts, type BookPage } from '@/lib/modul/booktext';
-import { completeness, readPaket } from '@/lib/modul/paket';
+import { canvaEmbed, completeness, readPaket } from '@/lib/modul/paket';
 import { planPrompt } from '@/lib/modul/prompt';
 import { Plan } from '@/lib/modul/types';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -99,11 +99,16 @@ export default async function PaketClaude({ params }: { params: Promise<{ id: st
                           {x.pretest.length ? <a className="btn btn-secondary" href={`/guru/modul/${row.id}/canvas?f=qti&ke=${i + 1}&k=pretest`}>Pretest QTI</a> : null}
                           {x.posttest.length ? <a className="btn btn-secondary" href={`/guru/modul/${row.id}/canvas?f=qti&ke=${i + 1}&k=posttest`}>Posttest QTI</a> : null}
                         </div>
+                        {x.canva_url ? (canvaEmbed(x.canva_url)
+                          ? <details className="panel"><summary>Slide Canva: bisa disematkan ✓ (lihat pratinjau)</summary>
+                              <iframe src={canvaEmbed(x.canva_url)!} title={`Pratinjau slide Canva pertemuan ${i + 1}`} loading="lazy" allowFullScreen style={{ width: '100%', aspectRatio: '16 / 9', border: 0, marginTop: 12 }} />
+                              <p className="t-body-sm muted">Bila kotak ini kosong atau Canva menolak, buka desain di Canva → Bagikan → pastikan akses &quot;Siapa saja yang memiliki tautan&quot; dapat melihat.</p></details>
+                          : <p className="t-body-sm">Slide Canva: hanya tampil sebagai tautan (belum bisa disematkan). Ganti dengan tautan dari Bagikan → Tautan lihat publik.</p>) : null}
                         {mine ? (
                           <details className="panel"><summary>{x.canva_url ? 'Ubah tautan slide Canva' : 'Isi tautan slide Canva'}</summary>
                             <ActionForm action={setCanva} submit="Simpan tautan" resetOnOk={false}>
                               <input type="hidden" name="id" value={row.id} /><input type="hidden" name="ke" value={i + 1} />
-                              <div className="field"><label htmlFor={`canva-${i}`}>Tautan lihat Canva</label><input id={`canva-${i}`} name="canva_url" defaultValue={x.canva_url ?? ''} placeholder="https://www.canva.com/design/…/view" /><span className="hint">Di Canva: Bagikan → Tautan lihat publik → Salin. Kosongkan untuk menghapus.</span></div>
+                              <div className="field"><label htmlFor={`canva-${i}`}>Tautan lihat Canva</label><input id={`canva-${i}`} name="canva_url" defaultValue={x.canva_url ?? ''} placeholder="https://www.canva.com/design/…/view" /><span className="hint">Di Canva: Bagikan → Tautan lihat publik → Salin (atau Bagikan → Sematkan → salin kode). Tautan edit ditolak. Kosongkan untuk menghapus.</span></div>
                             </ActionForm>
                           </details>
                         ) : null}

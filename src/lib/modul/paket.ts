@@ -125,7 +125,11 @@ function tidy(root: unknown, notes: string[]): unknown {
         return okRef;
       }).map((x) => (x.url !== undefined && str(x.url) && !httpsOk(x.url) ? { ...x, url: '' } : x));
     }
-    if (p.canva_url !== undefined && str(p.canva_url) && !httpsOk(p.canva_url)) { notes.push(`${at}: tautan Canva tidak valid, dikosongkan`); p.canva_url = ''; }
+    if (p.canva_url !== undefined && str(p.canva_url)) {
+      const c = normalizeCanva(str(p.canva_url));
+      if (c && 'url' in c) p.canva_url = c.url;
+      else { notes.push(`${at}: tautan Canva tidak dipakai (${c && 'error' in c ? c.error.split('.')[0] : 'tidak valid'})`); p.canva_url = ''; }
+    }
     return p;
   });
   return r;
@@ -210,11 +214,30 @@ export function completeness(p: PertemuanPaket) {
   return missing;
 }
 
-/** Tautan Canva yang bisa disematkan: hanya tautan "lihat" (view) desain canva.com. */
+/**
+ * Rapikan tautan Canva dari guru/Claude. Menerima: tautan lihat (…/design/ID/TOKEN/view), tautan tonton (…/watch),
+ * tautan dari menu Sematkan (…/design/ID/view?embed) atau seluruh kode <iframe> dari Canva.
+ * Tautan EDIT ditolak: siapa pun yang memegangnya bisa mengubah desain.
+ * Tautan pendek canva.link dikembalikan apa adanya (diurai di server oleh setCanva).
+ */
+export function normalizeCanva(input: string): { url: string } | { error: string } | null {
+  let t = input.trim();
+  if (!t) return null;
+  const src = t.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
+  if (src) t = src[1]!.replace(/&amp;/g, '&');
+  if (/^https:\/\/(?:www\.)?canva\.link\/[A-Za-z0-9_-]+\/?$/.test(t)) return { url: t };
+  const m = t.match(/^https:\/\/(?:www\.)?canva\.com\/design\/([A-Za-z0-9_-]+)(?:\/([A-Za-z0-9_-]+))?\/(view|watch|edit)\b/);
+  if (!m) return { error: 'Bukan tautan desain Canva. Di Canva: Bagikan → Tautan lihat publik (atau Sematkan) → Salin.' };
+  if (m[3] === 'edit') return { error: 'Ini tautan EDIT (siapa pun yang memegangnya bisa mengubah desain). Di Canva pilih Bagikan → Tautan lihat publik, atau Bagikan → Sematkan.' };
+  return { url: `https://www.canva.com/design/${m[1]}${m[2] ? `/${m[2]}` : ''}/view` };
+}
+
+/** Alamat sematan Canva (…/view?embed) bila tautannya bisa disematkan; null untuk tautan pendek/lain. */
 export function canvaEmbed(url: string | undefined): string | null {
   if (!url) return null;
-  const m = url.match(/^https:\/\/(?:www\.)?canva\.com\/design\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)\/view/);
-  return m ? `https://www.canva.com/design/${m[1]}/${m[2]}/view?embed` : null;
+  const n = normalizeCanva(url);
+  if (!n || 'error' in n || !n.url.includes('canva.com/design/')) return null;
+  return `${n.url}?embed`;
 }
 
 export const KUNCI_LABEL = (s: SoalNorm) => (s.jenis === 'pilihan_ganda' ? `${LETTERS[s.kunci as number]}. ${s.pilihan[s.kunci as number]}` : s.jenis === 'benar_salah' ? (s.kunci === 'benar' ? 'Benar' : 'Salah') : (s.kunci as string[]).join(' / '));
