@@ -96,7 +96,27 @@ describe('Administrasi Guru', () => {
       return out;
     });
     expect(String(r.tanpaSumber)).toMatch(/check constraint/);
-    expect(r).toMatchObject({ ok: 1, adminABaca: 1, guruA1Baca: 1, siswaBaca: 1, adminAUbah: 0, guruA1Ubah: 0, siswaUbah: 0, waliUbah: 0, guruBUbah: 0 });
+    expect(r).toMatchObject({ ok: 1, adminABaca: 2, guruA1Baca: 2, siswaBaca: 2, adminAUbah: 0, guruA1Ubah: 0, siswaUbah: 0, waliUbah: 0, guruBUbah: 0 });
+  });
+
+  it('CP Fase F dari dokumen sekolah termuat, belum ditandai diperiksa, sumber menyebut dokumen asalnya', async () => {
+    const r = await as(pool, U.guruA1, async (c) => (await c.query(`select diperiksa, sumber, jsonb_array_length(elemen) n, elemen->4->>'nama' e5 from public.cp_reference where fase = 'F'`)).rows[0]);
+    expect(r).toMatchObject({ diperiksa: false, n: 5, e5: 'Berdampak (Impacting)' });
+    expect(r.sumber).toMatch(/032\/H\/KR\/2024.*046\/H\/KR\/2025/);
+  });
+
+  it('kop: warna & akreditasi tersimpan; cap waktu diperbarui oleh database', async () => {
+    const r = await as(pool, U.adminA, async (c) => {
+      await c.query(`insert into public.school_profiles (school_id, nama_resmi) values ($1, 'SMA Uji') on conflict (school_id) do nothing`, [A]);
+      const before = (await c.query('select updated_at from public.school_profiles where school_id = $1', [A])).rows[0].updated_at;
+      await c.query(`select pg_sleep(0.01)`);
+      const bad = await attempt(c, `update public.school_profiles set warna_kop = 'biru' where school_id = $1`, [A]);
+      await c.query(`update public.school_profiles set warna_kop = '0B2A4A', akreditasi = 'Terakreditasi "A"' where school_id = $1`, [A]);
+      const after = (await c.query('select updated_at, updated_by, warna_kop from public.school_profiles where school_id = $1', [A])).rows[0];
+      return { bad, lebihBaru: after.updated_at > before, oleh: after.updated_by, warna: after.warna_kop };
+    });
+    expect(String(r.bad)).toMatch(/check constraint/);
+    expect(r).toMatchObject({ lebihBaru: true, oleh: U.adminA.id, warna: '0B2A4A' });
   });
 
   it('berkas administrasi: jalur per sekolah; admin sekolah menulis; guru membaca; lainnya tidak', async () => {

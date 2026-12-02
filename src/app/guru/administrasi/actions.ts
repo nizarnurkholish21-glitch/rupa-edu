@@ -46,8 +46,9 @@ export async function saveKelas(_p: FormState, fd: FormData): Promise<FormState>
     if (!z.string().uuid().safeParse(id).success) return { error: 'Data kelas tidak dikenal.' };
     const upd: Partial<typeof v> = { ...v };
     delete upd.school_id; delete upd.tahun_ajaran;
-    const { error } = await db.from('teaching_assignments').update(upd).eq('id', id);
+    const { data: saved, error } = await db.from('teaching_assignments').update(upd).eq('id', id).select('id');
     if (error) return { error: friendly(error.message) };
+    if (!saved?.length) return { error: 'Tidak ada yang tersimpan (Data Kelas ini bukan milik akun Anda).' };
     revalidatePath(`/guru/administrasi/kelas/${id}`);
     return { ok: 'Data kelas tersimpan.' };
   }
@@ -75,8 +76,9 @@ export async function savePerencanaan(_p: FormState, fd: FormData): Promise<Form
   const cp = await cpFase(db, k.fase as string);
   const r = parsePerencanaan(text, cp?.elemen.map((e) => e.nama) ?? []);
   if ('error' in r) return { error: r.error };
-  const { error } = await db.from('teaching_assignments').update({ perencanaan: r.ok }).eq('id', id.data);
+  const { data: saved, error } = await db.from('teaching_assignments').update({ perencanaan: r.ok }).eq('id', id.data).select('id');
   if (error) return { error: friendly(error.message) };
+  if (!saved?.length) return { error: 'Tidak ada yang tersimpan (Data Kelas ini bukan milik akun Anda).' };
   revalidatePath(`/guru/administrasi/kelas/${id.data}`);
   revalidatePath('/guru/administrasi');
   return { ok: `Tersimpan: ${r.ok.tp.length} TP (semester 1: ${r.ok.tp.filter((t) => t.semester === 1).length}, semester 2: ${r.ok.tp.filter((t) => t.semester === 2).length}).${r.notes.length ? ` Catatan: ${r.notes.join('; ')}.` : ''} Dokumen sudah bisa diunduh.` };

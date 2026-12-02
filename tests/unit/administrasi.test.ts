@@ -27,6 +27,13 @@ describe('Kalender akademik → minggu efektif', () => {
     expect(r.map((x) => [x.label, x.jumlah, x.efektif, x.tidakEfektif])).toEqual([['Juli 2026', 3, 2, 1], ['Agustus 2026', 4, 3, 1]]);
     expect(r[1]!.keterangan).toEqual(['HUT RI', 'STS']);
   });
+  it('kegiatan khusus satu kelas hanya mengurangi minggu kelas itu', () => {
+    const k = okK(kal({ semester: [{ ke: 1, mulai: '2026-07-20', selesai: '2026-08-07', tidak_efektif: [{ mulai: '2026-07-27', selesai: '2026-07-31', keterangan: 'TKA', jenis: 'ujian', tingkat: ['XII'] }] }] }));
+    const ef = (t?: 'X' | 'XI' | 'XII') => mingguSemester(k, 1, t).filter((w) => w.efektif).length;
+    expect([ef('X'), ef('XI'), ef('XII'), ef()]).toEqual([3, 3, 2, 3]);
+    expect(mingguSemester(k, 1)[1]!.keterangan).toEqual(['TKA (khusus XII)']);
+    expect(mingguSemester(k, 1, 'XII')[1]!.keterangan).toEqual(['TKA']);
+  });
   it('koreksi admin menang atas perhitungan otomatis', () => {
     const ws = mingguSemester(okK(kal({ koreksi: { '2026-07-13': true, '2026-08-17': false } })), 1);
     expect(ws[0]).toMatchObject({ efektif: true, dikoreksi: true });
@@ -118,5 +125,16 @@ describe('Rombel paralel', () => {
     expect(parseRombel('X-1, X-2, X-1')).toEqual(['X-1', 'X-2']);
     expect(parseRombel('X-1 s/d 3')).toEqual(['X-1', 'X-2', 'X-3']);
     expect(parseRombel('X-1')).toEqual(['X-1']);
+  });
+});
+
+import { imageSize } from '../../src/lib/administrasi/docx';
+describe('Ukuran logo', () => {
+  it('membaca ukuran PNG dan JPEG dari header', () => {
+    const png = new Uint8Array(24); png.set([0x89, 0x50, 0x4e, 0x47], 0); png.set([0, 0, 2, 0x6d, 0, 0, 2, 0x34], 16);
+    expect(imageSize(png)).toEqual({ w: 621, h: 564 });
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, 0, 100, 0, 200, 3, 0, 0, 0]);
+    expect(imageSize(jpg)).toEqual({ w: 200, h: 100 });
+    expect(imageSize(new Uint8Array([1, 2, 3]))).toBeNull();
   });
 });

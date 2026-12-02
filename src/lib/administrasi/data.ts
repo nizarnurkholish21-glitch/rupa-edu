@@ -29,7 +29,7 @@ export async function kalenderSekolah(db: SupabaseClient, school: string, tahun:
   return { data: parsed?.success ? parsed.data : null, dikonfirmasi: Boolean(data?.dikonfirmasi), file_path: (data?.file_path as string | null) ?? null, id: (data?.id as string | null) ?? null };
 }
 
-export async function kopSekolah(db: SupabaseClient, school: string, withLogo: boolean): Promise<Kop & { ada: boolean; format_path: string | null; logo_path: string | null }> {
+export async function kopSekolah(db: SupabaseClient, school: string, withLogo: boolean): Promise<Kop & { ada: boolean; format_path: string | null; logo_path: string | null; diperbarui: string | null }> {
   const [{ data: p }, { data: s }] = await Promise.all([
     db.from('school_profiles').select('*').eq('school_id', school).maybeSingle(),
     db.from('schools').select('name').eq('id', school).maybeSingle(),
@@ -39,8 +39,8 @@ export async function kopSekolah(db: SupabaseClient, school: string, withLogo: b
     const { data: blob } = await db.storage.from('administrasi').download(p.logo_path as string);
     if (blob) logo = { data: new Uint8Array(await blob.arrayBuffer()), type: /\.png$/i.test(p.logo_path as string) ? 'png' : 'jpg' };
   }
-  return { ada: Boolean(p), nama: (p?.nama_resmi as string) ?? (s?.name as string) ?? 'Sekolah', yayasan: p?.yayasan ?? null, alamat: p?.alamat ?? null, kota: p?.kota ?? null, kontak: p?.kontak ?? null,
-    npsn: p?.npsn ?? null, kepala_nama: p?.kepala_nama ?? null, kepala_nip: p?.kepala_nip ?? null, logo, format_path: p?.format_path ?? null, logo_path: p?.logo_path ?? null };
+  return { ada: Boolean(p), nama: (p?.nama_resmi as string) ?? (s?.name as string) ?? 'Sekolah', akreditasi: p?.akreditasi ?? null, warna: p?.warna_kop ?? null, yayasan: p?.yayasan ?? null, alamat: p?.alamat ?? null, kota: p?.kota ?? null, kontak: p?.kontak ?? null,
+    npsn: p?.npsn ?? null, kepala_nama: p?.kepala_nama ?? null, kepala_nip: p?.kepala_nip ?? null, logo, format_path: p?.format_path ?? null, logo_path: p?.logo_path ?? null, diperbarui: (p?.updated_at as string | undefined) ?? null };
 }
 
 /** Semua bahan dokumen untuk satu Data Kelas. Kalender dipakai hanya bila sudah dikonfirmasi admin. */
@@ -57,9 +57,9 @@ export async function bahanKelas(db: SupabaseClient, id: string, withLogo = true
   return { kelas, bahan, kalender: kal, kopAda: kop.ada };
 }
 
-export function semesterInfo(kal: Kalender | null, jp: number) {
+export function semesterInfo(kal: Kalender | null, jp: number, tingkat?: 'X' | 'XI' | 'XII') {
   if (!kal) return [];
-  return kal.semester.map((s) => { const n = mingguSemester(kal, s.ke).filter((w) => w.efektif).length; return { ke: s.ke, mingguEfektif: n, jp: n * jp }; });
+  return kal.semester.map((s) => { const n = mingguSemester(kal, s.ke, tingkat).filter((w) => w.efektif).length; return { ke: s.ke, mingguEfektif: n, jp: n * jp }; });
 }
 
 /** Status siap/belum tiap dokumen untuk dasbor. */

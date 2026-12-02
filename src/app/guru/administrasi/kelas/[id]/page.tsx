@@ -32,7 +32,7 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
   const st = statusDokumen(b);
   const { data: s } = await db.from('schools').select('name').eq('id', k.school_id).maybeSingle();
   const { data: books } = await db.from('books').select('title').ilike('title', '%seni rupa%').limit(6);
-  const sem = semesterInfo(b.kalender, k.jp_per_minggu);
+  const sem = semesterInfo(b.kalender, k.jp_per_minggu, k.tingkat);
   const prompt = perencanaanPrompt({ sekolah: b.kop.nama || (s?.name as string) || 'sekolah', kelas: k, cp: b.cp, semester: sem, buku: (books ?? []).map((r) => r.title as string) });
   const tp = b.rencana?.tp ?? [];
 
@@ -83,7 +83,7 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
               </table>
             </div>
             {b.kalender ? [1, 2].map((s) => {
-              const a = alokasi(tp, mingguSemester(b.kalender!, s), k.jp_per_minggu, s);
+              const a = alokasi(tp, mingguSemester(b.kalender!, s, k.tingkat), k.jp_per_minggu, s);
               return a.tersedia ? <p key={s} className={a.lebih ? 'notice notice-danger' : 't-body-sm'}>Semester {s}: tersedia {a.tersedia} JP, dipakai TP {a.terpakai} JP{a.lebih ? `, ${a.lebih} JP TIDAK MUAT — kurangi JP TP atau periksa kalender.` : `, cadangan ${a.sisa} JP untuk asesmen/remedial/pengayaan.`}</p> : null;
             }) : null}
           </section>

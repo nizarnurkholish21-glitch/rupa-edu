@@ -10,6 +10,8 @@ const Rentang = z.object({
   mulai: Tanggal, selesai: Tanggal,
   keterangan: z.string().trim().min(1).max(200),
   jenis: z.enum(['libur', 'ujian', 'kegiatan']).default('libur'),
+  /** Kosong = berlaku untuk semua kelas; diisi = hanya kelas itu (mis. TKA hanya XII, study tour hanya XI). */
+  tingkat: z.array(z.enum(['X', 'XI', 'XII'])).max(3).default([]),
 }).refine((r) => r.mulai <= r.selesai, 'tanggal selesai sebelum tanggal mulai');
 const Semester = z.object({
   ke: z.coerce.number().int().min(1).max(2),
@@ -41,7 +43,7 @@ export const tanggalID = (s: string) => { const d = day(s); return `${d.getUTCDa
  * Satu minggu dihitung efektif bila sedikitnya 3 hari sekolahnya tidak tertutup libur/ujian/kegiatan.
  * Minggu masuk ke bulan tempat hari Kamisnya jatuh (aturan mayoritas hari). Koreksi admin selalu menang.
  */
-export function mingguSemester(k: Kalender, ke: number): Minggu[] {
+export function mingguSemester(k: Kalender, ke: number, tingkat?: 'X' | 'XI' | 'XII'): Minggu[] {
   const s = k.semester.find((x) => x.ke === ke);
   if (!s) return [];
   const start = day(s.mulai), end = day(s.selesai);
@@ -54,7 +56,10 @@ export function mingguSemester(k: Kalender, ke: number): Minggu[] {
     const ket = new Set<string>();
     let efektifHari = 0;
     for (const h of hari) {
-      const kena = s.tidak_efektif.filter((r) => r.mulai <= h && h <= r.selesai);
+      const pada = s.tidak_efektif.filter((r) => r.mulai <= h && h <= r.selesai);
+      const kena = pada.filter((r) => !r.tingkat.length || (tingkat !== undefined && r.tingkat.includes(tingkat)));
+      // Tanpa tingkat (tampilan admin): kegiatan khusus kelas tertentu hanya dicatat, tidak membuat minggu tidak efektif.
+      pada.filter((r) => !kena.includes(r)).forEach((r) => { if (tingkat === undefined) ket.add(`${r.keterangan} (khusus ${r.tingkat.join(', ')})`); });
       if (kena.length) kena.forEach((r) => ket.add(r.keterangan)); else efektifHari++;
     }
     const senin = iso(mon);
@@ -88,7 +93,8 @@ export const KALENDER_CONTOH = `{
       "ke": 1, "mulai": "2026-07-13", "selesai": "2026-12-18",
       "tidak_efektif": [
         { "mulai": "2026-08-17", "selesai": "2026-08-17", "keterangan": "HUT RI", "jenis": "libur" },
-        { "mulai": "2026-09-21", "selesai": "2026-09-25", "keterangan": "Sumatif Tengah Semester", "jenis": "ujian" }
+        { "mulai": "2026-09-21", "selesai": "2026-09-25", "keterangan": "Sumatif Tengah Semester", "jenis": "ujian" },
+        { "mulai": "2026-11-02", "selesai": "2026-11-05", "keterangan": "TKA", "jenis": "ujian", "tingkat": ["XII"] }
       ]
     },
     { "ke": 2, "mulai": "2027-01-04", "selesai": "2027-06-18", "tidak_efektif": [] }
@@ -103,8 +109,9 @@ ATURAN
 2. Tulis SEMUA tanggal yang tidak dipakai untuk kegiatan belajar biasa di "tidak_efektif": libur nasional, cuti bersama, libur semester, ujian/asesmen (STS, SAS/SAT, ujian sekolah), MPLS, class meeting, dan kegiatan sekolah sepanjang hari. "jenis": "libur", "ujian", atau "kegiatan".
 3. Tanggal format YYYY-MM-DD. Rentang satu hari: mulai = selesai.
 4. JANGAN menambah tanggal yang tidak ada di kalender, dan jangan mengira-ngira. Bila ada tanggal yang tidak terbaca atau meragukan, sebutkan di luar blok JSON agar saya periksa.
-5. "hari_sekolah": 5 bila Senin–Jumat, 6 bila Senin–Sabtu.
-6. Terakhir, tulis SATU blok \`\`\`json persis dengan format contoh ini:
+5. Bila suatu kegiatan hanya untuk kelas tertentu (mis. TKA/ujian akhir jenjang untuk XII, study tour untuk XI, MPLS untuk X), isi "tingkat" dengan kelas itu, misalnya ["XII"]. Kosongkan bila berlaku untuk semua kelas.
+6. "hari_sekolah": 5 bila Senin–Jumat, 6 bila Senin–Sabtu. Kegiatan yang jatuh pada hari libur sekolah (mis. Sabtu pada sekolah 5 hari) tidak perlu ditulis.
+7. Terakhir, tulis SATU blok \`\`\`json persis dengan format contoh ini:
 
 \`\`\`json
 ${KALENDER_CONTOH}

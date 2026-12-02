@@ -76,28 +76,37 @@ export default async function AdminAdministrasi({ searchParams }: { searchParams
             ) : null}
 
             <section className="card stack" style={{ marginTop: 24 }} aria-labelledby="kop">
-              <h2 id="kop" className="t-heading-2">Kop sekolah · {school.name}</h2>
+              <h2 id="kop" className="t-heading-2">Kop sekolah · {kop?.ada ? kop.nama : school.name}</h2>
+              <p className="t-body-sm muted">Terdaftar di RUPA sebagai <strong>{school.name}</strong>. Dokumen memakai <strong>nama resmi</strong> di bawah, bukan nama terdaftar ini.</p>
+              {kop?.ada ? <p className="t-body-sm"><span className="badge badge-ok">Tersimpan</span> Kop terakhir disimpan {kop.diperbarui ? new Date(kop.diperbarui).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' }) : ''}. Isian di bawah adalah data yang tersimpan.</p> : <p className="t-body-sm"><span className="badge badge-off">Belum disimpan</span> Isi lalu tekan Simpan kop sekolah.</p>}
               <ActionForm action={saveProfil} submit="Simpan kop sekolah" resetOnOk={false}>
                 <input type="hidden" name="school_id" value={school.id} />
                 <div className="field"><label htmlFor="nama_resmi">Nama resmi sekolah</label><input id="nama_resmi" name="nama_resmi" required defaultValue={kop?.ada ? kop.nama : school.name} /></div>
                 <div className="field"><label htmlFor="yayasan">Yayasan (baris atas kop, boleh kosong)</label><input id="yayasan" name="yayasan" defaultValue={kop?.yayasan ?? ''} /></div>
                 <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
+                  <div className="field" style={{ flex: '2 1 220px' }}><label htmlFor="akreditasi">Baris akreditasi (boleh kosong)</label><input id="akreditasi" name="akreditasi" placeholder='Terakreditasi "A"' defaultValue={kop?.akreditasi ?? ''} /></div>
+                  <div className="field" style={{ flex: '1 1 120px' }}><label htmlFor="warna_kop">Warna kop</label><input id="warna_kop" name="warna_kop" type="color" defaultValue={`#${kop?.warna ?? '000000'}`} style={{ minHeight: 44, width: 80 }} /></div>
+                </div>
+                <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
                   <div className="field" style={{ flex: '1 1 160px' }}><label htmlFor="npsn">NPSN</label><input id="npsn" name="npsn" inputMode="numeric" pattern="[0-9]{8}" defaultValue={kop?.npsn ?? ''} /></div>
                   <div className="field" style={{ flex: '2 1 200px' }}><label htmlFor="kota">Kota (untuk tanggal tanda tangan)</label><input id="kota" name="kota" defaultValue={kop?.kota ?? ''} /></div>
                 </div>
                 <div className="field"><label htmlFor="alamat">Alamat</label><input id="alamat" name="alamat" defaultValue={kop?.alamat ?? ''} /></div>
-                <div className="field"><label htmlFor="kontak">Telepon / surel / situs</label><input id="kontak" name="kontak" defaultValue={kop?.kontak ?? ''} /></div>
+                <div className="field"><label htmlFor="kontak">Telepon / situs (dipisah |, mis. Tlp. : (022) 1234567 | www.sekolah.sch.id)</label><input id="kontak" name="kontak" defaultValue={kop?.kontak ?? ''} /></div>
                 <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
                   <div className="field" style={{ flex: '2 1 220px' }}><label htmlFor="kepala_nama">Nama kepala sekolah</label><input id="kepala_nama" name="kepala_nama" defaultValue={kop?.kepala_nama ?? ''} /></div>
-                  <div className="field" style={{ flex: '1 1 160px' }}><label htmlFor="kepala_nip">NIP/NIY kepala sekolah</label><input id="kepala_nip" name="kepala_nip" defaultValue={kop?.kepala_nip ?? ''} /></div>
+                  <div className="field" style={{ flex: '1 1 160px' }}><label htmlFor="kepala_nip">NIP/NIY/NRKS kepala sekolah (tulis awalannya, mis. NRKS 0102…)</label><input id="kepala_nip" name="kepala_nip" defaultValue={kop?.kepala_nip ?? ''} /></div>
                 </div>
               </ActionForm>
               {kop?.ada ? (
                 <div className="stack" style={{ gap: 12 }}>
                   <BerkasUpload url={cfg.url} anonKey={cfg.anonKey} school={school.id} kind="logo" />
-                  {logoUrl ? <p className="t-body-sm">Logo saat ini: <a href={logoUrl} target="_blank" rel="noopener noreferrer">lihat</a></p> : null}
+                  {logoUrl ? <p className="t-body-sm row" style={{ gap: 12, alignItems: 'center' }}><span className="badge badge-ok">Tersimpan</span>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- URL bertanda tangan Storage privat, berlaku 10 menit */}
+                    <img src={logoUrl} alt="Logo sekolah yang tersimpan" style={{ height: 56, width: 'auto', background: 'var(--surface-raised)' }} /> Logo ini dipakai di kop. Unggah lagi untuk mengganti.</p> : <p className="t-body-sm"><span className="badge badge-off">Belum ada logo</span></p>}
                   <BerkasUpload url={cfg.url} anonKey={cfg.anonKey} school={school.id} kind="format" />
-                  {formatUrl ? <p className="t-body-sm">Contoh format tersimpan: <a href={formatUrl} target="_blank" rel="noopener noreferrer">unduh</a>. Tata letak kop di dokumen akan disesuaikan dengan contoh ini.</p> : null}
+                  {formatUrl ? <p className="t-body-sm"><span className="badge badge-ok">Tersimpan</span> Contoh format: <a href={formatUrl} target="_blank" rel="noopener noreferrer">{kop?.format_path?.split('/').pop()?.replace(/^\d+-/, '')}</a></p> : <p className="t-body-sm"><span className="badge badge-off">Belum ada contoh format</span></p>}
+                  <p className="t-body-sm muted">Kolom &quot;pilih berkas&quot; selalu kosong lagi setelah halaman dimuat ulang; itu wajar. Lihat tanda <strong>Tersimpan</strong> untuk memastikan berkas sudah masuk.</p>
                 </div>
               ) : <p className="t-body-sm muted">Simpan kop terlebih dahulu, lalu logo dan contoh format bisa diunggah.</p>}
             </section>
@@ -115,7 +124,7 @@ export default async function AdminAdministrasi({ searchParams }: { searchParams
                 <li>Tempel blok JSON jawaban Claude, periksa daftar minggu, lalu tekan <strong>Konfirmasi kalender</strong>. Prota/Promes guru memakai kalender yang sudah dikonfirmasi.</li>
               </ol>
               <BerkasUpload url={cfg.url} anonKey={cfg.anonKey} school={school.id} kind="kalender" tahun={tahun} />
-              {kalUrl ? <p className="t-body-sm">Berkas kalender {tahun}: <a href={kalUrl} target="_blank" rel="noopener noreferrer">unduh</a></p> : null}
+              {kalUrl ? <p className="t-body-sm"><span className="badge badge-ok">Tersimpan</span> Berkas kalender {tahun}: <a href={kalUrl} target="_blank" rel="noopener noreferrer">{kal?.file_path?.split('/').pop()?.replace(/^\d+-/, '')}</a></p> : <p className="t-body-sm"><span className="badge badge-off">Belum ada berkas kalender {tahun}</span></p>}
               <CopyBox text={kalenderPrompt(kop?.nama ?? school.name, tahun)} label="Paket Claude: ubah kalender menjadi data" button="Salin paket kalender" rows={4} />
               <ActionForm action={saveKalender} submit="Periksa dan simpan kalender" pendingLabel="Memeriksa…">
                 <input type="hidden" name="school_id" value={school.id} /><input type="hidden" name="tahun" value={tahun} />
@@ -124,7 +133,7 @@ export default async function AdminAdministrasi({ searchParams }: { searchParams
 
               {kal?.data ? (
                 <div className="stack" style={{ gap: 16 }}>
-                  <p>{kal.dikonfirmasi ? <span className="badge badge-ok">Dikonfirmasi</span> : <span className="badge badge-off">Belum dikonfirmasi</span>} Ketuk status minggu untuk mengoreksi (minggu efektif = sedikitnya 3 hari belajar).</p>
+                  <p>{kal.dikonfirmasi ? <span className="badge badge-ok">Data kalender tersimpan & dikonfirmasi</span> : <span className="badge badge-off">Data kalender tersimpan, belum dikonfirmasi</span>} Ketuk status minggu untuk mengoreksi (minggu efektif = sedikitnya 3 hari belajar). Kegiatan khusus satu kelas (mis. TKA kelas XII) tidak mengurangi minggu kelas lain; tabel ini menampilkan kelas umum, Promes tiap guru menghitung sesuai kelasnya.</p>
                   {kal.data.semester.map((s) => {
                     const ws = mingguSemester(kal.data!, s.ke);
                     return (

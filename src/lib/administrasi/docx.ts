@@ -5,7 +5,7 @@ import { alokasi, type Perencanaan } from './perencanaan';
 import type { CpRow, KelasRow } from './prompt';
 
 /** Dokumen perencanaan Seni Rupa (Word). Kop & tanda tangan dari profil sekolah. Tanpa isi karangan: semua dari data. */
-export interface Kop { nama: string; yayasan?: string | null; alamat?: string | null; kota?: string | null; kontak?: string | null; npsn?: string | null; kepala_nama?: string | null; kepala_nip?: string | null; logo?: { data: Uint8Array; type: 'png' | 'jpg' } | null }
+export interface Kop { nama: string; akreditasi?: string | null; warna?: string | null; yayasan?: string | null; alamat?: string | null; kota?: string | null; kontak?: string | null; npsn?: string | null; kepala_nama?: string | null; kepala_nip?: string | null; logo?: { data: Uint8Array; type: 'png' | 'jpg' } | null }
 export interface Bahan { kop: Kop; kelas: KelasRow & { guru_nama: string; guru_nip: string | null }; cp: CpRow | null; rencana: Perencanaan | null; kalender: Kalender | null; tanggal: string; rombel?: string }
 
 const MAPEL = 'Seni Rupa';
@@ -27,23 +27,51 @@ function grid(head: string[], rows: string[][], widths?: number[], center: numbe
   ] });
 }
 
+/**
+ * Kop mengikuti contoh surat sekolah (SK MPLS SMA Alfa Centauri, 2 Des 2026): logo di kiri; di kanan baris yayasan,
+ * nama sekolah besar, NPSN, akreditasi, lalu alamat/kontak; garis ganda di bawah. Warna teks & garis dari profil sekolah.
+ */
 function kopBlock(k: Kop): (Paragraph | Table)[] {
+  const color = k.warna && /^[0-9A-Fa-f]{6}$/.test(k.warna) ? k.warna.toUpperCase() : '000000';
+  const serif = 'Bookman Old Style';
+  const line2 = (children: TextRun[], after = 0) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after }, children });
+  const t = (text: string, o: { size: number; bold?: boolean; font?: string; spacing?: number }) => new TextRun({ text, bold: o.bold, size: o.size, color, font: o.font, characterSpacing: o.spacing });
+  const alamat = [k.alamat ? `Alamat : ${k.alamat}` : '', k.kontak ?? ''].filter(Boolean).join(' | ');
   const text = [
-    ...(k.yayasan ? para(k.yayasan.toUpperCase(), { bold: true, size: 22, align: AlignmentType.CENTER, after: 0 }) : []),
-    ...para(k.nama.toUpperCase(), { bold: true, size: 30, align: AlignmentType.CENTER, after: 0 }),
-    ...(k.npsn ? para(`NPSN ${k.npsn}`, { size: 18, align: AlignmentType.CENTER, after: 0 }) : []),
-    ...(k.alamat ? para(k.alamat, { size: 18, align: AlignmentType.CENTER, after: 0 }) : []),
-    ...(k.kontak ? para(k.kontak, { size: 18, align: AlignmentType.CENTER, after: 0 }) : []),
+    ...(k.yayasan ? [line2([t(k.yayasan.toUpperCase(), { size: 26, bold: true, font: serif, spacing: 20 })])] : []),
+    line2([t(k.nama.toUpperCase(), { size: k.nama.length > 34 ? 32 : 38, bold: true, font: serif })]),
+    ...(k.npsn ? [line2([t(`NPSN : ${k.npsn}`, { size: 22, bold: true, font: 'Arial' })])] : []),
+    ...(k.akreditasi ? [line2([t(k.akreditasi.toUpperCase(), { size: 22, bold: true, font: 'Arial' })])] : []),
+    ...(alamat ? [line2(alamat.startsWith('Alamat : ') ? [t('Alamat : ', { size: 17, bold: true, font: 'Arial' }), t(alamat.slice(9), { size: 17, font: 'Arial' })] : [t(alamat, { size: 17, font: 'Arial' })], 40)] : []),
   ];
-  const bottom = { style: BorderStyle.DOUBLE, size: 12, color: '000000' };
-  const logo = k.logo ? new TableCell({ width: { size: 15, type: WidthType.PERCENTAGE }, verticalAlign: VerticalAlign.CENTER, borders: { top: none, left: none, right: none, bottom },
-    children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: k.logo.type, data: k.logo.data, transformation: { width: 72, height: 72 } })] })] }) : null;
+  const bottom = { style: BorderStyle.THICK_THIN_SMALL_GAP, size: 24, color };
+  const plain = { top: none, left: none, right: none, bottom };
+  const logo = k.logo ? new TableCell({ width: { size: 17, type: WidthType.PERCENTAGE }, verticalAlign: VerticalAlign.CENTER, borders: plain,
+    children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: k.logo.type, data: k.logo.data, transformation: logoBox(k.logo.data) })] })] }) : null;
   return [new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ children: [
     ...(logo ? [logo] : []),
-    new TableCell({ children: text, verticalAlign: VerticalAlign.CENTER, borders: { top: none, left: none, right: none, bottom } }),
-    ...(logo ? [new TableCell({ width: { size: 15, type: WidthType.PERCENTAGE }, children: [new Paragraph('')], borders: { top: none, left: none, right: none, bottom } })] : []),
+    new TableCell({ children: text, verticalAlign: VerticalAlign.CENTER, borders: plain }),
   ] })] }), new Paragraph({ text: '', spacing: { after: 120 } })];
 }
+
+/** Ukuran gambar PNG/JPEG dari header berkas, agar logo tidak gepeng. */
+export function imageSize(b: Uint8Array): { w: number; h: number } | null {
+  if (b[0] === 0x89 && b[1] === 0x50) return { w: (b[16]! << 24) | (b[17]! << 16) | (b[18]! << 8) | b[19]!, h: (b[20]! << 24) | (b[21]! << 16) | (b[22]! << 8) | b[23]! };
+  if (b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1]!, len = (b[i + 2]! << 8) | b[i + 3]!;
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: (b[i + 5]! << 8) | b[i + 6]!, w: (b[i + 7]! << 8) | b[i + 8]! };
+      i += 2 + len;
+    }
+  }
+  return null;
+}
+const logoBox = (b: Uint8Array) => { const d = imageSize(b); const H = 80; if (!d || !d.w || !d.h) return { width: 80, height: H }; const w = Math.round((d.w / d.h) * H); return w > 120 ? { width: 120, height: Math.round((d.h / d.w) * 120) } : { width: w, height: H }; };
+
+/** NIP/NIY/NRKS: bila diawali huruf (mis. "NRKS 0102…") dicetak apa adanya; bila angka saja diberi awalan NIP/NIY. */
+const nomorInduk = (v: string | null | undefined) => (!v ? '' : /^[A-Za-z]/.test(v.trim()) ? v.trim() : `NIP/NIY ${v.trim()}`);
 
 function identitas(b: Bahan, extra: [string, string][] = []) {
   const k = b.kelas;
@@ -59,8 +87,8 @@ function ttd(b: Bahan) {
   const k = b.kop;
   const col = (rows: string[], bold: number) => new TableCell({ borders: { top: none, bottom: none, left: none, right: none }, children: rows.map((t, i) => new Paragraph({ alignment: AlignmentType.CENTER, children: [run(t, { bold: i === bold, size: 20 })], spacing: { after: 0 } })) });
   return [new Paragraph({ text: '', spacing: { after: 240 } }), new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ children: [
-    col(['Mengetahui,', 'Kepala Sekolah', '', '', '', k.kepala_nama || '..............................', k.kepala_nip ? `NIP/NIY ${k.kepala_nip}` : ''], 5),
-    col([`${k.kota || '................'}, ${tanggalID(b.tanggal)}`, 'Guru Mata Pelajaran', '', '', '', b.kelas.guru_nama, b.kelas.guru_nip ? `NIP/NIY ${b.kelas.guru_nip}` : ''], 5),
+    col(['Mengetahui,', 'Kepala Sekolah', '', '', '', k.kepala_nama || '..............................', nomorInduk(k.kepala_nip)], 5),
+    col([`${k.kota || '................'}, ${tanggalID(b.tanggal)}`, 'Guru Mata Pelajaran', '', '', '', b.kelas.guru_nama, nomorInduk(b.kelas.guru_nip)], 5),
   ] })] })];
 }
 
@@ -68,7 +96,7 @@ const judul = (t: string, sub?: string) => [...para(t, { bold: true, size: 28, a
 const belum = (t: string) => para(`(${t})`, { italics: true, size: 20 });
 
 async function pack(title: string, sections: ISectionOptions[]): Promise<Uint8Array> {
-  const doc = new Document({ creator: 'RUPA EDU', title, styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } }, sections });
+  const doc = new Document({ creator: 'RUPA EDU', title, styles: { default: { document: { run: { font: 'Times New Roman', size: 22 } } } }, sections });
   return new Uint8Array(await Packer.toBuffer(doc));
 }
 const portrait = (children: ISectionOptions['children']): ISectionOptions => ({ properties: { page: { margin: { top: 1000, bottom: 1000, left: 1200, right: 1000 } } }, children });
@@ -76,7 +104,7 @@ const landscape = (children: ISectionOptions['children']): ISectionOptions => ({
 
 const tpOf = (b: Bahan) => b.rencana?.tp ?? [];
 const jpSem = (b: Bahan, s: number) => tpOf(b).filter((t) => t.semester === s).reduce((a, t) => a + t.jp, 0);
-const weeks = (b: Bahan, s: number): Minggu[] => (b.kalender ? mingguSemester(b.kalender, s) : []);
+const weeks = (b: Bahan, s: number): Minggu[] => (b.kalender ? mingguSemester(b.kalender, s, b.kelas.tingkat as 'X' | 'XI' | 'XII') : []);
 
 export function cpTpDoc(b: Bahan) {
   const cp = b.cp;
@@ -130,11 +158,11 @@ export function promesDoc(b: Bahan, semester: number) {
   const head1 = new TableRow({ tableHeader: true, children: [
     new TableCell({ rowSpan: 2, width: { size: 6, type: WidthType.PERCENTAGE }, children: para('Kode', { bold: true, size: 18, align: AlignmentType.CENTER }), shading: { fill: 'E7E6E6' }, borders: { top: line, bottom: line, left: line, right: line }, verticalAlign: VerticalAlign.CENTER }),
     new TableCell({ rowSpan: 2, width: { size: 30, type: WidthType.PERCENTAGE }, children: para('Tujuan Pembelajaran', { bold: true, size: 18, align: AlignmentType.CENTER }), shading: { fill: 'E7E6E6' }, borders: { top: line, bottom: line, left: line, right: line }, verticalAlign: VerticalAlign.CENTER }),
-    new TableCell({ rowSpan: 2, children: para('JP', { bold: true, size: 18, align: AlignmentType.CENTER }), shading: { fill: 'E7E6E6' }, borders: { top: line, bottom: line, left: line, right: line }, verticalAlign: VerticalAlign.CENTER }),
+    new TableCell({ rowSpan: 2, width: { size: 5, type: WidthType.PERCENTAGE }, children: para('JP', { bold: true, size: 18, align: AlignmentType.CENTER }), shading: { fill: 'E7E6E6' }, borders: { top: line, bottom: line, left: line, right: line }, verticalAlign: VerticalAlign.CENTER }),
     ...months.map((m) => new TableCell({ columnSpan: m.jumlah, children: para(m.label.split(' ')[0]!, { bold: true, size: 16, align: AlignmentType.CENTER, after: 0 }), shading: { fill: 'E7E6E6' }, borders: { top: line, bottom: line, left: line, right: line } })),
   ] });
   const head2 = new TableRow({ tableHeader: true, children: ws.map((w) => small(String(w.ke), { bold: true, shade: true })) });
-  const body = ts.map(({ t, i }) => new TableRow({ children: [cell(t.kode, { size: 16, center: true, w: 6 }), cell(t.tujuan, { size: 16 }), cell(String(t.jp), { size: 16, center: true }),
+  const body = ts.map(({ t, i }) => new TableRow({ children: [cell(t.kode, { size: 16, center: true, w: 6 }), cell(t.tujuan, { size: 16 }), cell(String(t.jp), { size: 16, center: true, w: 5 }),
     ...ws.map((w) => { const v = a.grid.get(i)?.get(w.senin); return w.efektif ? small(v ? String(v) : '') : small('', { fill: 'BFBFBF' }); })] }));
   const ket = new TableRow({ children: [new TableCell({ columnSpan: 3, children: para('Keterangan minggu tidak efektif', { size: 16, italics: true }), borders: { top: line, bottom: line, left: line, right: line } }),
     ...ws.map((w) => small(w.efektif ? '' : '×', { fill: w.efektif ? undefined : 'BFBFBF' }))] });
