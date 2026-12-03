@@ -51,34 +51,42 @@
 
 :root, [data-theme="light"] {
   color-scheme: light;
-  --surface: #FAF6EE;
+  --surface: #F2F6FC;
   --surface-raised: #FFFFFF;
-  --surface-sunken: #F1EBDF;
-  --ink: #1B1D24;
-  --ink-muted: #585B64;
-  --line: #E6DED0;
-  --line-strong: #857F73;
-  --indigo: #1E3A5F;
+  --surface-sunken: #E6EEF8;
+  --ink: #0C1F3D;
+  --ink-muted: #4A5A72;
+  --line: #D8E2EF;
+  --line-strong: #7A8AA2;
+  --indigo: #1B5BD0;
   --on-indigo: #FFFFFF;
+  --navy: #0E2548;
+  --on-navy: #FFFFFF;
+  --on-navy-muted: #B9C7DC;
+  --langit: #BFD6EF;
   --kunyit: #E3A82B;
   --on-kunyit: #1B1D24;
   --terakota: #B8482A;
   --on-terakota: #FFFFFF;
-  --daun: #2B6F61;
+  --daun: #25695C;
   --danger: #A4262C;
   --focus: var(--indigo);
 }
 [data-theme="dark"] {
   color-scheme: dark;
-  --surface: #14161C;
-  --surface-raised: #1D2029;
-  --surface-sunken: #0F1115;
-  --ink: #EEE9DF;
-  --ink-muted: #A9ABB3;
-  --line: #2A2E37;
-  --line-strong: #6E7380;
-  --indigo: #8FB3E3;
-  --on-indigo: #14161C;
+  --surface: #0A1322;
+  --surface-raised: #111D33;
+  --surface-sunken: #07101C;
+  --ink: #E9EFF8;
+  --ink-muted: #A5B3C8;
+  --line: #1E2B44;
+  --line-strong: #6E7F99;
+  --indigo: #86B0F7;
+  --on-indigo: #0A1322;
+  --navy: #14284B;
+  --on-navy: #E9EFF8;
+  --on-navy-muted: #A5B3C8;
+  --langit: #1E3A66;
   --kunyit: #E8B547;
   --on-kunyit: #14161C;
   --terakota: #E58566;
@@ -93,30 +101,33 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-xl: 36px;
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
 }
 .t-display {
-  font-family: var(--font-display);
-  font-size: 48px;
-  line-height: 52px;
-  font-weight: 600;
-  letter-spacing: -0.5px;
+  font-family: var(--font-sans);
+  font-size: 56px;
+  line-height: 60px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
 }
 .t-heading-1 {
-  font-family: var(--font-display);
-  font-size: 32px;
-  line-height: 38px;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: 36px;
+  line-height: 42px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
 }
 .t-heading-2 {
   font-family: var(--font-sans);
   font-size: 22px;
   line-height: 28px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: -0.3px;
 }
 .t-title {
   font-family: var(--font-sans);

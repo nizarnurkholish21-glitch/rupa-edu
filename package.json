@@ -2,7 +2,7 @@
   "name": "rupa-edu",
   "version": "0.1.0",
   "private": true,
-  "description": "RUPA EDU \u2014 ekosistem pengetahuan, pembelajaran, dan kreativitas. Belajar. Menemukan. Berkarya. Berbagi.",
+  "description": "RUPA EDU — ekosistem pengetahuan, pembelajaran, dan kreativitas. Belajar. Menemukan. Berkarya. Berbagi.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -47,7 +47,7 @@
     "pg": "8.16.0",
     "tsx": "4.20.3",
     "typescript": "5.8.3",
-    "vitest": "3.2.4"
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": ">=20.9"

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 
-export const metadata: Metadata = { title: 'Cakupan & sumber' };
+export const metadata: Metadata = { title: 'Cakupan & sumber', description: 'Sumber apa saja yang dipakai RUPA EDU, lisensinya, dan batas cakupannya.', alternates: { canonical: '/cakupan' } };
 
 const PHASES = [
   ['Fase 1 · Fondasi', 'Akun, peran, isolasi data sekolah, pencarian awal, tampilan dasar.', 'Selesai'],

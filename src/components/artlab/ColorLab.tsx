@@ -63,7 +63,7 @@ function Explore() {
         </div>
       </div>
       <div className="card stack" style={{ gap: 12 }}>
-        <h3 className="t-title">Campur warna</h3>
+        <h2 className="t-title">Campur warna</h2>
         <div className="row" style={{ alignItems: 'flex-end', gap: 12 }}>
           {[[a, setA, 'Warna 1'], [b, setB, 'Warna 2']].map(([v, set, lbl]) => (
             <div className="field" key={lbl as string} style={{ flex: '0 0 180px' }}><label htmlFor={`mix-${lbl}`}>{lbl as string}</label>

@@ -10,7 +10,7 @@ import { getCurrentUser, isStaff } from '@/lib/auth';
 import { bookSubtitle, LEVELS, listBooks, searchBooks, searchChapters, STATUS_LABEL } from '@/lib/library/queries';
 import { cleanQuery } from '@/lib/search';
 
-export const metadata: Metadata = { title: 'Perpustakaan' };
+export const metadata: Metadata = { title: 'Perpustakaan', description: 'Buku pelajaran dan panduan guru Seni Rupa, dapat dicari per bab lengkap dengan halaman dan sumbernya.', alternates: { canonical: '/perpustakaan' } };
 export const dynamic = 'force-dynamic';
 
 type Props = { searchParams: Promise<{ jenjang?: string; q?: string }> };

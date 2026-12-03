@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { LABS } from '@/lib/artlab/labs';
+import { LabArt } from '@/components/fx/LabArt';
+import { TextReveal } from '@/components/fx/TextReveal';
 
 export const metadata: Metadata = { title: 'Art Lab', description: 'Simulasi interaktif untuk belajar warna, perspektif, komposisi, dan pola.' };
 
@@ -11,19 +13,23 @@ export default function ArtLabPage() {
     <>
       <Header />
       <main id="konten" className="container" style={{ paddingTop: 48 }}>
-        <h1 className="t-heading-1">Art Lab</h1>
-        <p className="muted" style={{ marginTop: 8, maxWidth: '64ch' }}>
+        <p className="eyebrow" data-reveal>{LABS.length} lab interaktif</p>
+        <TextReveal as="h1" className="section-title on-load" text="Art Lab" />
+        <p className="muted" style={{ marginTop: 12, maxWidth: '64ch', fontSize: 18, lineHeight: '28px' }} data-reveal>
           Coba, amati, lalu buktikan sendiri. Setiap lab punya bagian jelajah, tantangan dengan umpan balik, dan refleksi.
           Pilih jenjang SD, SMP, atau SMA/SMK. Tidak perlu login, dan skor hanya tersimpan di perangkatmu.
         </p>
         {[...new Set(LABS.map((l) => l.topics))].map((topic) => (
-          <section key={topic} style={{ marginTop: 32 }} aria-labelledby={`t-${topic}`}>
-            <h2 id={`t-${topic}`} className="t-heading-2">{topic}</h2>
-            <ul className="grid-3" style={{ listStyle: 'none', padding: 0, marginTop: 12 }}>
-              {LABS.filter((l) => l.topics === topic).map((l) => (
-                <li key={l.slug} className="card stack" style={{ gap: 8 }}>
-                  <h3 className="t-title"><Link href={`/art-lab/${l.slug}`}>{l.title}</Link></h3>
-                  <p className="t-body-sm">{l.desc}</p>
+          <section key={topic} style={{ marginTop: 48 }} aria-labelledby={`t-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
+            <h2 id={`t-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className="t-heading-2" data-reveal>{topic}</h2>
+            <ul className="lab-grid" style={{ marginTop: 16 }}>
+              {LABS.filter((l) => l.topics === topic).map((l, i) => (
+                <li key={l.slug}>
+                  <Link href={`/art-lab/${l.slug}`} className="lab-tile" data-img-reveal style={{ '--d': `${(i % 4) * 90}ms` } as React.CSSProperties}>
+                    <div className="art media"><LabArt seed={l.slug} /></div>
+                    <strong className="t-title">{l.title}</strong>
+                    <span className="t-body-sm muted" style={{ display: 'block', marginTop: 4 }}>{l.desc}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -80,33 +80,69 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
   }
 
   const later = LATER.filter((l) => l.roles.some((r) => roles.has(r as never)));
+  const isTeacher = roles.has('teacher') || roles.has('school_admin');
+  const isManager = roles.has('super_admin') || roles.has('school_admin') || roles.has('moderator');
+  const pending = toGrade.reduce((n, t) => n + t.n, 0);
+  const stats = [
+    { label: 'Kelas', value: classes.length, href: '/kelas', icon: 'M4 5h16v12H4zM8 21h8M12 17v4' },
+    ...(teachIds.length ? [{ label: 'Pengumpulan belum dinilai', value: pending, href: '#judul-nilai', icon: 'M9 11l3 3 8-8M20 12v7H4V5h11' }] : []),
+    ...(learnIds.length ? [{ label: 'Tugas belum dikumpulkan', value: upcoming.length, href: '#judul-tugas', icon: 'M8 7V3M16 7V3M4 9h16M5 5h14v15H5z' }] : []),
+    ...(learnIds.length ? [{ label: 'Nilai terbaru', value: recent.length, href: '#judul-terbaru', icon: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z' }] : []),
+  ];
+  const tiles = [
+    { show: true, href: '/kelas', title: 'Kelas', body: 'Materi per pertemuan, tugas, kuis, nilai, dan absensi.', icon: 'M4 5h16v12H4zM8 21h8M12 17v4' },
+    { show: isTeacher, href: '/guru/modul', title: 'Modul ajar per bab', body: 'Paket untuk Claude, slide interaktif, dan impor Canvas.', icon: 'M4 4h12l4 4v12H4zM16 4v4h4M8 13h8M8 17h5' },
+    { show: isTeacher || roles.has('super_admin'), href: '/guru/administrasi', title: 'Administrasi Guru', body: 'CP & TP, ATP, minggu efektif, Prota, Promes, Silabus (Word).', icon: 'M6 3h9l5 5v13H6zM15 3v5h5M9 13h6M9 17h6' },
+    { show: true, href: '/karya', title: 'Jejak Karya', body: roles.has('guardian') ? 'Karya anak Anda dan persetujuan tayang Galeri.' : 'Portofolio karya, sketsa, dan proses berkarya.', icon: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01' },
+    { show: true, href: '/art-lab', title: 'Art Lab', body: 'Simulasi interaktif warna, perspektif, komposisi, dan pola.', icon: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5S13.4 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z' },
+    { show: true, href: '/gabung', title: 'Gabung dengan kode', body: 'Masuk ke kelas atau sekolah memakai kode dari guru.', icon: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3' },
+  ].filter((t) => t.show);
+  const I = ({ d }: { d: string }) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
   return (
     <>
       <Header />
-      <main id="konten" className="container" style={{ paddingTop: 48 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16, alignItems: 'flex-start' }}>
+      <main id="konten" className="container" style={{ paddingTop: 32 }}>
+        <section className="dash-hero" aria-labelledby="judul-ruang" data-reveal>
           <div>
-            <h1 className="t-heading-1">Halo, {user.displayName}</h1>
+            <p className="eyebrow">Ruang saya</p>
+            <h1 id="judul-ruang" className="t-heading-1" style={{ marginTop: 8 }}>Halo, {user.displayName}</h1>
             <p className="muted" style={{ marginTop: 8 }}>
               {user.memberships.length ? user.memberships.map((m) => `${ROLE_LABEL[m.role]}${m.school_name ? ` · ${m.school_name}` : ''}`).join(' · ') : 'Akun Anda belum terhubung ke sekolah atau kelas mana pun.'}
             </p>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
+              {isTeacher ? <Link className="btn btn-primary" href="/kelas">Kelola / buat kelas</Link> : <Link className="btn btn-primary" href="/gabung">Gabung dengan kode</Link>}
+              {isTeacher ? <Link className="btn btn-secondary" href="/guru/modul">Modul ajar</Link> : null}
+              <form action="/keluar" method="post"><button className="btn btn-secondary" type="submit">Keluar</button></form>
+            </div>
           </div>
-          <form action="/keluar" method="post"><button className="btn btn-secondary" type="submit">Keluar</button></form>
-        </div>
+          <div className="navy-panel dash-feature">
+            <p className="t-label" style={{ color: 'var(--on-navy-muted)' }}>{teachIds.length ? 'PERLU DINILAI' : learnIds.length ? 'TUGAS MENUNGGU' : 'KELAS ANDA'}</p>
+            <p className="dash-big">{teachIds.length ? pending : learnIds.length ? upcoming.length : classes.length}</p>
+            <p className="t-body-sm">{teachIds.length ? (pending ? 'pengumpulan siswa belum dinilai' : 'semua pengumpulan sudah dinilai') : learnIds.length ? (upcoming.length ? 'tugas belum dikumpulkan' : 'tidak ada tugas tertunda') : 'kelas terhubung dengan akun Anda'}</p>
+          </div>
+        </section>
         {security.manager && !security.mfa ? <div className="notice notice-danger" role="alert" style={{ marginTop: 24 }}><strong>Amankan akun pengelola</strong>Akun Anda punya kewenangan admin. Aktifkan <Link href="/akun/keamanan">verifikasi dua langkah</Link> agar akun tetap aman walau kata sandi bocor.</div> : null}
         {ok === 'guru' ? <div className="notice" role="status" style={{ marginTop: 24 }}><strong>Anda terdaftar sebagai guru</strong>Buat kelas pertama di halaman <Link href="/kelas">Kelas</Link>, lalu bagikan kode kelasnya kepada siswa.</div> : null}
 
-        <div style={{ display: 'grid', gap: 40, marginTop: 32 }}>
+        <ul className="stat-row" aria-label="Ringkasan" data-stagger>
+          {stats.map((st) => (
+            <li key={st.label}><a className="card card-link stat-card" href={st.href}><span className="icon-tile"><I d={st.icon} /></span><span><span className="t-body-sm muted">{st.label}</span><strong className="stat-num">{st.value}</strong></span></a></li>
+          ))}
+        </ul>
+
+        <div style={{ display: 'grid', gap: 40, marginTop: 40 }}>
+          <section aria-labelledby="judul-ruang-kerja" className="card" style={{ padding: 'clamp(20px, 3vw, 32px)' }}>
+            <h2 id="judul-ruang-kerja" className="t-heading-2">Ruang kerja</h2>
+            <p className="t-body-sm muted" style={{ marginTop: 4 }}>Akses cepat ke semua bagian RUPA EDU.</p>
+            <ul className="tile-grid" data-stagger>
+              {tiles.map((t) => (
+                <li key={t.href}><Link className="tile" href={t.href}><span className="icon-tile"><I d={t.icon} /></span><strong className="t-title">{t.title}</strong><span className="t-body-sm muted">{t.body}</span></Link></li>
+              ))}
+            </ul>
+          </section>
+
           <section aria-labelledby="judul-kelas">
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-              <h2 id="judul-kelas" className="t-heading-2">Kelas</h2>
-              <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {roles.has('teacher') || roles.has('school_admin') ? <Link className="btn btn-primary" href="/kelas">Kelola / buat kelas</Link> : null}
-                {roles.has('teacher') || roles.has('school_admin') ? <Link className="btn btn-secondary" href="/guru/modul">Modul ajar per bab</Link> : null}
-                {roles.has('teacher') || roles.has('school_admin') || roles.has('super_admin') ? <Link className="btn btn-secondary" href="/guru/administrasi">Administrasi Guru</Link> : null}
-                <Link className="btn btn-secondary" href="/gabung">Gabung dengan kode</Link>
-              </span>
-            </div>
+            <h2 id="judul-kelas" className="t-heading-2">Kelas</h2>
             {classes.length === 0 ? <p className="muted" style={{ marginTop: 8 }}>Belum ada kelas.</p> : (
               <ul className="grid-3" style={{ listStyle: 'none', padding: 0, marginTop: 12 }}>
                 {classes.map((c) => <li key={c.id} className="card"><p className="t-title"><Link href={`/kelas/${c.id}`}>{c.name} · {c.subject}</Link></p>
@@ -149,15 +185,8 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
             </>
           ) : null}
 
-          <section aria-labelledby="judul-karya" className="card">
-            <h2 id="judul-karya" className="t-title">Jejak Karya</h2>
-            <p className="t-body-sm muted" style={{ marginTop: 4 }}>
-              {roles.has('guardian') ? 'Lihat karya anak Anda dan berikan persetujuan tayang di Galeri. ' : 'Portofolio karya, sketsa, dan proses berkaryamu. '}
-              <Link href="/karya">Buka Jejak Karya</Link> · <Link href="/art-lab">Art Lab</Link> · <Link href="/galeri">Galeri</Link>
-            </p>
-          </section>
 
-          {roles.has('super_admin') || roles.has('school_admin') || roles.has('moderator') ? (
+          {isManager ? (
             <section aria-labelledby="judul-admin">
               <h2 id="judul-admin" className="t-heading-2">Pengelolaan</h2>
               <ul style={{ marginTop: 8, paddingLeft: 20 }}>

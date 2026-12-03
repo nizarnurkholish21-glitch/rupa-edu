@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 
-export const metadata: Metadata = { title: 'Privasi' };
+export const metadata: Metadata = { title: 'Privasi', description: 'Data apa yang dikumpulkan RUPA EDU, untuk apa, dan bagaimana data siswa dilindungi.', alternates: { canonical: '/privasi' } };
 
 export default function PrivasiPage() {
   return (
