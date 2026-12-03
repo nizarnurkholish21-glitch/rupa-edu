@@ -13,7 +13,7 @@ import { mingguSemester } from '@/lib/administrasi/kalender';
 import { alokasi } from '@/lib/administrasi/perencanaan';
 import { perencanaanPrompt } from '@/lib/administrasi/prompt';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { deleteImpor, deleteKelas, deleteSoal, importCanvas, muatTpSekolah, saveKelas, saveKelasLms, savePerencanaan, saveSoal } from '../../actions';
+import { deleteImpor, deleteKelas, deleteSoal, importCanvas, muatTpSekolah, rapikanTpKelas, saveKelas, saveKelasLms, savePerencanaan, saveSoal } from '../../actions';
 import { isTingkatSma, TP_SEKOLAH } from '@/lib/administrasi/referensi-sekolah';
 import { readImpor } from '@/lib/administrasi/nilai';
 import { TEMPLATE_KELAS } from '@/lib/administrasi/kelasdoc';
@@ -119,7 +119,7 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
               {isTingkatSma(k.tingkat) ? (
                 <details className="panel">
                   <summary>Atau muat TP dari ATP dan Prota sekolah (kelas {k.tingkat}, {TP_SEKOLAH[k.tingkat].length} TP)</summary>
-                  <p className="t-body-sm">TP disalin dari dokumen perangkat sekolah. Dokumen itu masih mengacu CP 032/H/KR/2024; cocokkan dengan CP 046/H/KR/2025 yang dimuat di atas. Memuat akan <strong>menggantikan</strong> TP yang sudah tersimpan.</p>
+                  <p className="t-body-sm">TP disalin dari dokumen perangkat sekolah, lalu RUPA mengusulkan elemen CP dan menyesuaikan JP dengan minggu efektif (bila kalender sudah dikonfirmasi). Dokumen sekolah masih mengacu CP 032/H/KR/2024; cocokkan dengan CP yang dimuat di atas. Memuat akan <strong>menggantikan</strong> TP yang sudah tersimpan.</p>
                   <ol className="t-body-sm">{TP_SEKOLAH[k.tingkat].map((t) => <li key={t.kode}><strong>{t.kode}</strong> {t.materi.split(':')[0]} · smt {t.semester} · {t.jp} JP</li>)}</ol>
                   <ActionForm action={muatTpSekolah} submit="Muat TP sekolah" pendingLabel="Memuat…">
                     <input type="hidden" name="id" value={k.id} /><input type="hidden" name="tingkat" value={k.tingkat} />
@@ -141,6 +141,12 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
         {tp.length ? (
           <section className="stack" style={{ marginTop: 32 }} aria-labelledby="atp">
             <h2 id="atp" className="t-heading-2">Alur Tujuan Pembelajaran</h2>
+            {mine ? (
+              <ActionForm action={rapikanTpKelas} submit="Rapikan TP: isi elemen kosong dan sesuaikan JP" pendingLabel="Merapikan…" resetOnOk={false}>
+                <input type="hidden" name="id" value={k.id} />
+                <p className="t-body-sm muted">Elemen yang masih kosong diisi usulan dari kata kerja TP (periksa). JP tiap semester disesuaikan agar sama dengan minggu efektif × {k.jp_per_minggu} JP, perbandingan antar-TP tetap.</p>
+              </ActionForm>
+            ) : null}
             <div style={{ overflowX: 'auto' }}>
               <table className="table">
                 <thead><tr><th>Kode</th><th>Elemen</th><th>Tujuan Pembelajaran</th><th>Materi</th><th>JP</th><th>Smt</th></tr></thead>

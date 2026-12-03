@@ -4,9 +4,10 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { cpFase } from '@/lib/administrasi/data';
+import { bahanKelas, cpFase, semesterInfo } from '@/lib/administrasi/data';
+import { rapikanTp } from '@/lib/administrasi/rapikan';
 import { isTingkatSma, TP_SEKOLAH } from '@/lib/administrasi/referensi-sekolah';
-import { parsePerencanaan, readPerencanaan } from '@/lib/administrasi/perencanaan';
+import { parsePerencanaan, readPerencanaan, type Tp } from '@/lib/administrasi/perencanaan';
 import { parseSoalSet, readSoalSets, totalSkor } from '@/lib/administrasi/soal';
 import { parseCanvasCsv, readImpor } from '@/lib/administrasi/nilai';
 import { parseRombel } from '@/lib/administrasi/rombel';
@@ -88,21 +89,45 @@ export async function savePerencanaan(_p: FormState, fd: FormData): Promise<Form
 }
 
 /** Muat TP dari dokumen perangkat sekolah (ATP + Prota) untuk kelas X–XII. Menggantikan TP sebelumnya; guru meninjau. */
+async function simpanRapi(db: Awaited<ReturnType<typeof ctx>>['db'], id: string, tp: Tp[]): Promise<{ error?: string; jumlah?: number; catatan?: string[] }> {
+  const x = await bahanKelas(db, id, false);
+  if (!x) return { error: 'Data kelas tidak ditemukan.' };
+  const sem = semesterInfo(x.bahan.kalender, x.kelas.jp_per_minggu, x.kelas.tingkat as 'X' | 'XI' | 'XII');
+  const jpTersedia = Object.fromEntries(sem.map((s) => [s.ke, s.jp])) as Partial<Record<1 | 2, number>>;
+  const rapi = rapikanTp(tp, { namaElemenCp: x.bahan.cp?.elemen.map((e) => e.nama) ?? [], jpTersedia });
+  if (!sem.length) rapi.catatan.push('JP belum disesuaikan karena kalender akademik belum dikonfirmasi admin');
+  const r = parsePerencanaan(JSON.stringify({ rupa_perencanaan: 1, tp: rapi.tp }));
+  if ('error' in r) return { error: r.error };
+  const { data: saved, error } = await db.from('teaching_assignments').update({ perencanaan: r.ok }).eq('id', id).select('id');
+  if (error) return { error: friendly(error.message) };
+  if (!saved?.length) return { error: 'Tidak ada yang tersimpan (Data Kelas ini bukan milik akun Anda).' };
+  revalidatePath(`/guru/administrasi/kelas/${id}`);
+  revalidatePath('/guru/administrasi');
+  return { jumlah: r.ok.tp.length, catatan: rapi.catatan };
+}
+
+/** Muat TP dari dokumen perangkat sekolah (ATP + Prota) untuk kelas X–XII, lalu isi usulan elemen CP dan sesuaikan JP. */
 export async function muatTpSekolah(_p: FormState, fd: FormData): Promise<FormState> {
   const { db } = await ctx();
   const id = z.string().uuid().safeParse(str(fd, 'id'));
   const tingkat = str(fd, 'tingkat');
   if (!id.success || !isTingkatSma(tingkat)) return { error: 'Data kelas atau tingkat tidak dikenal.' };
-  const { data: k } = await db.from('teaching_assignments').select('fase').eq('id', id.data).maybeSingle();
-  if (!k) return { error: 'Data kelas tidak ditemukan.' };
-  const r = parsePerencanaan(JSON.stringify({ rupa_perencanaan: 1, tp: TP_SEKOLAH[tingkat] }));
-  if ('error' in r) return { error: r.error };
-  const { data: saved, error } = await db.from('teaching_assignments').update({ perencanaan: r.ok }).eq('id', id.data).select('id');
-  if (error) return { error: friendly(error.message) };
-  if (!saved?.length) return { error: 'Tidak ada yang tersimpan (Data Kelas ini bukan milik akun Anda).' };
-  revalidatePath(`/guru/administrasi/kelas/${id.data}`);
-  revalidatePath('/guru/administrasi');
-  return { ok: `Dimuat ${r.ok.tp.length} TP dari ATP dan Prota sekolah kelas ${tingkat}. Periksa JP dan lengkapi elemen CP, kegiatan, dan asesmen bila perlu.` };
+  const r = await simpanRapi(db, id.data, TP_SEKOLAH[tingkat]);
+  if (r.error) return { error: r.error };
+  return { ok: `Dimuat ${r.jumlah} TP dari ATP dan Prota sekolah kelas ${tingkat}.${r.catatan?.length ? ` ${r.catatan.join('; ')}.` : ''} Periksa elemen, kegiatan, dan asesmen.` };
+}
+
+/** Rapikan TP yang sudah tersimpan: isi elemen kosong (usulan) dan sesuaikan JP dengan minggu efektif. */
+export async function rapikanTpKelas(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const id = z.string().uuid().safeParse(str(fd, 'id'));
+  if (!id.success) return { error: 'Data kelas tidak dikenal.' };
+  const { data: k } = await db.from('teaching_assignments').select('perencanaan').eq('id', id.data).maybeSingle();
+  const rencana = readPerencanaan(k?.perencanaan);
+  if (!rencana?.tp.length) return { error: 'Belum ada TP untuk dirapikan.' };
+  const r = await simpanRapi(db, id.data, rencana.tp);
+  if (r.error) return { error: r.error };
+  return { ok: r.catatan?.length ? `Dirapikan: ${r.catatan.join('; ')}.` : 'TP sudah rapi: elemen terisi dan JP sudah sesuai.' };
 }
 
 // ---------------------------------------------------------------- bank soal (harian, sumatif, STS, SAS)

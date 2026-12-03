@@ -6,6 +6,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { wibInputToIso } from '@/lib/lms/format';
 import { KARYA } from '@/lib/modul/karya';
+import { docxParagraphs, modulKePlan, parseModul } from '@/lib/modul/impor';
 import { extractSubbab, faseOf, generatePlan, romanGrade } from '@/lib/modul/generate';
 import { lessonBody, rupaKey } from '@/lib/modul/lesson';
 import { canvaEmbed, isCanvaShort, mergePaket, normalizeCanva, parsePaket, readPaket } from '@/lib/modul/paket';
@@ -233,4 +234,31 @@ export async function applyPaket(_p: FormState, fd: FormData): Promise<FormState
   revalidatePath(`/kelas/${cls}`);
   revalidatePath(`/guru/modul/${id.data}/claude`);
   return { ok: `Diterapkan ke kelas: ${updated} materi diperbarui, ${made} kuis latihan dibuat sebagai draf.${kept.length ? ` Tidak diubah karena sudah dikerjakan murid: ${kept.join(', ')}.` : ''} Terbitkan kuis dan materi di kelas setelah diperiksa.` };
+}
+
+/** Impor Modul Ajar (.docx) dokumen sekolah menjadi modul ajar RUPA milik guru (privat). Satu berkas = satu modul. */
+export async function imporModul(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db, user } = await ctx();
+  const files = fd.getAll('berkas').filter((f): f is File => f instanceof File && f.size > 0);
+  if (!files.length) return { error: 'Pilih minimal satu berkas .docx.' };
+  if (files.length > 12) return { error: 'Maksimal 12 berkas sekali impor.' };
+  const karyaId = KARYA.some((k) => k.id === str(fd, 'karya')) ? str(fd, 'karya') : 'gambar';
+  const school = user.memberships.find((m) => m.role === 'teacher' || m.role === 'school_admin');
+  const tahunAjaran = str(fd, 'tahun_ajaran').slice(0, 20);
+  const hasil: string[] = [], gagal: string[] = [];
+  for (const f of files) {
+    if (!/\.docx$/i.test(f.name)) { gagal.push(`${f.name}: bukan .docx`); continue; }
+    if (f.size > 2_000_000) { gagal.push(`${f.name}: lebih dari 2 MB`); continue; }
+    try {
+      const m = parseModul(await docxParagraphs(await f.arrayBuffer()));
+      if (!m.ditemukan.length) { gagal.push(`${f.name}: format modul tidak dikenali`); continue; }
+      const plan = modulKePlan(m, { karya: karyaId, penyusun: user.displayName, sekolah: school?.school_name ?? '', tahunAjaran, namaBerkas: f.name });
+      const { error } = await db.from('lesson_plans').insert({ title: `${m.judul} (modul sekolah)`.slice(0, 200), data: plan });
+      if (error) { gagal.push(`${f.name}: ${friendly(error.message)}`); continue; }
+      hasil.push(`${m.judul}: ${plan.pertemuan.length} pertemuan${m.kurang.length ? ` (lengkapi: ${m.kurang.join(', ')})` : ''}`);
+    } catch (e) { gagal.push(`${f.name}: ${(e as Error).message.slice(0, 120)}`); }
+  }
+  revalidatePath('/guru/modul');
+  if (!hasil.length) return { error: `Tidak ada modul yang diimpor. ${gagal.join('; ')}` };
+  return { ok: `Diimpor ${hasil.length} modul: ${hasil.join('; ')}.${gagal.length ? ` Gagal: ${gagal.join('; ')}.` : ''} Buka tiap modul untuk meninjau.` };
 }
