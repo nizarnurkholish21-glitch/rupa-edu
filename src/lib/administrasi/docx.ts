@@ -11,16 +11,16 @@ export interface Bahan { kop: Kop; kelas: KelasRow & { guru_nama: string; guru_n
 const MAPEL = 'Seni Rupa';
 const line = { style: BorderStyle.SINGLE, size: 4, color: '808080' };
 const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
-const run = (text: string, o: { bold?: boolean; size?: number; italics?: boolean } = {}) => new TextRun({ text, bold: o.bold, size: o.size, italics: o.italics });
-const para = (text: string, o: { bold?: boolean; size?: number; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; after?: number; italics?: boolean } = {}) =>
+export const run = (text: string, o: { bold?: boolean; size?: number; italics?: boolean } = {}) => new TextRun({ text, bold: o.bold, size: o.size, italics: o.italics });
+export const para = (text: string, o: { bold?: boolean; size?: number; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; after?: number; italics?: boolean } = {}) =>
   text.split('\n').map((t) => new Paragraph({ children: [run(t, o)], alignment: o.align, spacing: { after: o.after ?? 40 } }));
-const cell = (text: string, o: { bold?: boolean; w?: number; shade?: boolean; center?: boolean; size?: number } = {}) => new TableCell({
+export const cell = (text: string, o: { bold?: boolean; w?: number; shade?: boolean; center?: boolean; size?: number } = {}) => new TableCell({
   children: para(text, { bold: o.bold, size: o.size ?? 20, align: o.center ? AlignmentType.CENTER : undefined, after: 0 }),
   width: o.w ? { size: o.w, type: WidthType.PERCENTAGE } : undefined, verticalAlign: VerticalAlign.CENTER,
   shading: o.shade ? { fill: 'E7E6E6' } : undefined, borders: { top: line, bottom: line, left: line, right: line },
   margins: { top: 40, bottom: 40, left: 80, right: 80 },
 });
-function grid(head: string[], rows: string[][], widths?: number[], center: number[] = []) {
+export function grid(head: string[], rows: string[][], widths?: number[], center: number[] = []) {
   return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [
     new TableRow({ tableHeader: true, children: head.map((h, i) => cell(h, { bold: true, shade: true, w: widths?.[i], center: true })) }),
     ...rows.map((r) => new TableRow({ children: r.map((c, i) => cell(c, { w: widths?.[i], center: center.includes(i) })) })),
@@ -31,7 +31,7 @@ function grid(head: string[], rows: string[][], widths?: number[], center: numbe
  * Kop mengikuti contoh surat sekolah (SK MPLS SMA Alfa Centauri, 2 Des 2026): logo di kiri; di kanan baris yayasan,
  * nama sekolah besar, NPSN, akreditasi, lalu alamat/kontak; garis ganda di bawah. Warna teks & garis dari profil sekolah.
  */
-function kopBlock(k: Kop): (Paragraph | Table)[] {
+export function kopBlock(k: Kop): (Paragraph | Table)[] {
   const color = k.warna && /^[0-9A-Fa-f]{6}$/.test(k.warna) ? k.warna.toUpperCase() : '000000';
   const serif = 'Bookman Old Style';
   const line2 = (children: TextRun[], after = 0) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after }, children });
@@ -73,7 +73,7 @@ const logoBox = (b: Uint8Array) => { const d = imageSize(b); const H = 80; if (!
 /** NIP/NIY/NRKS: bila diawali huruf (mis. "NRKS 0102…") dicetak apa adanya; bila angka saja diberi awalan NIP/NIY. */
 const nomorInduk = (v: string | null | undefined) => (!v ? '' : /^[A-Za-z]/.test(v.trim()) ? v.trim() : `NIP/NIY ${v.trim()}`);
 
-function identitas(b: Bahan, extra: [string, string][] = []) {
+export function identitas(b: Bahan, extra: [string, string][] = []) {
   const k = b.kelas;
   const pairs: [string, string][] = [['Satuan pendidikan', b.kop.nama], ['Mata pelajaran', MAPEL], ['Fase / Kelas', `${k.fase} / ${b.rombel ?? `${k.tingkat} (${k.rombel.join(', ')})`}`], ['Tahun ajaran', k.tahun_ajaran],
     ['Alokasi waktu', `${k.jp_per_minggu} JP/minggu × ${k.menit_per_jp} menit`], ['Guru mata pelajaran', k.guru_nama], ...extra];
@@ -83,7 +83,7 @@ function identitas(b: Bahan, extra: [string, string][] = []) {
   ] })) });
 }
 
-function ttd(b: Bahan) {
+export function ttd(b: Bahan) {
   const k = b.kop;
   const col = (rows: string[], bold: number) => new TableCell({ borders: { top: none, bottom: none, left: none, right: none }, children: rows.map((t, i) => new Paragraph({ alignment: AlignmentType.CENTER, children: [run(t, { bold: i === bold, size: 20 })], spacing: { after: 0 } })) });
   return [new Paragraph({ text: '', spacing: { after: 240 } }), new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ children: [
@@ -92,15 +92,15 @@ function ttd(b: Bahan) {
   ] })] })];
 }
 
-const judul = (t: string, sub?: string) => [...para(t, { bold: true, size: 28, align: AlignmentType.CENTER, after: 0 }), ...(sub ? para(sub, { size: 22, align: AlignmentType.CENTER, after: 0 }) : []), new Paragraph({ text: '', spacing: { after: 160 } })];
-const belum = (t: string) => para(`(${t})`, { italics: true, size: 20 });
+export const judul = (t: string, sub?: string) => [...para(t, { bold: true, size: 28, align: AlignmentType.CENTER, after: 0 }), ...(sub ? para(sub, { size: 22, align: AlignmentType.CENTER, after: 0 }) : []), new Paragraph({ text: '', spacing: { after: 160 } })];
+export const belum = (t: string) => para(`(${t})`, { italics: true, size: 20 });
 
-async function pack(title: string, sections: ISectionOptions[]): Promise<Uint8Array> {
+export async function pack(title: string, sections: ISectionOptions[]): Promise<Uint8Array> {
   const doc = new Document({ creator: 'RUPA EDU', title, styles: { default: { document: { run: { font: 'Times New Roman', size: 22 } } } }, sections });
   return new Uint8Array(await Packer.toBuffer(doc));
 }
-const portrait = (children: ISectionOptions['children']): ISectionOptions => ({ properties: { page: { margin: { top: 1000, bottom: 1000, left: 1200, right: 1000 } } }, children });
-const landscape = (children: ISectionOptions['children']): ISectionOptions => ({ properties: { page: { size: { orientation: PageOrientation.LANDSCAPE }, margin: { top: 900, bottom: 900, left: 900, right: 900 } } }, children });
+export const portrait = (children: ISectionOptions['children']): ISectionOptions => ({ properties: { page: { margin: { top: 1000, bottom: 1000, left: 1200, right: 1000 } } }, children });
+export const landscape = (children: ISectionOptions['children']): ISectionOptions => ({ properties: { page: { size: { orientation: PageOrientation.LANDSCAPE }, margin: { top: 900, bottom: 900, left: 900, right: 900 } } }, children });
 
 const tpOf = (b: Bahan) => b.rencana?.tp ?? [];
 const jpSem = (b: Bahan, s: number) => tpOf(b).filter((t) => t.semester === s).reduce((a, t) => a + t.jp, 0);

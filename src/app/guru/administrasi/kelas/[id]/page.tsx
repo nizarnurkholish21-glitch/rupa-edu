@@ -35,6 +35,7 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
   const sem = semesterInfo(b.kalender, k.jp_per_minggu, k.tingkat);
   const prompt = perencanaanPrompt({ sekolah: b.kop.nama || (s?.name as string) || 'sekolah', kelas: k, cp: b.cp, semester: sem, buku: (books ?? []).map((r) => r.title as string) });
   const tp = b.rencana?.tp ?? [];
+  const { data: plans } = await db.from('lesson_plans').select('id,title,updated_at,paket').eq('owner_id', user.id).order('updated_at', { ascending: false }).limit(30);
 
   return (
     <>
@@ -99,6 +100,24 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
             <a className="btn btn-primary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=semua`}>Unduh semua (.zip)</a>
             {k.rombel.length > 1 ? <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=semua&per=rombel`}>Unduh per rombel</a> : null}
           </div>
+        </section>
+
+        <section className="card stack" style={{ marginTop: 32 }} aria-labelledby="modul-lkpd">
+          <h2 id="modul-lkpd" className="t-heading-2">4. Modul Ajar dan LKPD</h2>
+          <p className="t-body-sm muted">Dibuat dari <Link href="/guru/modul">Modul ajar per bab</Link> milik Anda, dengan kop dan identitas Data Kelas ini. Bila paket Claude sudah ditempel, doa, rincian langkah, alat, instruksi, dan soal (dengan kunci) ikut masuk.</p>
+          {!plans?.length ? <p className="t-body-sm">Belum ada modul ajar per bab. <Link href="/guru/modul">Buat modul pertama</Link>.</p> : (
+            <ul className="list-plain" style={{ gap: 8 }}>
+              {plans.map((pl) => (
+                <li key={pl.id as string} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--line)', paddingBottom: 8 }}>
+                  <span><strong>{pl.title as string}</strong>{pl.paket ? <span className="badge badge-ok" style={{ marginLeft: 8 }}>paket Claude ✓</span> : <span className="badge badge-off" style={{ marginLeft: 8 }}>tanpa paket</span>}</span>
+                  <span className="row" style={{ gap: 8 }}>
+                    <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=modul&plan=${pl.id}`}>Modul Ajar</a>
+                    <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=lkpd&plan=${pl.id}`}>LKPD</a>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {mine ? (
