@@ -65,3 +65,27 @@ describe('perangkat per pertemuan dan salinan untuk Claude', () => {
     expect(one).toContain('Pertemuan 3'); expect(one).not.toContain('### Pertemuan 1');
   });
 });
+
+describe('Pilihan karya akhir dan fase', () => {
+  it('id karya unik, tiap karya lengkap, dan id lama tetap ada', async () => {
+    const { KARYA, KATEGORI_KARYA } = await import('../../src/lib/modul/karya');
+    const ids = KARYA.map((k) => k.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(KARYA.length).toBeGreaterThanOrEqual(40);
+    for (const lama of ['gambar', 'lukis', 'batik', 'cetak', 'anyaman', 'mozaik', 'patung', 'poster', 'kriya']) expect(ids).toContain(lama);
+    for (const k of KARYA) { expect(k.langkah.length).toBeGreaterThanOrEqual(4); expect(k.kriteria).toHaveLength(5); expect(KATEGORI_KARYA).toContain(k.kategori); }
+    for (const kat of KATEGORI_KARYA) expect(KARYA.filter((k) => k.kategori === kat).length).toBeGreaterThanOrEqual(3);
+  });
+  it('saring fase: batik bukan untuk fase A, gambar untuk semua fase', async () => {
+    const { karyaById, cocokFase, FASE } = await import('../../src/lib/modul/karya');
+    expect(cocokFase(karyaById('batik'), 'A')).toBe(false);
+    expect(cocokFase(karyaById('batik'), 'E')).toBe(true);
+    expect(['A', 'B', 'C', 'D', 'E', 'F'].every((f) => cocokFase(karyaById('gambar'), f))).toBe(true);
+    expect(FASE.flatMap((f) => f.kelas)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+  it('karya baru menghasilkan modul yang lolos validasi', () => {
+    const p = generatePlan({ ...base, pertemuan: 4, subbab: [], karya: 'stop-motion' });
+    expect(p.karya.alat_bahan).toMatch(/stop-motion/);
+    expect(Plan.safeParse(p).success).toBe(true);
+  });
+});

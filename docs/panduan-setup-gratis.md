@@ -97,6 +97,7 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | 2 Des 2026 | `supabase/migrations/20261202000013_kop_cp.sql` | Kop mengikuti contoh sekolah (akreditasi, warna) + CP Fase F Seni Rupa |
 | 3 Des 2026 | `supabase/migrations/20261203000014_asesmen_nilai.sql` | Bank soal (harian, sumatif, STS, SAS), nilai dari Canvas, dan tautan rombel ke kelas RUPA |
 | 4 Des 2026 | `supabase/migrations/20261204000015_nusantara_isi.sql` | Isi Warna Nusantara: 75 entri dari 38 provinsi + nasional (aman dijalankan meski migrasi 10 terlewat) |
+| 3 Des 2026 | `supabase/migrations/20261204000016_cp_fase_e_f.sql` | CP Seni Rupa Fase E (dokumen sekolah) dan Fase F (Panduan Guru XII Edisi Revisi 2025, mengutip 046/H/KR/2025) |
 
 Jalankan berurutan dari atas; masing-masing hanya sekali.
 

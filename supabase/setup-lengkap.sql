@@ -1,6 +1,6 @@
 -- RUPA EDU — penyiapan database lengkap (dibuat otomatis oleh scripts/build-setup-sql.mjs; jangan diedit langsung).
 -- Jalankan SEKALI di proyek Supabase yang masih kosong: SQL Editor → New query → tempel semua isi berkas ini → Run.
--- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, 20261201000008_keamanan.sql, 20261201000009_moderasi_tantangan.sql, 20261201000010_nusantara.sql, 20261201000011_paket_claude.sql, 20261202000012_administrasi_guru.sql, 20261202000013_kop_cp.sql, 20261203000014_asesmen_nilai.sql, 20261204000015_nusantara_isi.sql, seed.sql
+-- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, 20261201000008_keamanan.sql, 20261201000009_moderasi_tantangan.sql, 20261201000010_nusantara.sql, 20261201000011_paket_claude.sql, 20261202000012_administrasi_guru.sql, 20261202000013_kop_cp.sql, 20261203000014_asesmen_nilai.sql, 20261204000015_nusantara_isi.sql, 20261204000016_cp_fase_e_f.sql, seed.sql
 
 -- ===== 20261127000001_foundation.sql =====
 -- RUPA EDU — Tahap 1: fondasi identitas, peran, sekolah (tenant), kelas, audit, konten publik.
@@ -3239,6 +3239,37 @@ on conflict (slug) do nothing;
 
 -- Entri awal migrasi 10 masuk kelompok Nasional agar tampil pada filter daerah.
 update public.public_items set region = 'Nasional' where slug in ('batik-indonesia', 'keris-indonesia', 'wayang') and region like 'Indonesia%';
+
+-- ===== 20261204000016_cp_fase_e_f.sql =====
+-- RUPA EDU — CP Seni Rupa Fase E dan Fase F (3 Des 2026).
+--
+-- Fase F: DIGANTI dengan rumusan dari Panduan Guru Seni Rupa untuk SMA/MA Kelas XII (Edisi Revisi, 2025) terbitan
+--   Kemendikdasmen, Panduan Umum hlm. 9–10, yang menyatakan berdasar Keputusan Kepala BSKAP 046/H/KR/2025.
+--   Teks Fase F sebelumnya (migrasi 13) tidak cocok dengan CP 032/H/KR/2024 maupun rumusan 046 tersebut.
+--   Satu salah ketik di sumber ("perasaaan") ditulis "perasaan".
+-- Fase E: dari dokumen perangkat sekolah (CP Fase E, berjudul Keputusan BSKAP Nomor 32 Tahun 2024). Belum ada rumusan
+--   046/H/KR/2025 untuk Fase E dari sumber resmi yang bisa diperiksa; super admin wajib mencocokkan sebelum menandai diperiksa.
+-- Keduanya diperiksa = false.
+
+insert into public.cp_reference (mapel, fase, kelas, capaian_umum, elemen, rasional, sumber, halaman, diperiksa, updated_by)
+values ('seni_rupa', 'E', $cp$Umumnya untuk Kelas X SMA/MA/SMK/MAK/Program Paket C$cp$,
+  $cp$Pada akhir Fase E, peserta didik mampu membuat karya rupa berdasarkan perasaan, minat, pengetahuan, peristiwa aktual, pengalaman, dan respons terhadap isu sosial dalam masyarakat, menggunakan gagasannya sendiri atau mengambil inspirasi dari luar dirinya dengan menggunakan dan mengembangkan variasi unsur rupa, prinsip desain, gaya, atau teknik tertentu yang dipilihnya, serta pengetahuan interdisipliner.
+
+Peserta didik mampu mempresentasikan, memberi dan menerima umpan balik, menyatakan pendapat mengenai karya dan penciptaan karya seni rupa secara runtut dan terperinci dengan menggunakan kosa kata seni rupa yang tepat.$cp$,
+  $cp$[{"nama": "Mengalami (Experiencing)", "deskripsi": "Peserta didik mengeksplorasi unsur-unsur rupa dan prinsip desain di lingkungan sekitarnya dan pada sebuah karya seni rupa. Peserta didik mengeksplorasi gaya seni rupa yang digunakan pada sebuah karya seni rupa. Peserta didik menyimpulkan hasil eksplorasi unsur-unsur rupa, prinsip desain, dan gaya seni rupa."}, {"nama": "Merefleksikan (Reflecting)", "deskripsi": "Peserta didik mempresentasikan, memberi dan menerima umpan balik, menyatakan pendapat mengenai karya dan penciptaan karya seni rupa secara runtut dan terperinci dengan menggunakan kosa kata seni rupa yang tepat."}, {"nama": "Berpikir dan Bekerja Artistik (Thinking and Working Artistically)", "deskripsi": "Peserta didik mengeksplorasi dan mengembangkan gagasan atau rencana untuk menciptakan karya seni rupa berdasarkan pengalaman, keterampilan, dan pengetahuan yang diperoleh dalam mata pelajaran seni rupa atau mata pelajaran lain. Peserta didik berkolaborasi dengan individu, kelompok, atau bidang keilmuan lain untuk menciptakan karya seni rupa. Peserta didik secara terampil menggunakan jenis alat, bahan, dan teknik spesifik yang dipilih untuk menciptakan karya seni rupa."}, {"nama": "Menciptakan (Making/ Creating)", "deskripsi": "Peserta didik membuat karya rupa berdasarkan gagasannya sendiri atau mengambil inspirasi dari luar dirinya dengan menggunakan dan menggabungkan pengetahuan unsur rupa, prinsip desain, gaya, atau teknik tertentu yang dipilihnya."}, {"nama": "Berdampak (Impacting)", "deskripsi": "Peserta didik memberikan respons terhadap kejadian sehari-hari, keadaan lingkungan sekitar, isu-isu kontemporer di masyarakat, perasaan atau emosinya, minat, dan pengalaman dirinya melalui karya seni rupa yang memberi dampak positif bagi diri dan lingkungan sekitarnya."}]$cp$::jsonb,
+  $cp$Mata pelajaran Seni dan Budaya merupakan wahana untuk menumbuhkan kepekaan peserta didik terhadap keindahan. Kepekaan terhadap keindahan membantu seseorang untuk dapat memaknai hidupnya dan menjalani hidupnya dengan optimal. Pembelajaran seni sangat penting untuk membangun kemampuan olah rasa peserta didik, sehingga mereka mampu meregulasi dirinya, memiliki sifat mencintai keindahan, menghargai keberagaman, dan menjunjung perdamaian. Mata pelajaran Seni dan Budaya berfokus pada kemampuan seseorang untuk merespons sebuah situasi atau konflik melalui visual (seni rupa), bunyi (seni musik), pola dan gerak (seni tari), dan kesatuan gerak, ekspresi, dan suara (seni teater).
+
+Pembelajaran seni rupa mendorong terbentuknya profil pelajar Pancasila, dengan membiasakan berpikir terbuka, kreatif, apresiatif, empatik, serta menghargai kearifan lokal dan kebinekaan global, mengolah rasa dan mengembangkan nilai- nilai estetika, logika, dan etika. Pembelajaran seni rupa juga memberikan pengalaman mengamati, menikmati keindahan, dan mengalami proses perenungan diri untuk diekspresikan menjadi karya seni rupa yang berdampak pada diri, lingkungan maupun masyarakat.$cp$,
+  $cp$Dokumen CP Fase E Seni Rupa dari perangkat sekolah, berjudul Keputusan BSKAP Nomor 32 Tahun 2024 (diterima 3 Des 2026). Sudah diganti 046/H/KR/2025; belum dicocokkan$cp$,
+  null, false, null)
+on conflict (mapel, fase) do nothing;
+
+update public.cp_reference set
+  capaian_umum = $cp$Pada akhir Fase F, peserta didik memiliki kemampuan sebagai berikut.$cp$,
+  elemen = $cp$[{"nama": "Mengalami (Experiencing)", "deskripsi": "Pada akhir fase F, peserta didik mampu mengembangkan unsur rupa dan prinsip desain dalam benda-benda di sekitar/karya seni rupa."}, {"nama": "Merefleksikan (Reflecting)", "deskripsi": "Pada akhir fase F, peserta didik merefleksikan, mengapresiasi, berdiskusi dan berargumentasi, serta menganalisis unsur rupa, prinsip desain, dan fungsi dalam karya diri sendiri dan teman sekelas menggunakan kosakata seni rupa yang sesuai."}, {"nama": "Berpikir dan Bekerja Artistik (Thinking and Working Artistically)", "deskripsi": "Pada akhir fase F, peserta didik memanfaatkan alternatif/potensi alat dan bahan yang ada di lingkungan sekitar dan terampil dalam menggunakannya. Peserta didik menghubungkan seni dan berkolaborasi dengan kelompok atau bidang keilmuan lain dalam berkarya seni rupa."}, {"nama": "Menciptakan (Making/ Creating)", "deskripsi": "Pada akhir fase F, peserta didik mampu membuat karya seni rupa berdasarkan pengalaman dan/atau hasil pengamatan terhadap lingkungan sekitar, dengan mempertimbangkan fungsi, menggunakan gaya atau teknik yang dikuasai."}, {"nama": "Berdampak (Impacting)", "deskripsi": "Pada akhir fase F, peserta didik mengembangkan karya seni rupa dengan tujuan mengajak orang lain merespons pengalaman sehari-hari, perasaan, minat, dan/atau isu sosial dalam masyarakat."}]$cp$::jsonb,
+  sumber = $cp$Panduan Guru Seni Rupa untuk SMA/MA Kelas XII Edisi Revisi (Kemendikdasmen, 2025), Panduan Umum, mengutip Keputusan Kepala BSKAP 046/H/KR/2025$cp$,
+  halaman = '9–10', diperiksa = false, updated_at = now()
+where mapel = 'seni_rupa' and fase = 'F';
 
 -- ===== seed.sql (12 artikel demo) =====
 -- DIBUAT OTOMATIS oleh scripts/build-seed-sql.mjs dari src/content/demo-items.json. Jangan diedit manual.

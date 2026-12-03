@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { cpFase } from '@/lib/administrasi/data';
+import { isTingkatSma, TP_SEKOLAH } from '@/lib/administrasi/referensi-sekolah';
 import { parsePerencanaan, readPerencanaan } from '@/lib/administrasi/perencanaan';
 import { parseSoalSet, readSoalSets, totalSkor } from '@/lib/administrasi/soal';
 import { parseCanvasCsv, readImpor } from '@/lib/administrasi/nilai';
@@ -84,6 +85,24 @@ export async function savePerencanaan(_p: FormState, fd: FormData): Promise<Form
   revalidatePath(`/guru/administrasi/kelas/${id.data}`);
   revalidatePath('/guru/administrasi');
   return { ok: `Tersimpan: ${r.ok.tp.length} TP (semester 1: ${r.ok.tp.filter((t) => t.semester === 1).length}, semester 2: ${r.ok.tp.filter((t) => t.semester === 2).length}).${r.notes.length ? ` Catatan: ${r.notes.join('; ')}.` : ''} Dokumen sudah bisa diunduh.` };
+}
+
+/** Muat TP dari dokumen perangkat sekolah (ATP + Prota) untuk kelas X–XII. Menggantikan TP sebelumnya; guru meninjau. */
+export async function muatTpSekolah(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const id = z.string().uuid().safeParse(str(fd, 'id'));
+  const tingkat = str(fd, 'tingkat');
+  if (!id.success || !isTingkatSma(tingkat)) return { error: 'Data kelas atau tingkat tidak dikenal.' };
+  const { data: k } = await db.from('teaching_assignments').select('fase').eq('id', id.data).maybeSingle();
+  if (!k) return { error: 'Data kelas tidak ditemukan.' };
+  const r = parsePerencanaan(JSON.stringify({ rupa_perencanaan: 1, tp: TP_SEKOLAH[tingkat] }));
+  if ('error' in r) return { error: r.error };
+  const { data: saved, error } = await db.from('teaching_assignments').update({ perencanaan: r.ok }).eq('id', id.data).select('id');
+  if (error) return { error: friendly(error.message) };
+  if (!saved?.length) return { error: 'Tidak ada yang tersimpan (Data Kelas ini bukan milik akun Anda).' };
+  revalidatePath(`/guru/administrasi/kelas/${id.data}`);
+  revalidatePath('/guru/administrasi');
+  return { ok: `Dimuat ${r.ok.tp.length} TP dari ATP dan Prota sekolah kelas ${tingkat}. Periksa JP dan lengkapi elemen CP, kegiatan, dan asesmen bila perlu.` };
 }
 
 // ---------------------------------------------------------------- bank soal (harian, sumatif, STS, SAS)

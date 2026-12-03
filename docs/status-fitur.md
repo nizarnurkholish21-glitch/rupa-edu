@@ -262,6 +262,16 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | Satu tombol "Unduh paket lengkap (.zip)": daftar isi + 5 folder (perencanaan, modul & LKPD, asesmen, pelaksanaan & penilaian, administrasi kelas) dan daftar dokumen yang belum lengkap | Teruji (build) · **Belum diverifikasi** (unduhan nyata) | Fungsi server, belum diuji dengan database sungguhan |
 | Daftar langkah 7 tahap dengan tanda selesai di halaman kelas administrasi | Teruji (build) | |
 
+## Modul ajar, referensi sekolah, CP, bacaan resmi (3 Des 2026) — teruji otomatis
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Susun modul ajar: pilih kelas I–XII (fase A–F ditentukan otomatis, dengan keterangan fase), semester 1/2; isian divalidasi di server | Teruji (unit + build) · Belum diverifikasi (produksi) | `tests/unit/modul.test.ts` |
+| Karya akhir bab: 48 pilihan dalam 8 kelompok (dua dimensi, grafis, tekstil, tiga dimensi, kriya, desain, digital, kolaboratif), disaring menurut fase; alat, langkah, rubrik, catatan keselamatan | Teruji (unit) | Isi perlu ditinjau guru |
+| TP dari ATP + Prota dokumen sekolah kelas X (10 TP), XI (16), XII (9): satu tombol "Muat TP sekolah" di Administrasi Guru | Teruji (unit + build) | `tests/unit/referensi-sekolah.test.ts`. Elemen CP dikosongkan karena Prota tidak memetakannya |
+| CP Fase F diganti rumusan Panduan Guru XII Edisi Revisi 2025 (mengutip 046/H/KR/2025); CP Fase E dari dokumen sekolah (032/H/KR/2024) | Teruji (database) | Keduanya belum ditandai diperiksa; Fase E belum ada rumusan 046 dari sumber resmi |
+| Daftar bacaan resmi di `/perpustakaan`: 15 tautan PDF SIBI (SD–SMK) | Teruji (browser + axe) | Unggah PDF penuh lewat Kelola buku dilakukan pemilik |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup dan non-komersial. Jangan memasukkan data siswa sungguhan.
