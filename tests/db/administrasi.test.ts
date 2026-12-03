@@ -130,4 +130,26 @@ describe('Administrasi Guru', () => {
     });
     expect(r).toEqual({ adminTulis: true, jalurAneh: false, kurang: false, guruBaca: true, guruTulis: false, siswaBaca: false, guruBBaca: false });
   });
+
+  it('bank soal, nilai Canvas, tautan kelas: hanya pemilik menulis; admin sekolah membaca; lainnya tidak; bentuk dicek', async () => {
+    const r = await as(pool, U.super, async (c) => {
+      await c.query(`insert into public.school_features (school_id, feature) values ($1, 'administrasi_guru') on conflict do nothing`, [A]);
+      await sw(c, U.guruA1);
+      const id = (await c.query(`insert into public.teaching_assignments (school_id, tahun_ajaran, fase, tingkat, rombel, jp_per_minggu, guru_nama) values ($1, '2028/2029', 'E', 'X', array['X-1'], 2, 'Guru A1') returning id, asesmen, nilai_canvas, kelas_lms`, [A])).rows[0];
+      const out: Record<string, unknown> = { bawaan: [id.asesmen, id.nilai_canvas, id.kelas_lms] };
+      for (const [k, u] of Object.entries(ROLES)) {
+        await sw(c, u);
+        out[`${k}Tulis`] = await attempt(c, `update public.teaching_assignments set asesmen = '[{"id":"x","soal":[]}]', nilai_canvas = '[]', kelas_lms = '{"X-1":"abc"}' where id = $1`, [id.id]);
+        out[`${k}Baca`] = (await c.query('select asesmen from public.teaching_assignments where id = $1', [id.id])).rowCount;
+      }
+      await sw(c, U.guruA1);
+      out.bukanArray = await attempt(c, `update public.teaching_assignments set asesmen = '{"a":1}' where id = $1`, [id.id]);
+      out.bukanObjek = await attempt(c, `update public.teaching_assignments set kelas_lms = '[]' where id = $1`, [id.id]);
+      return out;
+    });
+    expect(r.bawaan).toEqual([[], [], {}]);
+    expect(r).toMatchObject({ guruA1Tulis: 1, guruA1Baca: 1, adminATulis: 0, adminABaca: 1, guruA2Tulis: 0, guruA2Baca: 0, siswaTulis: 0, siswaBaca: 0, waliTulis: 0, waliBaca: 0, guruBTulis: 0, guruBBaca: 0 });
+    expect(String(r.bukanArray)).toMatch(/check constraint/);
+    expect(String(r.bukanObjek)).toMatch(/check constraint/);
+  });
 });

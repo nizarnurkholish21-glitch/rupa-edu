@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { cpFase } from '@/lib/administrasi/data';
-import { parsePerencanaan } from '@/lib/administrasi/perencanaan';
+import { parsePerencanaan, readPerencanaan } from '@/lib/administrasi/perencanaan';
+import { parseSoalSet, readSoalSets, totalSkor } from '@/lib/administrasi/soal';
 import { parseRombel } from '@/lib/administrasi/rombel';
 import type { FormState } from '@/app/kelas/actions';
 
@@ -82,4 +83,35 @@ export async function savePerencanaan(_p: FormState, fd: FormData): Promise<Form
   revalidatePath(`/guru/administrasi/kelas/${id.data}`);
   revalidatePath('/guru/administrasi');
   return { ok: `Tersimpan: ${r.ok.tp.length} TP (semester 1: ${r.ok.tp.filter((t) => t.semester === 1).length}, semester 2: ${r.ok.tp.filter((t) => t.semester === 2).length}).${r.notes.length ? ` Catatan: ${r.notes.join('; ')}.` : ''} Dokumen sudah bisa diunduh.` };
+}
+
+// ---------------------------------------------------------------- bank soal (harian, sumatif, STS, SAS)
+export async function saveSoal(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const id = z.string().uuid().safeParse(str(fd, 'id'));
+  if (!id.success) return { error: 'Data kelas tidak dikenal.' };
+  const text = String(fd.get('teks') ?? '');
+  if (!text.trim()) return { error: 'Tempel jawaban Claude terlebih dahulu.' };
+  if (text.length > 300_000) return { error: 'Tempelan terlalu panjang.' };
+  const { data: k } = await db.from('teaching_assignments').select('perencanaan,asesmen').eq('id', id.data).maybeSingle();
+  if (!k) return { error: 'Data kelas tidak ditemukan.' };
+  const tp = readPerencanaan(k.perencanaan)?.tp.map((t) => t.kode) ?? [];
+  const r = parseSoalSet(text, tp);
+  if ('error' in r) return { error: r.error };
+  const sets = readSoalSets(k.asesmen);
+  if (sets.length >= 40) return { error: 'Sudah ada 40 set soal di Data Kelas ini. Hapus yang tidak dipakai lebih dahulu.' };
+  const { data: saved, error } = await db.from('teaching_assignments').update({ asesmen: [r.ok, ...sets] }).eq('id', id.data).select('id');
+  if (error) return { error: /check constraint/i.test(error.message) ? 'Set soal terlalu besar untuk disimpan. Pecah menjadi beberapa set.' : friendly(error.message) };
+  if (!saved?.length) return { error: 'Tidak ada yang tersimpan (Data Kelas ini bukan milik akun Anda).' };
+  revalidatePath(`/guru/administrasi/kelas/${id.data}`);
+  return { ok: `Tersimpan: ${r.ok.judul} (${r.ok.soal.length} soal, skor maksimal ${totalSkor(r.ok)}).${r.notes.length ? ` Catatan: ${r.notes.join('; ')}.` : ''} Periksa kunci di berkas Kisi-kisi sebelum dipakai.` };
+}
+
+export async function deleteSoal(fd: FormData) {
+  const { db } = await ctx();
+  const id = z.string().uuid().parse(str(fd, 'id'));
+  const set = str(fd, 'set');
+  const { data: k } = await db.from('teaching_assignments').select('asesmen').eq('id', id).maybeSingle();
+  if (k) await db.from('teaching_assignments').update({ asesmen: readSoalSets(k.asesmen).filter((s) => s.id !== set) }).eq('id', id);
+  revalidatePath(`/guru/administrasi/kelas/${id}`);
 }

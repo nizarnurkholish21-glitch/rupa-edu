@@ -13,14 +13,24 @@ import { mingguSemester } from '@/lib/administrasi/kalender';
 import { alokasi } from '@/lib/administrasi/perencanaan';
 import { perencanaanPrompt } from '@/lib/administrasi/prompt';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { deleteKelas, saveKelas, savePerencanaan } from '../../actions';
+import { deleteKelas, deleteSoal, saveKelas, savePerencanaan, saveSoal } from '../../actions';
+import { JENIS, LEVEL, readSoalSets, soalPrompt, totalSkor, type Jenis } from '@/lib/administrasi/soal';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Data Kelas & Perencanaan', robots: { index: false } };
 
-export default async function KelasDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string }> }) {
+type Q = Record<string, string | string[] | undefined>;
+const one = (q: Q, k: string) => { const v = q[k]; return Array.isArray(v) ? v[0] ?? '' : v ?? ''; };
+const BAKU: Record<Jenis, { pg: number; bs: number; isian: number; uraian: number; menit: number }> = {
+  harian: { pg: 10, bs: 5, isian: 0, uraian: 2, menit: 40 }, sumatif: { pg: 15, bs: 5, isian: 5, uraian: 3, menit: 60 },
+  sts: { pg: 25, bs: 5, isian: 5, uraian: 5, menit: 90 }, sas: { pg: 30, bs: 5, isian: 5, uraian: 5, menit: 90 },
+};
+const num = (v: string, d: number, max: number) => { const n = Number(v); return v !== '' && Number.isInteger(n) && n >= 0 ? Math.min(max, n) : d; };
+
+export default async function KelasDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Q> }) {
   const { id } = await params;
-  const { ok } = await searchParams;
+  const q = await searchParams;
+  const ok = one(q, 'ok');
   const user = await getCurrentUser();
   if (!user) redirect(`/masuk?lanjut=/guru/administrasi/kelas/${id}`);
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -35,6 +45,14 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
   const sem = semesterInfo(b.kalender, k.jp_per_minggu, k.tingkat);
   const prompt = perencanaanPrompt({ sekolah: b.kop.nama || (s?.name as string) || 'sekolah', kelas: k, cp: b.cp, semester: sem, buku: (books ?? []).map((r) => r.title as string) });
   const tp = b.rencana?.tp ?? [];
+  const { data: asr, error: asErr } = await db.from('teaching_assignments').select('asesmen').eq('id', id).maybeSingle();
+  const sets = readSoalSets(asr?.asesmen);
+  const jenis = (Object.keys(JENIS) as Jenis[]).includes(one(q, 'j') as Jenis) ? (one(q, 'j') as Jenis) : null;
+  const semQ = one(q, 'sm') === '2' ? 2 : 1;
+  const tpPilih = ([] as string[]).concat(q.tp ?? []);
+  const baku = BAKU[jenis ?? 'harian'];
+  const minta = jenis ? { jenis, semester: semQ as 1 | 2, tp: tp.filter((t) => tpPilih.includes(t.kode)), pg: num(one(q, 'pg'), baku.pg, 40), bs: num(one(q, 'bs'), baku.bs, 20), isian: num(one(q, 'is'), baku.isian, 20), uraian: num(one(q, 'ur'), baku.uraian, 10), menit: num(one(q, 'mn'), baku.menit, 240) } : null;
+  const soalTeks = minta && minta.tp.length ? soalPrompt({ sekolah: b.kop.nama || (s?.name as string) || 'sekolah', kelas: k, r: minta }) : null;
   const { data: plans } = await db.from('lesson_plans').select('id,title,updated_at,paket').eq('owner_id', user.id).order('updated_at', { ascending: false }).limit(30);
 
   return (
@@ -117,6 +135,61 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
                 </li>
               ))}
             </ul>
+          )}
+        </section>
+
+        <section className="card stack" style={{ marginTop: 32 }} aria-labelledby="soal">
+          <h2 id="soal" className="t-heading-2">5. Soal Harian, Sumatif, STS, dan SAS</h2>
+          {asErr ? <div className="notice notice-danger" role="alert"><strong>Bank soal belum aktif</strong>Admin perlu menjalankan SQL migrasi 14 (<code>20261203000014_asesmen_nilai.sql</code>) di Supabase.</div> : !tp.length ? <p className="t-body-sm">Susun TP lebih dulu (langkah 1–2). Soal disusun per TP.</p> : (
+            <>
+              <p className="t-body-sm muted">Pilih jenis dan TP, salin paket ke Claude, lalu tempel jawabannya. RUPA membuat naskah soal (Word), kisi-kisi + kunci + pedoman penskoran (Word), dan berkas QTI untuk New Quizzes di Canvas.</p>
+              <form method="get" action={`/guru/administrasi/kelas/${k.id}#soal`} className="stack" style={{ gap: 12 }}>
+                <div className="row">
+                  <div className="field"><label htmlFor="j">Jenis</label><select id="j" name="j" defaultValue={jenis ?? 'harian'}>{(Object.keys(JENIS) as Jenis[]).map((x) => <option key={x} value={x}>{JENIS[x]}</option>)}</select></div>
+                  <div className="field"><label htmlFor="sm">Semester</label><select id="sm" name="sm" defaultValue={String(semQ)}><option value="1">1</option><option value="2">2</option></select></div>
+                </div>
+                <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+                  <legend style={{ fontWeight: 600, fontSize: 14 }}>Tujuan pembelajaran</legend>
+                  <div style={{ display: 'grid', gap: 4, maxHeight: 260, overflow: 'auto', padding: 8, border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)' }}>
+                    {tp.map((t) => <label key={t.kode} className="t-body-sm" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}><input type="checkbox" name="tp" value={t.kode} defaultChecked={tpPilih.includes(t.kode)} /> <span><strong>{t.kode}</strong> (smt {t.semester}) {t.tujuan}</span></label>)}
+                  </div>
+                </fieldset>
+                <div className="row">
+                  <div className="field"><label htmlFor="pg">Pilihan ganda</label><input id="pg" name="pg" type="number" min={0} max={40} defaultValue={minta?.pg ?? baku.pg} /></div>
+                  <div className="field"><label htmlFor="bs">Benar/salah</label><input id="bs" name="bs" type="number" min={0} max={20} defaultValue={minta?.bs ?? baku.bs} /></div>
+                  <div className="field"><label htmlFor="is">Isian</label><input id="is" name="is" type="number" min={0} max={20} defaultValue={minta?.isian ?? baku.isian} /></div>
+                  <div className="field"><label htmlFor="ur">Uraian</label><input id="ur" name="ur" type="number" min={0} max={10} defaultValue={minta?.uraian ?? baku.uraian} /></div>
+                  <div className="field"><label htmlFor="mn">Waktu (menit)</label><input id="mn" name="mn" type="number" min={5} max={240} defaultValue={minta?.menit ?? baku.menit} /></div>
+                </div>
+                <p className="t-body-sm muted">Jumlah bawaan mengikuti jenis yang dipilih; ubah bila perlu. Level soal: {Object.entries(LEVEL).map(([k2, v]) => `${k2} ${v}`).join(' · ')}.</p>
+                <div><button className="btn btn-secondary" type="submit">Buat paket soal</button></div>
+              </form>
+              {jenis && !minta?.tp.length ? <p className="t-body-sm" role="status">Centang minimal satu TP.</p> : null}
+              {soalTeks ? <><h3 className="t-title">Salin ke Claude</h3><CopyBox text={soalTeks} label="Salin paket soal" /></> : null}
+              {mine ? (
+                <details className="panel"><summary>Tempel jawaban Claude (RUPA-SOAL)</summary>
+                  <ActionForm action={saveSoal} submit="Simpan set soal">
+                    <input type="hidden" name="id" value={k.id} />
+                    <div className="field"><label htmlFor="teks-soal">Jawaban Claude</label><textarea id="teks-soal" name="teks" rows={8} required /></div>
+                  </ActionForm>
+                </details>
+              ) : null}
+              {sets.length ? (
+                <ul className="list-plain" style={{ gap: 8 }}>
+                  {sets.map((st) => (
+                    <li key={st.id} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--line)', paddingBottom: 8 }}>
+                      <span><strong>{st.judul}</strong><br /><span className="t-body-sm muted">{JENIS[st.jenis]} · semester {st.semester} · {st.soal.length} soal · skor maks. {totalSkor(st)}</span></span>
+                      <span className="row" style={{ gap: 8 }}>
+                        <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=naskah&set=${st.id}`}>Naskah</a>
+                        <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=kisi&set=${st.id}`}>Kisi-kisi & kunci</a>
+                        <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=qti&set=${st.id}`}>QTI Canvas</a>
+                        {mine ? <form action={deleteSoal}><input type="hidden" name="id" value={k.id} /><input type="hidden" name="set" value={st.id} /><button className="btn btn-danger" type="submit" aria-label={`Hapus ${st.judul}`}>Hapus</button></form> : null}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="t-body-sm muted">Belum ada set soal.</p>}
+            </>
           )}
         </section>
 

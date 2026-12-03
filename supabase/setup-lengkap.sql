@@ -1,6 +1,6 @@
 -- RUPA EDU — penyiapan database lengkap (dibuat otomatis oleh scripts/build-setup-sql.mjs; jangan diedit langsung).
 -- Jalankan SEKALI di proyek Supabase yang masih kosong: SQL Editor → New query → tempel semua isi berkas ini → Run.
--- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, 20261201000008_keamanan.sql, 20261201000009_moderasi_tantangan.sql, 20261201000010_nusantara.sql, 20261201000011_paket_claude.sql, 20261202000012_administrasi_guru.sql, 20261202000013_kop_cp.sql, seed.sql
+-- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, 20261201000008_keamanan.sql, 20261201000009_moderasi_tantangan.sql, 20261201000010_nusantara.sql, 20261201000011_paket_claude.sql, 20261202000012_administrasi_guru.sql, 20261202000013_kop_cp.sql, 20261203000014_asesmen_nilai.sql, seed.sql
 
 -- ===== 20261127000001_foundation.sql =====
 -- RUPA EDU — Tahap 1: fondasi identitas, peran, sekolah (tenant), kelas, audit, konten publik.
@@ -2461,6 +2461,20 @@ Mata pelajaran Seni dan Budaya berfokus pada kemampuan seseorang untuk merespons
 Pembelajaran seni rupa mendorong terbentuknya Profil Pelajar Pancasila melalui pembiasaan berpikir terbuka, kreatif, apresiatif, empatik, menghargai kearifan lokal dan kebinekaan global, mengolah rasa, serta mengembangkan nilai estetika, logika, dan etika. Pembelajaran seni rupa memberikan pengalaman mengamati, menikmati keindahan, dan mengalami proses refleksi diri untuk diekspresikan menjadi karya seni rupa yang berdampak bagi diri, lingkungan, maupun masyarakat.$cp$,
   $cp$Dokumen CP Fase F Seni Rupa dari SMA Alfa Centauri, berjudul "Keputusan Kepala BSKAP Nomor 032/H/KR/2024" (diterima 2 Des 2026); belum dicocokkan dengan Keputusan Kepala BSKAP Nomor 046/H/KR/2025$cp$, null, false, null)
 on conflict (mapel, fase) do nothing;
+
+-- ===== 20261203000014_asesmen_nilai.sql =====
+-- Administrasi Guru gelombang 3–4: bank soal (harian, sumatif, STS, SAS), nilai dari Canvas, dan tautan rombel ke kelas RUPA.
+-- Semua disimpan di Data Kelas milik guru, sehingga mengikuti RLS teaching_assignments:
+-- hanya pemilik yang menulis; pemilik dan admin sekolahnya yang membaca (supervisi).
+alter table public.teaching_assignments
+  add column if not exists asesmen jsonb not null default '[]'::jsonb
+    check (jsonb_typeof(asesmen) = 'array' and jsonb_array_length(asesmen) <= 40 and pg_column_size(asesmen) < 900000),
+  add column if not exists nilai_canvas jsonb not null default '[]'::jsonb
+    check (jsonb_typeof(nilai_canvas) = 'array' and jsonb_array_length(nilai_canvas) <= 40 and pg_column_size(nilai_canvas) < 900000),
+  add column if not exists kelas_lms jsonb not null default '{}'::jsonb
+    check (jsonb_typeof(kelas_lms) = 'object' and pg_column_size(kelas_lms) < 20000);
+
+grant update (asesmen, nilai_canvas, kelas_lms) on public.teaching_assignments to authenticated;
 
 -- ===== seed.sql (12 artikel demo) =====
 -- DIBUAT OTOMATIS oleh scripts/build-seed-sql.mjs dari src/content/demo-items.json. Jangan diedit manual.

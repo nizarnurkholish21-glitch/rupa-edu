@@ -164,6 +164,16 @@ Lingkup: guru Seni Rupa SMA Alfa Centauri; sekolah lain dibuka super admin. Migr
 | LKPD (Word): satu bagian per pertemuan, isian nama/kelas/tanggal, tujuan, alat, langkah kerja, ruang berkarya, refleksi, kriteria yang dinilai | Teruji (unit) · dirender dan diperiksa visual | Langkah dari instruksi paket; bila tidak ada, dari kolom LKPD rancangan |
 | Daftar modul di halaman Data Kelas dengan tombol Modul Ajar dan LKPD | Teruji (typecheck/build) · **Belum diuji dengan akun sungguhan** | RLS: hanya modul milik guru yang bisa diunduh |
 
+## Administrasi Guru · gelombang 3 Soal Harian, Sumatif, STS, SAS (3 Des 2026) — teruji otomatis, uji manual menunggu
+
+| Fitur | Status | Catatan |
+|---|---|---|
+| Paket soal untuk Claude: pilih jenis, semester, TP, jumlah PG/BS/isian/uraian, waktu | Teruji (unit prompt) | Bawaan per jenis: harian 10/5/0/2, sumatif 15/5/5/3, STS 25/5/5/5, SAS 30/5/5/5 |
+| Tempel RUPA-SOAL: kunci divalidasi ketat (PG wajib huruf, uraian wajib pedoman); TP asing dicatat; maks. 40 set per Data Kelas | Teruji (unit + database: hanya pemilik menulis, admin sekolah membaca) | Perlu SQL migrasi 14; tanpa itu halaman menampilkan pemberitahuan, tidak rusak |
+| Naskah soal (Word, tanpa kunci, dikelompokkan PG → B/S → isian → uraian) | Teruji (unit) | |
+| Kisi-kisi, kunci, pembahasan, pedoman penskoran, sebaran per TP & level (Word) | Teruji (unit) | |
+| QTI untuk Canvas (New Quizzes), termasuk uraian (essay) dengan poin sesuai skor | Teruji (unit: XML valid) · **Belum diimpor ke Canvas sungguhan** | Harian: kesempatan tak terbatas; sumatif/STS/SAS: 1 kesempatan |
+
 ## Paket Claude → Canvas (permintaan pemilik 1 Des 2026) — teruji otomatis; impor Canvas lolos uji manual pemilik 3 Des 2026
 
 Migrasi `20261201000011_paket_claude.sql` (kolom `paket`, `applied` di `lesson_plans`; policy lama berlaku). `tests/db/modul.test.ts` 4 kasus; `tests/unit/paket.test.ts` 16 tes.

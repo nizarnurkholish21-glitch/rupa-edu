@@ -3,6 +3,7 @@ import { bahanKelas } from '@/lib/administrasi/data';
 import { DOKUMEN, namaBerkas, semuaZip } from '@/lib/administrasi/docx';
 import { lkpdDoc, modulAjarDoc } from '@/lib/administrasi/modul';
 import { readPaket } from '@/lib/modul/paket';
+import { kisiDoc, naskahDoc, readSoalSets, soalQti } from '@/lib/administrasi/soal';
 import { Plan } from '@/lib/modul/types';
 import { createServerSupabase } from '@/lib/supabase/server';
 
@@ -36,6 +37,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const bytes = d === 'modul' ? await modulAjarDoc(x.bahan, src) : await lkpdDoc(x.bahan, src);
     const nama = `${d === 'modul' ? 'Modul Ajar' : 'LKPD'} ${src.title}`.slice(0, 90);
     return new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': DOCX, 'content-disposition': disp(namaBerkas(nama, x.bahan)), 'cache-control': 'no-store' } });
+  }
+  if (d === 'naskah' || d === 'kisi' || d === 'qti') {
+    const { data: row, error } = await db.from('teaching_assignments').select('asesmen').eq('id', id).maybeSingle();
+    if (error) return new NextResponse('Bank soal belum aktif: jalankan SQL migrasi 14 di Supabase.', { status: 503 });
+    const set = readSoalSets(row?.asesmen).find((z) => z.id === url.searchParams.get('set'));
+    if (!set) return new NextResponse('Set soal tidak ditemukan', { status: 404 });
+    if (d === 'qti') {
+      const bytes = await soalQti(id, set);
+      return new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': 'application/zip', 'content-disposition': disp(`QTI ${set.judul}.zip`.replace(/[\\/:*?"<>|]/g, '')), 'cache-control': 'no-store' } });
+    }
+    const bytes = d === 'naskah' ? await naskahDoc(x.bahan, set) : await kisiDoc(x.bahan, set, x.bahan.rencana?.tp ?? []);
+    return new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': DOCX, 'content-disposition': disp(namaBerkas(`${d === 'naskah' ? 'Naskah' : 'Kisi-kisi dan Kunci'} ${set.judul}`.slice(0, 100), x.bahan)), 'cache-control': 'no-store' } });
   }
   const doc = DOKUMEN.find((z) => z.kode === d);
   if (!doc) return new NextResponse('Dokumen tidak dikenal', { status: 404 });

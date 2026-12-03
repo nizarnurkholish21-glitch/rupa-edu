@@ -19,7 +19,7 @@ const field = (k: string, v: string | number) => `<qtimetadatafield><fieldlabel>
 const mat = (html: string) => `<material><mattext texttype="text/html">${esc(html)}</mattext></material>`;
 const p = (t: string) => `<p>${esc(t).replace(/\n/g, '<br/>')}</p>`;
 
-function itemXml(s: SoalNorm, ident: string, n: number): string {
+export function itemXml(s: SoalNorm, ident: string, n: number, points = 1): string {
   const type = s.jenis === 'pilihan_ganda' ? 'multiple_choice_question' : s.jenis === 'benar_salah' ? 'true_false_question' : 'short_answer_question';
   const answers = s.jenis === 'pilihan_ganda' ? s.pilihan : s.jenis === 'benar_salah' ? ['Benar', 'Salah'] : [];
   const aid = (i: number) => String(1000 + i);
@@ -29,12 +29,30 @@ function itemXml(s: SoalNorm, ident: string, n: number): string {
     : `<response_lid ident="response1" rcardinality="Single"><render_choice>${answers.map((a, i) => `<response_label ident="${aid(i)}"><material><mattext texttype="text/plain">${esc(a)}</mattext></material></response_label>`).join('')}</render_choice></response_lid>`;
   const fb = s.pembahasan ? '<respcondition continue="Yes"><conditionvar><other/></conditionvar><displayfeedback feedbacktype="Response" linkrefid="general_fb"/></respcondition>' : '';
   const cond = s.jenis === 'isian' ? (s.kunci as string[]).map((k) => `<varequal respident="response1">${esc(k)}</varequal>`).join('') : `<varequal respident="response1">${correct}</varequal>`;
-  return `<item ident="${ident}" title="Soal ${n}"><itemmetadata><qtimetadata>${field('question_type', type)}${field('points_possible', 1)}${field('original_answer_ids', answers.map((_, i) => aid(i)).join(','))}</qtimetadata></itemmetadata>`
+  return `<item ident="${ident}" title="Soal ${n}"><itemmetadata><qtimetadata>${field('question_type', type)}${field('points_possible', points)}${field('original_answer_ids', answers.map((_, i) => aid(i)).join(','))}</qtimetadata></itemmetadata>`
     + `<presentation>${mat(`<div>${p(s.soal)}</div>`)}${presentation}</presentation>`
     + `<resprocessing><outcomes><decvar maxvalue="100" minvalue="0" varname="SCORE" vartype="Decimal"/></outcomes>${fb}<respcondition continue="No"><conditionvar>${cond}</conditionvar><setvar action="Set" varname="SCORE">100</setvar></respcondition></resprocessing>`
     + (s.pembahasan ? `<itemfeedback ident="general_fb"><flow_mat>${mat(p(s.pembahasan))}</flow_mat></itemfeedback>` : '')
     + '</item>';
 }
+
+/** Soal uraian (essay_question): dinilai guru; pedoman penskoran tampil sebagai umpan balik setelah dinilai. */
+export function essayItemXml(soal: string, pedoman: string, ident: string, n: number, points: number): string {
+  return `<item ident="${ident}" title="Soal ${n}"><itemmetadata><qtimetadata>${field('question_type', 'essay_question')}${field('points_possible', points)}${field('original_answer_ids', '')}</qtimetadata></itemmetadata>`
+    + `<presentation>${mat(`<div>${p(soal)}</div>`)}<response_str ident="response1" rcardinality="Single"><render_fib><response_label ident="answer1" rshuffle="No"/></render_fib></response_str></presentation>`
+    + `<resprocessing><outcomes><decvar maxvalue="100" minvalue="0" varname="SCORE" vartype="Decimal"/></outcomes>${pedoman ? '<respcondition continue="No"><conditionvar><other/></conditionvar><displayfeedback feedbacktype="Response" linkrefid="general_fb"/></respcondition>' : ''}</resprocessing>`
+    + (pedoman ? `<itemfeedback ident="general_fb"><flow_mat>${mat(p(pedoman))}</flow_mat></itemfeedback>` : '')
+    + '</item>';
+}
+
+/** Dokumen QTI dari butir yang sudah jadi (dipakai bank soal Administrasi Guru). */
+export function assessmentFromItems(ident: string, title: string, items: string[], maxAttempts: number): string {
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<questestinterop xmlns="http://www.imsglobal.org/xsd/ims_qtiasiv1p2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/ims_qtiasiv1p2 http://www.imsglobal.org/xsd/ims_qtiasiv1p2p1.xsd">'
+    + `<assessment ident="${ident}" title="${esc(title)}"><qtimetadata>${field('cc_maxattempts', maxAttempts)}</qtimetadata><section ident="root_section">`
+    + items.join('') + '</section></assessment></questestinterop>\n';
+}
+export const qtiId = id;
+export const qtiManifest = (ident: string, title: string, resources: string[]) => `${MANIFEST_OPEN(ident, title)}<organizations/><resources>${resources.join('')}</resources></manifest>\n`;
 
 export function assessmentXml(ident: string, title: string, soal: SoalNorm[], maxAttempts: number): string {
   return '<?xml version="1.0" encoding="UTF-8"?>\n<questestinterop xmlns="http://www.imsglobal.org/xsd/ims_qtiasiv1p2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/ims_qtiasiv1p2 http://www.imsglobal.org/xsd/ims_qtiasiv1p2p1.xsd">'
