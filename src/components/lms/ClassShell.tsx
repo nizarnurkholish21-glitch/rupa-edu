@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { ClassRow } from '@/lib/lms/queries';
 
 export const TABS = [
-  { id: 'beranda', label: 'Beranda' }, { id: 'tugas', label: 'Tugas' }, { id: 'kuis', label: 'Kuis' },
+  { id: 'beranda', label: 'Beranda' }, { id: 'tugas', label: 'Tugas' }, { id: 'kuis', label: 'Kuis' }, { id: 'arena', label: 'Arena' },
   { id: 'kalender', label: 'Kalender' }, { id: 'absensi', label: 'Absensi' }, { id: 'nilai', label: 'Nilai' }, { id: 'anggota', label: 'Anggota' },
 ] as const;
 export type TabId = (typeof TABS)[number]['id'];

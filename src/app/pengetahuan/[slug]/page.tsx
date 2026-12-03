@@ -33,6 +33,15 @@ export default async function PengetahuanPage({ params }: Props) {
           </div>
           <h1 className="t-heading-1" style={{ marginTop: 16 }}>{item.title}</h1>
           <p className="t-title" style={{ marginTop: 16, fontWeight: 400 }}>{item.summary}</p>
+          {item.image_url && item.image_page && item.image_alt ? (
+            <figure style={{ margin: '24px 0 0' }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- gambar Commons dari luar; ukuran mengikuti lebar kolom */}
+              <img src={item.image_url} alt={item.image_alt} loading="lazy" style={{ width: '100%', maxHeight: 480, objectFit: 'cover', borderRadius: 12 }} />
+              <figcaption className="t-body-sm muted" style={{ marginTop: 6 }}>
+                Foto: {item.image_author}, <a href={item.image_page} rel="noopener noreferrer">Wikimedia Commons</a>, {item.image_license}.
+              </figcaption>
+            </figure>
+          ) : null}
           {item.region || item.culture_category ? <p className="t-body-sm muted" style={{ marginTop: 8 }}>Warna Nusantara{item.culture_category ? ` · ${CULTURE_LABEL[item.culture_category] ?? item.culture_category}` : ''}{item.region ? ` · ${item.region}` : ''}</p> : null}
           {item.body ? item.body.split(/\n{2,}/).map((p, i) => <p key={i} style={{ marginTop: 16 }}>{p}</p>) : null}
 

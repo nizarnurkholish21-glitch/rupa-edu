@@ -46,3 +46,9 @@ export function integrations(): Integration[] {
     },
   ];
 }
+
+/** Kontak penanggung jawab data (kebijakan privasi, formulir persetujuan). Diisi pemilik lewat environment variable. */
+export function kontakData(): { nama: string; email: string } | null {
+  const nama = process.env.KONTAK_DATA_NAMA?.trim(), email = process.env.KONTAK_DATA_EMAIL?.trim();
+  return nama && email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? { nama: nama.slice(0, 120), email: email.slice(0, 200) } : null;
+}

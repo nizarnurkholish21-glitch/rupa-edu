@@ -86,7 +86,7 @@ describe('Administrasi Guru', () => {
 
   it('CP resmi: hanya super admin menulis; semua pengguna login membaca; sumber wajib', async () => {
     const r = await as(pool, U.super, async (c) => {
-      const ins = (s: string) => attempt(c, `insert into public.cp_reference (mapel, fase, kelas, capaian_umum, elemen, sumber) values ('seni_rupa', 'E', 'X', 'Pada akhir fase E murid mampu ...', '[]', $1)`, [s]);
+      const ins = (s: string) => attempt(c, `insert into public.cp_reference (mapel, fase, kelas, capaian_umum, elemen, sumber) values ('seni_rupa', 'D', 'VII–IX', 'Pada akhir fase D murid mampu ...', '[]', $1)`, [s]);
       const out: Record<string, unknown> = { tanpaSumber: await ins('x'), ok: await ins('Keputusan Kepala BSKAP 046/H/KR/2025, Lampiran II') };
       for (const [k, u] of Object.entries(ROLES)) {
         await sw(c, u);
@@ -96,13 +96,17 @@ describe('Administrasi Guru', () => {
       return out;
     });
     expect(String(r.tanpaSumber)).toMatch(/check constraint/);
-    expect(r).toMatchObject({ ok: 1, adminABaca: 2, guruA1Baca: 2, siswaBaca: 2, adminAUbah: 0, guruA1Ubah: 0, siswaUbah: 0, waliUbah: 0, guruBUbah: 0 });
+    expect(r).toMatchObject({ ok: 1, adminABaca: 3, guruA1Baca: 3, siswaBaca: 3, adminAUbah: 0, guruA1Ubah: 0, siswaUbah: 0, waliUbah: 0, guruBUbah: 0 });
   });
 
-  it('CP Fase F dari dokumen sekolah termuat, belum ditandai diperiksa, sumber menyebut dokumen asalnya', async () => {
-    const r = await as(pool, U.guruA1, async (c) => (await c.query(`select diperiksa, sumber, jsonb_array_length(elemen) n, elemen->4->>'nama' e5 from public.cp_reference where fase = 'F'`)).rows[0]);
-    expect(r).toMatchObject({ diperiksa: false, n: 5, e5: 'Berdampak (Impacting)' });
-    expect(r.sumber).toMatch(/032\/H\/KR\/2024.*046\/H\/KR\/2025/);
+  it('CP Fase F dari Panduan Guru XII Edisi Revisi 2025 (046/H/KR/2025); Fase E dari dokumen sekolah; keduanya belum diperiksa', async () => {
+    const q = `select fase, diperiksa, sumber, halaman, jsonb_array_length(elemen) n, elemen->4->>'nama' e5, elemen->0->>'deskripsi' d1 from public.cp_reference where fase in ('E','F') order by fase`;
+    const [e, f] = await as(pool, U.guruA1, async (c) => (await c.query(q)).rows);
+    expect(f).toMatchObject({ diperiksa: false, n: 5, e5: 'Berdampak (Impacting)', halaman: '9–10' });
+    expect(f.sumber).toMatch(/046\/H\/KR\/2025/);
+    expect(f.d1).toMatch(/mengembangkan unsur rupa dan prinsip desain/);
+    expect(e).toMatchObject({ diperiksa: false, n: 5, e5: 'Berdampak (Impacting)' });
+    expect(e.sumber).toMatch(/32 Tahun 2024.*046\/H\/KR\/2025/);
   });
 
   it('kop: warna & akreditasi tersimpan; cap waktu diperbarui oleh database', async () => {

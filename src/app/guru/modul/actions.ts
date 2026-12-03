@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { wibInputToIso } from '@/lib/lms/format';
+import { KARYA } from '@/lib/modul/karya';
 import { extractSubbab, faseOf, generatePlan, romanGrade } from '@/lib/modul/generate';
 import { lessonBody, rupaKey } from '@/lib/modul/lesson';
 import { canvaEmbed, isCanvaShort, mergePaket, normalizeCanva, parsePaket, readPaket } from '@/lib/modul/paket';
@@ -38,8 +39,9 @@ export async function createPlan(_p: FormState, fd: FormData): Promise<FormState
   const plan = generatePlan({
     buku: String(book?.title ?? ''), bab: String(ch.title), halaman: ps.length ? `${lbl(ch.start_index)}–${lbl(ch.end_index)}` : '',
     penerbit: String(book?.publisher ?? ''), tahun: book?.year ? String(book.year) : '', subbab: extractSubbab(ps.map((p) => p.content)),
-    pertemuan: n, karya: str(fd, 'karya') || 'gambar', fase: str(fd, 'fase') || faseOf(grade), kelas: str(fd, 'kelas') || romanGrade(grade),
-    semester: str(fd, 'semester') || (book?.semester ? String(book.semester) : ''), mapel: String(book?.subject ?? 'Seni Rupa'),
+    pertemuan: n, karya: KARYA.some((k) => k.id === str(fd, 'karya')) ? str(fd, 'karya') : 'gambar',
+    fase: /^[A-F]$/.test(str(fd, 'fase')) ? str(fd, 'fase') : faseOf(grade), kelas: /^(I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)$/.test(str(fd, 'kelas')) ? str(fd, 'kelas') : romanGrade(grade),
+    semester: (/^[12]$/.test(str(fd, 'semester')) ? str(fd, 'semester') : '') || (book?.semester ? String(book.semester) : ''), mapel: String(book?.subject ?? 'Seni Rupa'),
     sekolah: school?.school_name ?? '', penyusun: user.displayName, jp, menit, tahunAjaran: str(fd, 'tahun_ajaran'),
   });
   const { data, error } = await db.from('lesson_plans').insert({ title: `${ch.title} · ${String(book?.title ?? '')}`.slice(0, 200), data: plan, book_id: ch.book_id, chapter_id: ch.id }).select('id').single();

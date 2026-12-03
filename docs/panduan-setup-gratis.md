@@ -97,6 +97,9 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | 2 Des 2026 | `supabase/migrations/20261202000013_kop_cp.sql` | Kop mengikuti contoh sekolah (akreditasi, warna) + CP Fase F Seni Rupa |
 | 3 Des 2026 | `supabase/migrations/20261203000014_asesmen_nilai.sql` | Bank soal (harian, sumatif, STS, SAS), nilai dari Canvas, dan tautan rombel ke kelas RUPA |
 | 4 Des 2026 | `supabase/migrations/20261204000015_nusantara_isi.sql` | Isi Warna Nusantara: 75 entri dari 38 provinsi + nasional (aman dijalankan meski migrasi 10 terlewat) |
+| 3 Des 2026 | `supabase/migrations/20261204000016_cp_fase_e_f.sql` | CP Seni Rupa Fase E (dokumen sekolah) dan Fase F (Panduan Guru XII Edisi Revisi 2025, mengutip 046/H/KR/2025) |
+| 4 Des 2026 | `supabase/migrations/20261204000017_arena_kelas.sql` | Arena kelas: set soal buatan guru |
+| 4 Des 2026 | `supabase/migrations/20261204000018_gambar_berlisensi.sql` | Kolom foto berlisensi terbuka (Wikimedia Commons) untuk entri Nusantara |
 
 Jalankan berurutan dari atas; masing-masing hanya sekali.
 
@@ -144,3 +147,7 @@ Lalu login di `/masuk` dengan `guru@demo.rupa.edu`, `siswa1@demo.rupa.edu`, dan 
 | Supabase Free | Database 500 MB, proyek dijeda setelah 1 minggu tidak aktif, tanpa backup otomatis ([harga](https://supabase.com/pricing)) |
 
 Jika proyek Supabase dijeda, buka dashboard Supabase dan klik **Restore**. Sebelum ada data siswa sungguhan atau transaksi, tinjau ulang paket bersama mitra teknis dan konsultan hukum.
+
+## Kontak penanggung jawab data (untuk uji coba)
+
+Di Vercel → Project → Settings → Environment Variables, tambahkan `KONTAK_DATA_NAMA` (nama Anda) dan `KONTAK_DATA_EMAIL` (surel Anda), lalu Redeploy. Keduanya tampil di `/privasi` dan formulir persetujuan wali. Bila kosong, halaman menampilkan "belum dikonfigurasi". Daftar periksa uji coba lengkap ada di `docs/uji-coba-kelas.md`.

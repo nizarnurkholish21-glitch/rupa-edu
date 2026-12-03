@@ -1,10 +1,15 @@
 'use client';
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { rng, shuffle, type Level } from '@/lib/artlab/common';
 import {
   KATA_TTS, MOTIF, MOTIF_CIRI, MOTIF_LABEL, SET_KELOMPOK, SET_URUT, cekUrut, kartuMemori, kataDariPilihan, nilaiJawaban, paketSoal, susunCariKata, susunTts, type Motif,
 } from '@/lib/artlab/arena';
 import { LabFrame } from './LabFrame';
+import type { KataTts, SetKelompok, SetUrut, Soal } from '@/lib/artlab/arena';
+
+/** Bank soal pengganti (set buatan guru untuk kelasnya). Kosong = memakai isi bawaan. */
+export interface BankArena { soal?: Soal[]; pasangan?: { a: string; b: string; level: Level[] }[]; kelompok?: SetKelompok[]; urut?: SetUrut[]; kata?: KataTts[] }
+const BankCtx = createContext<BankArena>({});
 
 const seedBaru = () => 1 + Math.floor(Math.random() * 1e9);
 /** Benih acak dibuat setelah halaman tampil di peramban, agar HTML server dan klien sama (tanpa galat hidrasi). */
@@ -17,7 +22,8 @@ const kotakHuruf: CSSProperties = { width: 34, height: 34, display: 'grid', plac
 const BATAS = 15;
 function KuisKilat({ level, record }: P) {
   const [seed] = useSeed();
-  const soal = useMemo(() => paketSoal(rng(seed), level, 8), [seed, level]);
+  const bank = useContext(BankCtx);
+  const soal = useMemo(() => paketSoal(rng(seed), level, bank.soal ? Math.min(30, bank.soal.length) : 8, bank.soal), [seed, level, bank.soal]);
   const [i, setI] = useState(0);
   const [skor, setSkor] = useState(0);
   const [beruntun, setBeruntun] = useState(0);
@@ -77,9 +83,10 @@ function KuisKilat({ level, record }: P) {
 
 /* ---------- 2. Kartu memori ---------- */
 function Memori({ level, record }: P) {
-  const pasang = level === 'sd' ? 4 : 6;
+  const bank = useContext(BankCtx);
+  const pasang = bank.pasangan ? Math.min(bank.pasangan.length, 8) : level === 'sd' ? 4 : 6;
   const [seed] = useSeed();
-  const kartu = useMemo(() => kartuMemori(rng(seed), level, pasang), [seed, level, pasang]);
+  const kartu = useMemo(() => kartuMemori(rng(seed), level, pasang, bank.pasangan), [seed, level, pasang, bank.pasangan]);
   const [buka, setBuka] = useState<number[]>([]);
   const [cocok, setCocok] = useState<number[]>([]);
   const [langkah, setLangkah] = useState(0);
@@ -115,7 +122,7 @@ function Memori({ level, record }: P) {
 
 /* ---------- 3. Kelompokkan ---------- */
 function Kelompokkan({ level, record }: P) {
-  const sets = SET_KELOMPOK.filter((s) => s.level.includes(level));
+  const sets = (useContext(BankCtx).kelompok ?? SET_KELOMPOK).filter((s) => s.level.includes(level));
   const [si, setSi] = useState(0);
   const s = sets[si % sets.length]!;
   const [seed] = useSeed();
@@ -149,7 +156,7 @@ function Kelompokkan({ level, record }: P) {
 
 /* ---------- 4. Urutkan ---------- */
 function Urutkan({ level, record }: P) {
-  const sets = SET_URUT.filter((s) => s.level.includes(level));
+  const sets = (useContext(BankCtx).urut ?? SET_URUT).filter((s) => s.level.includes(level));
   const [si, setSi] = useState(0);
   const s = sets[si % sets.length]!;
   const [seed] = useSeed();
@@ -182,7 +189,8 @@ function Urutkan({ level, record }: P) {
 /* ---------- 5. Teka-teki silang ---------- */
 function Tts({ level, record }: P) {
   const [seed, setSeed] = useSeed();
-  const t = useMemo(() => susunTts(rng(seed), KATA_TTS.filter((k) => k.level.includes(level)), level === 'sd' ? 5 : 7), [seed, level]);
+  const bankKata = useContext(BankCtx).kata;
+  const t = useMemo(() => susunTts(rng(seed), (bankKata ?? KATA_TTS).filter((k) => k.level.includes(level)), bankKata ? 8 : level === 'sd' ? 5 : 7), [seed, level, bankKata]);
   const sel = useMemo(() => {
     const m = new Map<string, { h: string; no?: number }>();
     for (const p of t.kotak) for (let i = 0; i < p.kata.length; i++) {
@@ -245,7 +253,8 @@ function Tts({ level, record }: P) {
 function CariKata({ level, record }: P) {
   const ukuran = level === 'sd' ? 8 : 10;
   const [seed, setSeed] = useSeed();
-  const daftar = useMemo(() => shuffle(rng(seed), KATA_TTS.filter((k) => k.level.includes(level) && k.kata.length <= ukuran)).slice(0, level === 'sd' ? 5 : 7).map((k) => k.kata), [seed, level, ukuran]);
+  const bankKata = useContext(BankCtx).kata;
+  const daftar = useMemo(() => shuffle(rng(seed), (bankKata ?? KATA_TTS).filter((k) => k.level.includes(level) && k.kata.length <= ukuran)).slice(0, bankKata ? 8 : level === 'sd' ? 5 : 7).map((k) => k.kata), [seed, level, ukuran, bankKata]);
   const s = useMemo(() => susunCariKata(rng(seed + 1), daftar, ukuran), [seed, daftar, ukuran]);
   const [awal, setAwal] = useState<[number, number] | null>(null);
   const [temu, setTemu] = useState<string[]>([]);
@@ -330,10 +339,11 @@ export const ARENA = {
 } as const;
 export type ArenaSlug = keyof typeof ARENA;
 
-export function Arena({ game }: { game: ArenaSlug }) {
+export function Arena({ game, bank, judul, lab }: { game: ArenaSlug; bank?: BankArena; judul?: string; lab?: string }) {
   const g = ARENA[game];
   const C = g.C;
   const [siap, setSiap] = useState(false);
   useEffect(() => { setSiap(true); }, []);
-  return <LabFrame lab={game} goal={g.goal} steps={[...g.steps]} reflection={[...g.reflection]} total={g.total}>{(p) => (siap ? <C {...p} /> : <Memuat />)}</LabFrame>;
+  const total = bank ? 0 : g.total;
+  return <BankCtx.Provider value={bank ?? {}}><LabFrame lab={lab ?? game} goal={judul ? `${judul}. ${g.goal}` : g.goal} steps={[...g.steps]} reflection={[...g.reflection]} total={total} tanpaJenjang={Boolean(bank)}>{(p) => (siap ? <C {...p} /> : <Memuat />)}</LabFrame></BankCtx.Provider>;
 }

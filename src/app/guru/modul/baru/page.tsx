@@ -4,7 +4,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { ActionForm } from '@/components/lms/ActionForm';
 import { chapterOptions } from '@/lib/lms/queries';
-import { KARYA } from '@/lib/modul/karya';
+import { PilihanModul } from '@/components/modul/PilihanModul';
 import { createPlan } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -33,11 +33,8 @@ export default async function BaruModul() {
               <div className="field"><label htmlFor="jp">JP per pertemuan</label><select id="jp" name="jp" defaultValue="1">{[1, 2, 3].map((n) => <option key={n} value={n}>{n} JP</option>)}</select></div>
               <div className="field"><label htmlFor="menit">Menit per JP</label><select id="menit" name="menit" defaultValue="40">{[35, 40, 45].map((n) => <option key={n} value={n}>{n} menit</option>)}</select></div>
             </div>
-            <div className="field"><label htmlFor="karya">Karya akhir bab</label><select id="karya" name="karya" defaultValue="gambar">{KARYA.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></div>
+            <PilihanModul />
             <div className="row">
-              <div className="field"><label htmlFor="fase">Fase (kosongkan = dari buku)</label><input id="fase" name="fase" maxLength={2} placeholder="D" /></div>
-              <div className="field"><label htmlFor="kelas">Kelas</label><input id="kelas" name="kelas" maxLength={10} placeholder="VII" /></div>
-              <div className="field"><label htmlFor="semester">Semester</label><input id="semester" name="semester" maxLength={10} placeholder="1" /></div>
               <div className="field"><label htmlFor="tahun_ajaran">Tahun ajaran</label><input id="tahun_ajaran" name="tahun_ajaran" defaultValue={ta} maxLength={20} /></div>
             </div>
             <p className="hint">Tanpa AI: isinya kerangka dan templat baku yang wajib Anda tinjau dan lengkapi (terutama CP, kesiapan murid, dan perangkat tiap pertemuan).</p>

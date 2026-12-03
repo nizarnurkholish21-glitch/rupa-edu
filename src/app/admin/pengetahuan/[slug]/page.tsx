@@ -15,7 +15,11 @@ export default async function EditItem({ params }: { params: Promise<{ slug: str
   if (!user || !isStaff(user)) redirect('/ruang');
   const { slug } = await params;
   const db = await createServerSupabase();
-  const { data } = await db.from('public_items').select('slug,title,summary,body,kind,topics,min_grade,source_name,source_url,license,region,culture_category,extra_sources,image_credit,published').eq('slug', slug).maybeSingle();
+  const dasar = 'slug,title,summary,body,kind,topics,min_grade,source_name,source_url,license,region,culture_category,extra_sources,image_credit,published';
+  const q = (cols: string) => db.from('public_items').select(cols).eq('slug', slug).maybeSingle();
+  let r = await q(`${dasar},image_url,image_page,image_author,image_license,image_alt`);
+  if (r.error) r = await q(dasar); // migrasi 18 belum dijalankan
+  const data = r.data as unknown as ItemFormValue | null;
   if (!data) notFound();
   return (
     <>

@@ -13,7 +13,8 @@ import { mingguSemester } from '@/lib/administrasi/kalender';
 import { alokasi } from '@/lib/administrasi/perencanaan';
 import { perencanaanPrompt } from '@/lib/administrasi/prompt';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { deleteImpor, deleteKelas, deleteSoal, importCanvas, saveKelas, saveKelasLms, savePerencanaan, saveSoal } from '../../actions';
+import { deleteImpor, deleteKelas, deleteSoal, importCanvas, muatTpSekolah, saveKelas, saveKelasLms, savePerencanaan, saveSoal } from '../../actions';
+import { isTingkatSma, TP_SEKOLAH } from '@/lib/administrasi/referensi-sekolah';
 import { readImpor } from '@/lib/administrasi/nilai';
 import { TEMPLATE_KELAS } from '@/lib/administrasi/kelasdoc';
 import { JENIS, LEVEL, readSoalSets, soalPrompt, totalSkor, type Jenis } from '@/lib/administrasi/soal';
@@ -115,6 +116,16 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
               <h2 id="l1" className="t-heading-2">1. Salin paket untuk Claude</h2>
               <p className="t-body-sm muted">Paket berisi CP resmi, data kelas, dan JP tersedia per semester. Buka percakapan baru di Claude, tempel paket, jawab pertanyaannya bila ada.</p>
               <CopyBox text={prompt} label="Paket penyusunan TP & ATP" button="Salin paket" />
+              {isTingkatSma(k.tingkat) ? (
+                <details className="panel">
+                  <summary>Atau muat TP dari ATP dan Prota sekolah (kelas {k.tingkat}, {TP_SEKOLAH[k.tingkat].length} TP)</summary>
+                  <p className="t-body-sm">TP disalin dari dokumen perangkat sekolah. Dokumen itu masih mengacu CP 032/H/KR/2024; cocokkan dengan CP 046/H/KR/2025 yang dimuat di atas. Memuat akan <strong>menggantikan</strong> TP yang sudah tersimpan.</p>
+                  <ol className="t-body-sm">{TP_SEKOLAH[k.tingkat].map((t) => <li key={t.kode}><strong>{t.kode}</strong> {t.materi.split(':')[0]} · smt {t.semester} · {t.jp} JP</li>)}</ol>
+                  <ActionForm action={muatTpSekolah} submit="Muat TP sekolah" pendingLabel="Memuat…">
+                    <input type="hidden" name="id" value={k.id} /><input type="hidden" name="tingkat" value={k.tingkat} />
+                  </ActionForm>
+                </details>
+              ) : null}
             </section>
             <section className="card stack" style={{ marginTop: 24 }} aria-labelledby="l2">
               <h2 id="l2" className="t-heading-2">2. Tempel jawaban Claude</h2>

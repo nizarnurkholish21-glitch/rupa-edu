@@ -54,13 +54,12 @@ export async function getPublicItem(slug: string): Promise<KnowledgeItem | null>
   if (!/^[a-z0-9-]{2,120}$/.test(slug)) return null;
   if (supabaseConfig()) {
     const supabase = await createServerSupabase();
-    const { data } = await supabase
-      .from('public_items')
-      .select('slug,title,summary,body,kind,topics,min_grade,source_name,source_url,license,is_demo,region,culture_category,extra_sources,image_credit')
-      .eq('slug', slug)
-      .eq('published', true)
-      .maybeSingle();
-    if (data) return data as KnowledgeItem;
+    const dasar = 'slug,title,summary,body,kind,topics,min_grade,source_name,source_url,license,is_demo,region,culture_category,extra_sources,image_credit';
+    const q = (cols: string) => supabase.from('public_items').select(cols).eq('slug', slug).eq('published', true).maybeSingle();
+    // Kolom foto ada setelah migrasi 18; bila belum dijalankan, ambil tanpa foto.
+    let r = await q(`${dasar},image_url,image_page,image_author,image_license,image_alt`);
+    if (r.error) r = await q(dasar);
+    if (r.data) return r.data as unknown as KnowledgeItem;
   }
   return DEMO.find((i) => i.slug === slug) ?? null;
 }

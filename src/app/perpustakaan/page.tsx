@@ -9,6 +9,7 @@ import { supabaseConfig } from '@/lib/config';
 import { getCurrentUser, isStaff } from '@/lib/auth';
 import { bookSubtitle, LEVELS, listBooks, searchBooks, searchChapters, STATUS_LABEL } from '@/lib/library/queries';
 import { cleanQuery } from '@/lib/search';
+import { BACAAN_RESMI } from '@/lib/library/bacaan-resmi';
 
 export const metadata: Metadata = { title: 'Perpustakaan', description: 'Buku pelajaran dan panduan guru Seni Rupa, dapat dicari per bab lengkap dengan halaman dan sumbernya.', alternates: { canonical: '/perpustakaan' } };
 export const dynamic = 'force-dynamic';
@@ -100,6 +101,21 @@ export default async function PerpustakaanPage({ searchParams }: Props) {
             )}
           </>
         )}
+        {!q ? (
+          <section aria-labelledby="bacaan-resmi" style={{ marginTop: 48 }}>
+            <h2 id="bacaan-resmi" className="t-heading-2">Daftar bacaan resmi Kemendikdasmen</h2>
+            <p className="t-body-sm muted" style={{ marginTop: 4, maxWidth: '68ch' }}>Tautan langsung ke berkas PDF di laman Sistem Informasi Perbukuan Indonesia (SIBI). Berkas dibuka di situs Kementerian; isinya belum tentu sudah ada di Perpustakaan RUPA.</p>
+            <ul className="stack" style={{ listStyle: 'none', padding: 0, marginTop: 16, gap: 8 }}>
+              {BACAAN_RESMI.filter((x) => !jenjang || x.jenjang === jenjang).map((x) => (
+                <li key={x.url} className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'baseline' }}>
+                  <span className="badge badge-kind">{x.jenjang}</span>
+                  <a href={x.url} rel="noopener noreferrer" target="_blank">{x.judul}<span className="sr-only"> (PDF, membuka situs Kementerian di tab baru)</span></a>
+                  <span className="t-body-sm muted">{x.penulis}{x.tahun ? ` · ${x.tahun}` : ''} · PDF</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </main>
       <Footer />
     </>

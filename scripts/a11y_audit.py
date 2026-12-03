@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 AXE = open(os.path.join(os.path.dirname(__file__), '..', 'node_modules', 'axe-core', 'axe.min.js')).read()
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 BASE = os.environ.get('BASE', 'http://localhost:3118')
-PAGES = ['/art-lab/'+x for x in ['warna','perspektif','komposisi','pola','gelap-terang','racik-warna','cetak','anyaman','mozaik','proporsi','gambar-bentuk','lukis','permainan','panggung','kuis-kilat','kartu-memori','kelompokkan','urutkan','teka-teki-silang','cari-kata','tebak-motif']] + ['/', '/perpustakaan', '/art-lab', '/art-lab/warna', '/art-lab/batik', '/art-lab/poster', '/art-lab/patung', '/galeri', '/masuk', '/daftar', '/cakupan', '/nusantara', '/akun/keamanan']
+PAGES = ['/art-lab/'+x for x in ['warna','perspektif','komposisi','pola','gelap-terang','racik-warna','cetak','anyaman','mozaik','proporsi','gambar-bentuk','lukis','permainan','panggung','kuis-kilat','kartu-memori','kelompokkan','urutkan','teka-teki-silang','cari-kata','tebak-motif']] + ['/', '/perpustakaan', '/art-lab', '/art-lab/warna', '/art-lab/batik', '/art-lab/poster', '/art-lab/patung', '/galeri', '/masuk', '/daftar', '/cakupan', '/nusantara', '/privasi', '/panduan', '/panduan/guru', '/panduan/siswa', '/panduan/persetujuan-wali', '/desain-muda', '/seni-berdampak', '/akun/keamanan']
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])

@@ -19,6 +19,11 @@ export default function ArtLabPage() {
           Coba, amati, lalu buktikan sendiri. Setiap lab punya bagian jelajah, tantangan dengan umpan balik, dan refleksi.
           Pilih jenjang SD, SMP, atau SMA/SMK. Tidak perlu login, dan skor hanya tersimpan di perangkatmu.
         </p>
+        <p className="row fade-load" style={{ gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
+          <span className="t-body-sm muted">Jalur belajar:</span>
+          <Link className="chip" href="/desain-muda">Desain Muda</Link>
+          <Link className="chip" href="/seni-berdampak">Seni Berdampak</Link>
+        </p>
         {[...new Set(LABS.map((l) => l.topics))].map((topic) => (
           <section key={topic} style={{ marginTop: 48 }} aria-labelledby={`t-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
             <h2 id={`t-${topic.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} className="t-heading-2" data-reveal>{topic}</h2>

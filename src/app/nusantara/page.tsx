@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/nusantara' },
 };
 
-type Item = { slug: string; title: string; summary: string; region: string | null; culture_category: string };
+type Item = { slug: string; title: string; summary: string; region: string | null; culture_category: string ; image_url: string | null; image_alt: string | null };
 
 function href(k?: string, d?: string) {
   const p = new URLSearchParams();
@@ -31,7 +31,11 @@ export default async function NusantaraPage({ searchParams }: { searchParams: Pr
   if (!supabaseConfig()) return <><Header /><main id="konten" className="container" style={{ paddingTop: 48 }}><h1 className="t-heading-1">Warna Nusantara</h1><NotConfigured what="Warna Nusantara" /></main><Footer /></>;
 
   const db = await createServerSupabase();
-  const { data } = await db.from('public_items').select('slug,title,summary,region,culture_category').eq('published', true).not('culture_category', 'is', null).order('title');
+  const q = (cols: string) => db.from('public_items').select(cols).eq('published', true).not('culture_category', 'is', null).order('title');
+  // Kolom foto ada setelah migrasi 18; bila belum dijalankan, daftar tetap tampil tanpa foto.
+  let r = await q('slug,title,summary,region,culture_category,image_url,image_alt');
+  if (r.error) r = await q('slug,title,summary,region,culture_category');
+  const data = r.data as unknown as Item[] | null;
   const all = (data ?? []) as Item[];
   const items = all.filter((i) => (!k || i.culture_category === k) && (!d || i.region === d));
   const perDaerah = new Map<string, number>();
@@ -89,6 +93,8 @@ export default async function NusantaraPage({ searchParams }: { searchParams: Pr
           ) : (
             <ul className="grid-3" style={{ listStyle: 'none', padding: 0, marginTop: 16 }} data-stagger>{items.map((i) => (
               <li key={i.slug} className="card stack" style={{ gap: 6 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- foto Commons; kredit di halaman entri */}
+                {i.image_url ? <img src={i.image_url} alt={i.image_alt ?? ''} loading="lazy" width={400} height={220} style={{ width: '100%', height: 160, objectFit: 'cover', borderRadius: 8 }} /> : null}
                 <span className="badge badge-kind" style={{ alignSelf: 'flex-start' }}>{CULTURE_LABEL[i.culture_category] ?? i.culture_category}</span>
                 <h2 className="t-title"><Link href={`/pengetahuan/${i.slug}`}>{i.title}</Link></h2>
                 {i.region ? <p className="t-body-sm muted">{i.region}</p> : null}
