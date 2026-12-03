@@ -220,3 +220,36 @@ describe('Profil otomatis', () => {
     }
   });
 });
+
+describe('Arena: set soal buatan guru per kelas', () => {
+  const data = `'{"teks":"x","soal":[]}'`;
+  const TERBIT = '90000000-0000-0000-0000-000000000001';
+  beforeAll(async () => {
+    await pool.query(`insert into public.arena_sets (id, class_id, game, title, data, published, created_by) values
+      ('${TERBIT}', '${KELAS.A1}', 'kuis', 'Kuis warna', ${data}, true, '${U.guruA1.id}'),
+      (default, '${KELAS.A1}', 'memori', 'Draf memori', ${data}, false, '${U.guruA1.id}')`);
+  });
+  const lihat = (a: { id: string }) => as(pool, a, async (c) => (await c.query('select title from public.arena_sets order by title')).rows.map((r) => r.title));
+  it('membaca: guru & admin sekolah semua; siswa & wali kelas hanya yang terbit; lainnya tidak', async () => {
+    expect(await lihat(U.guruA1)).toEqual(['Draf memori', 'Kuis warna']);
+    expect(await lihat(U.adminA)).toEqual(['Draf memori', 'Kuis warna']);
+    expect(await lihat(U.siswaA1)).toEqual(['Kuis warna']);
+    expect(await lihat(U.waliA1)).toEqual(['Kuis warna']);
+    for (const a of [U.siswaA3, U.guruA2, U.guruB1, U.siswaB1, U.umum]) expect(await lihat(a)).toEqual([]);
+    await expect(as(pool, null, (c) => c.query('select 1 from public.arena_sets'))).rejects.toThrow(/permission denied/);
+  });
+  it('menulis: hanya guru kelas; pembuat tidak bisa dipalsukan; jenis permainan dibatasi', async () => {
+    expect(await as(pool, U.guruA1, async (c) => (await c.query(`insert into public.arena_sets (class_id, game, title, data) values ($1, 'kuis', 'Baru', ${data})`, [KELAS.A1])).rowCount)).toBe(1);
+    expect(await as(pool, U.guruA1, async (c) => (await c.query(`update public.arena_sets set published = false where id = $1`, [TERBIT])).rowCount)).toBe(1);
+    for (const a of [U.siswaA1, U.guruA2, U.guruB1, U.adminA, U.waliA1]) {
+      await expect(as(pool, a, (c) => c.query(`insert into public.arena_sets (class_id, game, title, data) values ($1, 'kuis', 'Curang', ${data})`, [KELAS.A1])))
+        .rejects.toThrow(/row-level security/);
+      expect(await as(pool, a, async (c) => (await c.query(`update public.arena_sets set title = 'Diretas' where id = $1`, [TERBIT])).rowCount)).toBe(0);
+      expect(await as(pool, a, async (c) => (await c.query(`delete from public.arena_sets where id = $1`, [TERBIT])).rowCount)).toBe(0);
+    }
+    await expect(as(pool, U.guruA1, (c) => c.query(`insert into public.arena_sets (class_id, game, title, data, created_by) values ($1, 'kuis', 'Palsu', ${data}, $2)`, [KELAS.A1, U.guruA2.id])))
+      .rejects.toThrow(/permission denied/);
+    await expect(as(pool, U.guruA1, (c) => c.query(`insert into public.arena_sets (class_id, game, title, data) values ($1, 'catur', 'Jenis asing', ${data})`, [KELAS.A1])))
+      .rejects.toThrow(/check constraint/);
+  });
+});

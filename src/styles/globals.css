@@ -260,3 +260,10 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
   .search-form.is-hero input { font-size: 16px; padding: 0 14px; min-height: 50px; }
   .search-form.is-hero button { min-height: 50px; padding: 0 16px; }
 }
+
+/* Cetak: hanya isi dokumen (formulir, panduan). */
+@media print {
+  .site-header, .site-footer, .no-print, .skip-link { display: none !important; }
+  body { background: none !important; }
+  .prose { max-width: none; }
+}

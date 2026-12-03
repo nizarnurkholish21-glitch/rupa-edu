@@ -43,4 +43,13 @@ describe('Warna Nusantara', () => {
     });
     expect(r).toEqual([]);
   });
+  it('foto: hanya dari Wikimedia Commons dan wajib lengkap (halaman, pembuat, lisensi, teks alternatif)', async () => {
+    const u = (set: string) => pool.query(`update public.public_items set ${set} where slug = 'wayang'`).then(() => 'ok', (e: Error) => e.message);
+    const url = `image_url = 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Contoh.jpg'`;
+    expect(await u(url)).toMatch(/image_lengkap/);
+    expect(await u(`image_url = 'https://contoh.com/a.jpg', image_page = 'https://commons.wikimedia.org/wiki/File:A.jpg', image_author = 'X', image_license = 'CC BY-SA 4.0', image_alt = 'Wayang kulit'`)).toMatch(/check/);
+    expect(await u(`${url}, image_page = 'https://commons.wikimedia.org/wiki/File:A.jpg', image_author = 'X', image_license = 'Hak cipta', image_alt = 'Wayang kulit'`)).toMatch(/check/);
+    expect(await u(`${url}, image_page = 'https://commons.wikimedia.org/wiki/File:A.jpg', image_author = 'X', image_license = 'CC BY-SA 4.0', image_alt = 'Wayang kulit'`)).toBe('ok');
+    await pool.query(`update public.public_items set image_url = null, image_page = null, image_author = null, image_license = null, image_alt = null where slug = 'wayang'`);
+  });
 });

@@ -1,6 +1,6 @@
 -- RUPA EDU — penyiapan database lengkap (dibuat otomatis oleh scripts/build-setup-sql.mjs; jangan diedit langsung).
 -- Jalankan SEKALI di proyek Supabase yang masih kosong: SQL Editor → New query → tempel semua isi berkas ini → Run.
--- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, 20261201000008_keamanan.sql, 20261201000009_moderasi_tantangan.sql, 20261201000010_nusantara.sql, 20261201000011_paket_claude.sql, 20261202000012_administrasi_guru.sql, 20261202000013_kop_cp.sql, 20261203000014_asesmen_nilai.sql, 20261204000015_nusantara_isi.sql, 20261204000016_cp_fase_e_f.sql, seed.sql
+-- Isi: 20261127000001_foundation.sql, 20261127000002_library.sql, 20261127000003_public_books_chapter_search.sql, 20261130000004_lms.sql, 20261130000005_jejak_karya.sql, 20261130000006_absensi_notifikasi.sql, 20261130000007_modul_ajar.sql, 20261201000008_keamanan.sql, 20261201000009_moderasi_tantangan.sql, 20261201000010_nusantara.sql, 20261201000011_paket_claude.sql, 20261202000012_administrasi_guru.sql, 20261202000013_kop_cp.sql, 20261203000014_asesmen_nilai.sql, 20261204000015_nusantara_isi.sql, 20261204000016_cp_fase_e_f.sql, 20261204000017_arena_kelas.sql, 20261204000018_gambar_berlisensi.sql, seed.sql
 
 -- ===== 20261127000001_foundation.sql =====
 -- RUPA EDU — Tahap 1: fondasi identitas, peran, sekolah (tenant), kelas, audit, konten publik.
@@ -3270,6 +3270,51 @@ update public.cp_reference set
   sumber = $cp$Panduan Guru Seni Rupa untuk SMA/MA Kelas XII Edisi Revisi (Kemendikdasmen, 2025), Panduan Umum, mengutip Keputusan Kepala BSKAP 046/H/KR/2025$cp$,
   halaman = '9–10', diperiksa = false, updated_at = now()
 where mapel = 'seni_rupa' and fase = 'F';
+
+-- ===== 20261204000017_arena_kelas.sql =====
+-- RUPA EDU — Arena Permainan: set soal buatan guru untuk kelasnya (4 Des 2026).
+-- Guru kelas menulis/mengubah; siswa, wali, dan admin sekolah kelas itu hanya membaca set yang sudah terbit.
+create table public.arena_sets (
+  id          uuid primary key default gen_random_uuid(),
+  class_id    uuid not null references public.classes (id) on delete cascade,
+  game        text not null check (game in ('kuis', 'memori', 'kelompok', 'urut', 'kata')),
+  title       text not null check (char_length(title) between 3 and 120),
+  data        jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) < 60000),
+  published   boolean not null default false,
+  created_by  uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index arena_sets_class_idx on public.arena_sets (class_id, created_at desc);
+alter table public.arena_sets enable row level security;
+
+create policy arena_sets_read on public.arena_sets for select to authenticated
+  using (public.manages_class(class_id) or (published and public.can_view_class(class_id)));
+create policy arena_sets_insert on public.arena_sets for insert to authenticated
+  with check (public.teaches_class(class_id) and created_by = auth.uid());
+create policy arena_sets_update on public.arena_sets for update to authenticated
+  using (public.teaches_class(class_id)) with check (public.teaches_class(class_id));
+create policy arena_sets_delete on public.arena_sets for delete to authenticated
+  using (public.teaches_class(class_id));
+
+grant select, delete on public.arena_sets to authenticated;
+grant insert (class_id, game, title, data, published) on public.arena_sets to authenticated;
+grant update (title, data, published, updated_at) on public.arena_sets to authenticated;
+
+-- ===== 20261204000018_gambar_berlisensi.sql =====
+-- RUPA EDU — Foto berlisensi terbuka untuk entri pengetahuan/Nusantara (4 Des 2026).
+-- Hanya dari upload.wikimedia.org (Wikimedia Commons). Setiap foto wajib punya halaman sumber, pembuat, dan lisensi terbuka.
+alter table public.public_items
+  add column if not exists image_url text check (image_url ~ '^https://upload\.wikimedia\.org/wikipedia/commons/' and char_length(image_url) <= 500),
+  add column if not exists image_page text check (image_page ~ '^https://commons\.wikimedia\.org/wiki/File:' and char_length(image_page) <= 500),
+  add column if not exists image_author text check (char_length(image_author) between 1 and 200),
+  add column if not exists image_license text check (image_license in ('CC0', 'Public domain', 'CC BY 2.0', 'CC BY 3.0', 'CC BY 4.0', 'CC BY-SA 2.0', 'CC BY-SA 3.0', 'CC BY-SA 4.0')),
+  add column if not exists image_alt text check (char_length(image_alt) between 5 and 300);
+
+-- Foto tampil hanya bila datanya lengkap.
+alter table public.public_items drop constraint if exists public_items_image_lengkap;
+alter table public.public_items add constraint public_items_image_lengkap check (
+  image_url is null or (image_page is not null and image_author is not null and image_license is not null and image_alt is not null));
 
 -- ===== seed.sql (12 artikel demo) =====
 -- DIBUAT OTOMATIS oleh scripts/build-seed-sql.mjs dari src/content/demo-items.json. Jangan diedit manual.

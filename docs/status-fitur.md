@@ -272,6 +272,15 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | CP Fase F diganti rumusan Panduan Guru XII Edisi Revisi 2025 (mengutip 046/H/KR/2025); CP Fase E dari dokumen sekolah (032/H/KR/2024) | Teruji (database) | Keduanya belum ditandai diperiksa; Fase E belum ada rumusan 046 dari sumber resmi |
 | Daftar bacaan resmi di `/perpustakaan`: 15 tautan PDF SIBI (SD–SMK) | Teruji (browser + axe) | Unggah PDF penuh lewat Kelola buku dilakukan pemilik |
 
+## Tahap a–d (4 Des 2026) — teruji otomatis
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| (a) Arena kelas: guru menulis set soal (kuis, memori, kelompokkan, urutkan, kata untuk TTS & cari kata) dalam format teks sederhana; siswa kelas memainkan yang terbit | Teruji (unit + database + browser dengan data uji) · Belum diverifikasi (produksi) | `tests/unit/arena-guru.test.ts`, `tests/db/rls.test.ts` (Arena) |
+| (b) Kebijakan privasi diperbarui (draf, mengacu UU PDP Pasal 25 dan 56), panduan guru & siswa, formulir persetujuan wali siap cetak, daftar periksa uji coba | Draf, wajib ditinjau sekolah/konsultan hukum | `/privasi`, `/panduan`, `docs/uji-coba-kelas.md`; kontak data lewat env `KONTAK_DATA_*` |
+| (c) Jalur belajar Desain Muda dan Seni Berdampak | Teruji (browser + axe) | Isi pedagogis perlu ditinjau guru |
+| (d) Foto berlisensi terbuka untuk entri Nusantara: kolom, tampilan dengan kredit, penyunting staf, batasan database (hanya Commons, wajib pembuat + lisensi + teks alternatif) | Mekanisme teruji (database) · **Foto belum diisi** | Pengisian menunggu izin akses commons.wikimedia.org |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup dan non-komersial. Jangan memasukkan data siswa sungguhan.

@@ -3,8 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { LEVELS, LEVEL_LABEL, ROUNDS, type Level } from '@/lib/artlab/common';
 import { useBest, useNote } from './progress';
 
-export function LabFrame({ lab, goal, steps, reflection, total = ROUNDS, children }: {
-  lab: string; goal: string; steps: string[]; reflection: string[]; total?: number | Record<Level, number>;
+export function LabFrame({ lab, goal, steps, reflection, total = ROUNDS, tanpaJenjang = false, children }: {
+  lab: string; tanpaJenjang?: boolean; goal: string; steps: string[]; reflection: string[]; total?: number | Record<Level, number>;
   children: (p: { level: Level; record: (score: number) => void }) => ReactNode;
 }) {
   const [level, setLevel] = useState<Level>('smp');
@@ -17,9 +17,9 @@ export function LabFrame({ lab, goal, steps, reflection, total = ROUNDS, childre
       <div className="card" style={{ display: 'grid', gap: 12 }}>
         <p><strong>Tujuan:</strong> {goal}</p>
         <details><summary>Cara bermain</summary><ol style={{ paddingLeft: 20, marginTop: 8 }}>{steps.map((s) => <li key={s}>{s}</li>)}</ol></details>
-        <div className="row" style={{ alignItems: 'center', gap: 8 }} role="group" aria-label="Jenjang">
-          <span className="t-body-sm muted">Jenjang:</span>
-          {LEVELS.map((l) => (
+        <div className="row" style={{ alignItems: 'center', gap: 8 }} role="group" aria-label={tanpaJenjang ? "Kendali permainan" : "Jenjang"}>
+          {tanpaJenjang ? null : <span className="t-body-sm muted">Jenjang:</span>}
+          {(tanpaJenjang ? [] : LEVELS).map((l) => (
             <button key={l} type="button" className={`btn ${l === level ? 'btn-primary' : 'btn-secondary'}`} aria-pressed={l === level}
               onClick={() => { setLevel(l); setMode((m) => m + 1); }}>{LEVEL_LABEL[l]}</button>
           ))}

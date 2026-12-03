@@ -25,6 +25,7 @@ export interface KnowledgeItem {
   culture_category?: string | null;
   extra_sources?: { name: string; url: string }[];
   image_credit?: string | null;
+  image_url?: string | null; image_page?: string | null; image_author?: string | null; image_license?: string | null; image_alt?: string | null;
 }
 
 export interface SearchHit {

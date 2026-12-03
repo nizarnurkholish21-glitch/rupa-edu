@@ -8,6 +8,7 @@ import { DeleteButton } from '@/components/lms/DeleteButton';
 import { StatusBadge } from '@/components/lms/PublishToggle';
 import { loadClass } from '@/lib/lms/load';
 import { Absensi } from '@/components/lms/Absensi';
+import { ArenaKelas } from '@/components/lms/ArenaKelas';
 import {
   classAnnouncements, classAssignments, classAttempts, classGrades, classModules, classQuizzes, classSubmissions, roster,
 } from '@/lib/lms/queries';
@@ -38,6 +39,7 @@ export default async function KelasDetailPage({ params, searchParams }: Props) {
           {tab === 'beranda' ? <Beranda classId={id} isTeacher={isTeacher} here={here} /> : null}
           {tab === 'tugas' ? <Tugas classId={id} isTeacher={isTeacher} role={role} userId={user.id} /> : null}
           {tab === 'kuis' ? <Kuis classId={id} isTeacher={isTeacher} userId={user.id} /> : null}
+          {tab === 'arena' ? <ArenaKelas classId={id} isTeacher={isTeacher} /> : null}
           {tab === 'kalender' ? <Kalender classId={id} /> : null}
           {tab === 'absensi' ? <Absensi classId={id} manage={isTeacher || role === 'admin'} canOpen={isTeacher} userId={user.id} /> : null}
           {tab === 'nilai' ? <Nilai classId={id} isTeacher={isTeacher || role === 'admin'} /> : null}

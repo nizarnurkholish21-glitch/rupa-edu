@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { normalizeCode, wibInputToIso } from '@/lib/lms/format';
+import { isJenisArena, parseArena } from '@/lib/artlab/arena-guru';
 import { parseRubric, rubricFromForm, scoreRubric, validateRubric } from '@/lib/lms/rubric';
 
 export interface FormState { error?: string; ok?: string }
@@ -57,7 +58,7 @@ export async function setJoin(fd: FormData) {
 // ---------------------------------------------------------------- terbit / hapus (tabel dibatasi)
 export async function setPublished(fd: FormData) {
   const { db: c } = await db();
-  const table = z.enum(['modules', 'lessons', 'assignments', 'quizzes']).parse(fd.get('table'));
+  const table = z.enum(['modules', 'lessons', 'assignments', 'quizzes', 'arena_sets']).parse(fd.get('table'));
   const id = uuid.parse(fd.get('id'));
   const back = z.string().startsWith('/kelas/').parse(fd.get('back'));
   const { error } = await c.from(table).update({ published: fd.get('published') === '1' }).eq('id', id);
@@ -68,7 +69,7 @@ export async function setPublished(fd: FormData) {
 
 export async function deleteItem(fd: FormData) {
   const { db: c } = await db();
-  const table = z.enum(['modules', 'lessons', 'assignments', 'quizzes', 'announcements', 'quiz_questions']).parse(fd.get('table'));
+  const table = z.enum(['modules', 'lessons', 'assignments', 'quizzes', 'announcements', 'quiz_questions', 'arena_sets']).parse(fd.get('table'));
   const id = uuid.parse(fd.get('id'));
   const back = z.string().startsWith('/kelas/').parse(fd.get('back'));
   const { error } = await c.from(table).delete().eq('id', id);
@@ -317,4 +318,31 @@ export async function markAllRead() {
   await c.from('notifications').update({ read_at: new Date().toISOString() }).eq('user_id', user.id).is('read_at', null);
   revalidatePath('/notifikasi');
   redirect('/notifikasi');
+}
+
+// ---------------------------------------------------------------- Arena: set soal buatan guru
+export async function saveArenaSet(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db: c } = await db();
+  const classId = uuid.safeParse(fd.get('class_id'));
+  const game = str(fd, 'game');
+  const title = str(fd, 'title');
+  const teks = String(fd.get('teks') ?? '');
+  const id = str(fd, 'id');
+  if (!classId.success || !isJenisArena(game)) return { error: 'Kelas atau jenis permainan tidak dikenal.' };
+  if (title.length < 3 || title.length > 120) return { error: 'Judul 3–120 karakter.' };
+  const r = parseArena(game, teks);
+  if ('error' in r) return { error: r.error };
+  const data = { teks: teks.slice(0, 20_000), ...r.ok };
+  if (id) {
+    if (!uuid.safeParse(id).success) return { error: 'Set tidak dikenal.' };
+    const { data: rows, error } = await c.from('arena_sets').update({ title, data, updated_at: new Date().toISOString() }).eq('id', id).select('id');
+    if (error) return { error: friendly(error.message) };
+    if (!rows?.length) return { error: 'Tidak tersimpan: Anda bukan guru kelas ini.' };
+    revalidatePath(`/kelas/${classId.data}/arena/${id}`);
+    return { ok: `Tersimpan (${r.n} butir).` };
+  }
+  const { data: row, error } = await c.from('arena_sets').insert({ class_id: classId.data, game, title, data, published: fd.get('published') === 'on' }).select('id').single();
+  if (error) return { error: friendly(error.message) };
+  revalidatePath(`/kelas/${classId.data}`);
+  redirect(`/kelas/${classId.data}/arena/${row.id}`);
 }

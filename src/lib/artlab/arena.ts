@@ -47,8 +47,8 @@ export function nilaiJawaban(benar: boolean, sisaDetik: number, batasDetik: numb
   const b = beruntun + 1;
   return { poin: POIN.dasar + cepat + POIN.streak * (b - 1), beruntun: b };
 }
-export function paketSoal(r: Rand, level: Level, n = 8): { q: string; opsi: string[]; jawab: number; bahas: string }[] {
-  return shuffle(r, BANK_SOAL.filter((s) => s.level.includes(level))).slice(0, n).map((s) => {
+export function paketSoal(r: Rand, level: Level, n = 8, bank: Soal[] = BANK_SOAL): { q: string; opsi: string[]; jawab: number; bahas: string }[] {
+  return shuffle(r, bank.filter((s) => s.level.includes(level))).slice(0, n).map((s) => {
     const urut = shuffle(r, s.opsi.map((o, i) => ({ o, i })));
     return { q: s.q, opsi: urut.map((x) => x.o), jawab: urut.findIndex((x) => x.i === s.jawab), bahas: s.bahas };
   });
@@ -71,8 +71,8 @@ export const PASANGAN: { a: string; b: string; level: Level[] }[] = [
   { a: 'Komplementer', b: 'Pasangan warna berseberangan', level: ATAS },
   { a: 'Proporsi', b: 'Perbandingan ukuran yang serasi', level: ATAS },
 ];
-export function kartuMemori(r: Rand, level: Level, pasang: number) {
-  const ps = shuffle(r, PASANGAN.filter((p) => p.level.includes(level))).slice(0, pasang);
+export function kartuMemori(r: Rand, level: Level, pasang: number, bank: { a: string; b: string; level: Level[] }[] = PASANGAN) {
+  const ps = shuffle(r, bank.filter((p) => p.level.includes(level))).slice(0, pasang);
   return shuffle(r, ps.flatMap((p, k) => [{ id: k * 2, pair: k, teks: p.a, sisi: 'istilah' as const }, { id: k * 2 + 1, pair: k, teks: p.b, sisi: 'arti' as const }]));
 }
 
