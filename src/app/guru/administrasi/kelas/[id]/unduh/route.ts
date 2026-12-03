@@ -8,6 +8,8 @@ import { nilaiRupa } from '@/lib/administrasi/nilai-data';
 import { classRecords, classSessions } from '@/lib/lms/attendance-queries';
 import { roster } from '@/lib/lms/queries';
 import { kisiDoc, naskahDoc, readSoalSets, soalQti } from '@/lib/administrasi/soal';
+import { jurnalDoc, TEMPLATE_KELAS } from '@/lib/administrasi/kelasdoc';
+import { jurnalRombel, paketSupervisi } from '@/lib/administrasi/paket';
 import { Plan } from '@/lib/modul/types';
 import { createServerSupabase } from '@/lib/supabase/server';
 
@@ -23,11 +25,31 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const db = await createServerSupabase();
   const x = await bahanKelas(db, id, true);
   if (!x) return new NextResponse('Tidak ditemukan atau tidak berwenang', { status: 404 });
-  if (d === 'semua') {
-    const per = url.searchParams.get('per') === 'rombel';
-    const bytes = await semuaZip(x.bahan, per);
-    const name = `Administrasi Seni Rupa ${x.kelas.tingkat} ${x.kelas.tahun_ajaran.replace('/', '-')}${per ? ' per rombel' : ''}.zip`;
-    return new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': 'application/zip', 'content-disposition': disp(name), 'cache-control': 'no-store' } });
+  const zipRes = (bytes: Uint8Array, name: string) => new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': 'application/zip', 'content-disposition': disp(name), 'cache-control': 'no-store' } });
+  const docRes = (bytes: Uint8Array, name: string) => new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': DOCX, 'content-disposition': disp(name), 'cache-control': 'no-store' } });
+  const ta = x.kelas.tahun_ajaran.replace('/', '-');
+  if (d === 'semua' && url.searchParams.get('per') === 'rombel') {
+    return zipRes(await semuaZip(x.bahan, true), `Perencanaan Seni Rupa ${x.kelas.tingkat} ${ta} per rombel.zip`);
+  }
+  if (d === 'semua' || d === 'supervisi') {
+    // Satu tombol: semua dokumen (perencanaan, modul & LKPD, asesmen, jurnal, hadir, nilai, template kelas) + Daftar Isi.
+    return zipRes(await paketSupervisi(db, id, x.kelas.owner_id, x.bahan), `Paket Administrasi Seni Rupa ${x.kelas.tingkat} ${ta}.zip`);
+  }
+  if (d === 'jurnal') {
+    const rombel = url.searchParams.get('rombel') ?? '';
+    if (!x.kelas.rombel.includes(rombel)) return new NextResponse('Rombel tidak dikenal', { status: 404 });
+    const { data: row } = await db.from('teaching_assignments').select('kelas_lms').eq('id', id).maybeSingle();
+    const cls = ((row?.kelas_lms ?? {}) as Record<string, string>)[rombel];
+    const bb = { ...x.bahan, rombel };
+    const j = await jurnalRombel(bb, cls);
+    return docRes(await jurnalDoc(x.bahan, rombel, j.rows, j.dariAbsensi), namaBerkas('Jurnal Mengajar', bb));
+  }
+  if (d.startsWith('tpl-')) {
+    const t = TEMPLATE_KELAS.find((z) => `tpl-${z.kode}` === d);
+    if (!t) return new NextResponse('Template tidak dikenal', { status: 404 });
+    const rombel = url.searchParams.get('rombel') ?? undefined;
+    if (rombel && !x.kelas.rombel.includes(rombel)) return new NextResponse('Rombel tidak dikenal', { status: 404 });
+    return docRes(await t.buat(x.bahan, rombel), `${t.nama}${rombel ? ` ${rombel}` : ''}.docx`);
   }
   if (d === 'modul' || d === 'lkpd') {
     // Modul ajar per bab milik guru (RLS: hanya pemilik), dicetak dengan kop & identitas Data Kelas ini.

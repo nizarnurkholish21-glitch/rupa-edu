@@ -16,5 +16,12 @@ export const LABS = [
   { slug: 'patung', title: 'Lab Patung', desc: 'Pahat (subtraktif) dan butsir (aditif) patung kubus, putar dan lihat dari segala sisi.', topics: 'Seni tiga dimensi' },
   { slug: 'permainan', title: 'Detektif & Ingat Rupa', desc: 'Permainan mengenali unsur dan prinsip seni rupa, dan permainan kartu memori.', topics: 'Permainan' },
   { slug: 'panggung', title: 'Lab Panggung', desc: 'Seni pertunjukan: tata cahaya untuk suasana dan area panggung untuk blocking aktor.', topics: 'Seni pertunjukan' },
+  { slug: 'kuis-kilat', title: 'Kuis Kilat', desc: 'Kuis cepat bergaya kelas: poin, bonus kecepatan, dan jawaban beruntun. Bisa dimainkan tanpa batas waktu.', topics: 'Arena Permainan' },
+  { slug: 'kartu-memori', title: 'Kartu Memori', desc: 'Buka dua kartu dan pasangkan istilah seni rupa serta budaya Nusantara dengan artinya.', topics: 'Arena Permainan' },
+  { slug: 'kelompokkan', title: 'Kelompokkan', desc: 'Masukkan kartu ke kelompok yang tepat: warna primer-sekunder, 2D-3D, teknik kain, dan asal pulau.', topics: 'Arena Permainan' },
+  { slug: 'urutkan', title: 'Urutkan', desc: 'Susun langkah membatik, mencetak cukil, menenun ikat, dan urutan tahun pencatatan UNESCO.', topics: 'Arena Permainan' },
+  { slug: 'teka-teki-silang', title: 'Teka-teki Silang', desc: 'Isi kotak dengan istilah seni rupa dan budaya Nusantara dari petunjuk mendatar dan menurun.', topics: 'Arena Permainan' },
+  { slug: 'cari-kata', title: 'Cari Kata', desc: 'Temukan istilah seni rupa yang tersembunyi mendatar, menurun, atau diagonal.', topics: 'Arena Permainan' },
+  { slug: 'tebak-motif', title: 'Tebak Motif', desc: 'Kenali motif kawung, parang, tumpal, mega mendung, dan pilin dari bentuknya.', topics: 'Arena Permainan' },
 ] as const;
 export type LabSlug = (typeof LABS)[number]['slug'];

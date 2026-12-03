@@ -39,7 +39,7 @@ const classesSeenBy = (actor: { id: string }) =>
 describe('Pengunjung tanpa login (anon)', () => {
   it('bisa membaca konten publik yang sudah terbit', async () => {
     const rows = await as(pool, null, async (c) => (await c.query('select slug from public.public_items')).rows);
-    expect(rows.length).toBe(15); // 12 demo + 3 entri Warna Nusantara
+    expect(rows.length).toBe(90); // 12 demo + 3 entri awal + 75 entri Warna Nusantara (migrasi 15)
     expect(rows.map((r) => r.slug)).not.toContain('draf-belum-terbit');
   });
   it('bisa mencari, termasuk dengan salah ketik', async () => {

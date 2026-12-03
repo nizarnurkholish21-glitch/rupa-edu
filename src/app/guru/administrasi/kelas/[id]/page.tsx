@@ -15,6 +15,7 @@ import { perencanaanPrompt } from '@/lib/administrasi/prompt';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { deleteImpor, deleteKelas, deleteSoal, importCanvas, saveKelas, saveKelasLms, savePerencanaan, saveSoal } from '../../actions';
 import { readImpor } from '@/lib/administrasi/nilai';
+import { TEMPLATE_KELAS } from '@/lib/administrasi/kelasdoc';
 import { JENIS, LEVEL, readSoalSets, soalPrompt, totalSkor, type Jenis } from '@/lib/administrasi/soal';
 
 export const dynamic = 'force-dynamic';
@@ -70,6 +71,34 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
         <p className="muted">Rombel {k.rombel.join(', ')} · {k.jp_per_minggu} JP/minggu × {k.menit_per_jp} menit · {k.guru_nama}</p>
         {ok === 'baru' ? <div className="notice" role="status" style={{ marginTop: 16 }}><strong>Data Kelas tersimpan</strong>Lanjutkan dengan menyusun TP lewat paket Claude di bawah.</div> : null}
 
+        {(() => {
+          const L = [
+            { ok: x.kopAda, t: 'Kop sekolah diisi admin', href: '/admin/administrasi', siapa: 'Admin' },
+            { ok: !st.cp, t: `CP Fase ${k.fase} dimuat`, href: null, siapa: 'Super admin' },
+            { ok: !st.kalender, t: 'Kalender akademik dikonfirmasi', href: '/admin/administrasi', siapa: 'Admin' },
+            { ok: !st.tp, t: 'TP & ATP disusun (langkah 1–2)', href: '#l1', siapa: 'Anda' },
+            { ok: Boolean(plans?.length), t: 'Minimal satu modul ajar per bab', href: '#modul-lkpd', siapa: 'Anda' },
+            { ok: sets.length > 0, t: 'Set soal harian/sumatif/STS/SAS', href: '#soal', siapa: 'Anda' },
+            { ok: k.rombel.every((r) => tautan[r]), t: 'Setiap rombel ditautkan ke kelas RUPA (untuk hadir, nilai, jurnal)', href: '#nilai', siapa: 'Anda' },
+          ];
+          const n = L.filter((z) => z.ok).length;
+          return (
+            <section className="card stack" style={{ marginTop: 24 }} aria-labelledby="langkah">
+              <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                <h2 id="langkah" className="t-heading-2">Langkah menyiapkan administrasi</h2>
+                <span className={`badge ${n === L.length ? 'badge-ok' : 'badge-off'}`}>{n} dari {L.length} selesai</span>
+              </div>
+              <ol className="t-body-sm" style={{ paddingLeft: 20, display: 'grid', gap: 6 }}>
+                {L.map((z) => <li key={z.t}><span aria-hidden="true">{z.ok ? '✓ ' : '○ '}</span><span className="sr-only">{z.ok ? 'Selesai: ' : 'Belum: '}</span>{z.href && !z.ok ? <a href={z.href}>{z.t}</a> : z.t} <span className="muted">· {z.siapa}</span></li>)}
+              </ol>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <a className="btn btn-primary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=supervisi`}>Unduh paket lengkap (.zip)</a>
+                <span className="t-body-sm muted">Perencanaan, modul & LKPD, soal, jurnal, hadir, nilai, dan template kelas dalam satu berkas, lengkap dengan daftar isi. Langkah yang belum selesai tetap tercetak dengan keterangan.</span>
+              </div>
+            </section>
+          );
+        })()}
+
         <section className="card stack" style={{ marginTop: 24 }} aria-labelledby="prasyarat">
           <h2 id="prasyarat" className="t-heading-2">Kesiapan bahan</h2>
           <ul className="t-body-sm" style={{ paddingLeft: 20, display: 'grid', gap: 4 }}>
@@ -121,8 +150,8 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
             {DOKUMEN.map((d) => <a key={d.kode} className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=${d.kode}`}>{d.nama}</a>)}
           </div>
           <div className="row" style={{ gap: 8 }}>
-            <a className="btn btn-primary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=semua`}>Unduh semua (.zip)</a>
-            {k.rombel.length > 1 ? <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=semua&per=rombel`}>Unduh per rombel</a> : null}
+            <a className="btn btn-primary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=semua`}>Unduh semua dokumen (.zip)</a>
+            {k.rombel.length > 1 ? <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=semua&per=rombel`}>Perencanaan per rombel</a> : null}
           </div>
         </section>
 
@@ -247,6 +276,19 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
               </ul>
             </>
           )}
+        </section>
+
+        <section className="card stack" style={{ marginTop: 32 }} aria-labelledby="jurnal">
+          <h2 id="jurnal" className="t-heading-2">7. Jurnal Mengajar dan Administrasi Kelas</h2>
+          <p className="t-body-sm muted">Jurnal terisi otomatis: tanggal dan kehadiran dari absensi kelas RUPA yang ditautkan, TP dan materi dari Promes pada minggu itu. Rombel yang belum ditautkan mendapat kerangka per minggu efektif. Kolom catatan dan paraf diisi tangan.</p>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            {k.rombel.map((r) => <a key={r} className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=jurnal&rombel=${encodeURIComponent(r)}`}>Jurnal {r}{tautan[r] ? '' : ' (kerangka)'}</a>)}
+          </div>
+          <h3 className="t-title" style={{ marginTop: 8 }}>Template administrasi kelas</h3>
+          <p className="t-body-sm muted">Template kosong ber-kop untuk wali kelas: diisi tangan atau di Word.</p>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            {TEMPLATE_KELAS.map((t) => <a key={t.kode} className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=tpl-${t.kode}`}>{t.nama}</a>)}
+          </div>
         </section>
 
         {mine ? (

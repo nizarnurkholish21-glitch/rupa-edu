@@ -15,9 +15,20 @@ describe('Warna Nusantara', () => {
       list: (await c.query(`select slug, source_url from public.public_items where culture_category is not null order by slug`)).rows,
       hit: (await c.query(`select slug from public.search_public_items('batik')`)).rows.map((x) => x.slug),
     }));
-    expect(r.list.map((x: { slug: string }) => x.slug)).toEqual(['batik-indonesia', 'keris-indonesia', 'wayang']);
-    expect(r.list.every((x: { source_url: string }) => x.source_url.startsWith('https://ich.unesco.org/'))).toBe(true);
+    const slugs = r.list.map((x: { slug: string }) => x.slug);
+    expect(slugs).toEqual(expect.arrayContaining(['batik-indonesia', 'keris-indonesia', 'wayang', 'ulos-batak', 'noken', 'tongkonan-passura']));
+    expect(r.list.length).toBeGreaterThanOrEqual(75);
+    expect(r.list.every((x: { source_url: string }) => x.source_url.startsWith('https://'))).toBe(true);
     expect(r.hit).toContain('batik-indonesia');
+  });
+  it('isi mencakup 38 provinsi dan 8 kategori; setiap entri punya ringkasan, isi, dan lisensi', async () => {
+    const PROV = ['Aceh', 'Sumatera Utara', 'Sumatera Barat', 'Riau', 'Kepulauan Riau', 'Jambi', 'Sumatera Selatan', 'Kepulauan Bangka Belitung', 'Bengkulu', 'Lampung', 'DKI Jakarta', 'Jawa Barat', 'Banten', 'Jawa Tengah', 'DI Yogyakarta', 'Jawa Timur', 'Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur', 'Kalimantan Barat', 'Kalimantan Tengah', 'Kalimantan Selatan', 'Kalimantan Timur', 'Kalimantan Utara', 'Sulawesi Utara', 'Gorontalo', 'Sulawesi Tengah', 'Sulawesi Barat', 'Sulawesi Selatan', 'Sulawesi Tenggara', 'Maluku', 'Maluku Utara', 'Papua', 'Papua Barat', 'Papua Barat Daya', 'Papua Tengah', 'Papua Pegunungan', 'Papua Selatan'];
+    const r = await as(pool, null, async (c) => (await c.query(`select region, culture_category, length(body) as b, license, is_demo from public.public_items where culture_category is not null`)).rows);
+    const regions = new Set(r.map((x: { region: string }) => x.region));
+    expect(PROV.filter((p) => !regions.has(p))).toEqual([]);
+    expect([...regions].filter((x) => !PROV.includes(x as string) && x !== 'Nasional')).toEqual([]);
+    expect(new Set(r.map((x: { culture_category: string }) => x.culture_category)).size).toBe(8);
+    expect(r.every((x: { b: number; license: string; is_demo: boolean }) => x.b > 80 && x.license.length > 10 && x.is_demo === false)).toBe(true);
   });
   it('siswa tidak bisa menulis entri; kategori tidak dikenal ditolak', async () => {
     const r = await as(pool, { id: '00000000-0000-0000-0000-0000000000b1' }, async (c) => c.query(`insert into public.public_items (slug, title, summary, kind, source_name, license) values ('x-y', 'X Y', 'ringkasan panjang', 'karya', 's', 'l')`).then(() => 'ok', (e: Error) => e.message));

@@ -238,10 +238,29 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | --- | --- | --- |
 | Warna Nusantara (`/nusantara`): entri budaya dengan kategori, asal daerah, isi, sumber utama + sumber lain, kredit gambar; filter kategori | Teruji (database) · Belum diverifikasi (produksi) | `tests/db/nusantara.test.ts` |
 | 3 entri awal (Batik, Keris, Wayang) bersumber halaman UNESCO dan daftar Kemendikbud; ringkasan ditulis sendiri | Teruji (database) | Isi perlu ditinjau guru/ahli sebelum dipakai mengajar |
+| Migrasi 15: 75 entri lagi, mencakup ke-38 provinsi + 9 entri nasional, 8 kategori (tekstil, seni pertunjukan, kriya, arsitektur, motif, teknik, museum, tokoh); tiap entri punya tautan sumber https dan ringkasan dengan kata-kata sendiri; tanpa foto | Teruji (database) · Belum diverifikasi (produksi) | `tests/db/nusantara.test.ts`. Fakta diambil dari halaman UNESCO, Warisan Budaya Takbenda Kemendikbud, museum, dan situs pemerintah daerah. **Perlu ditinjau guru/ahli** sebelum dipakai mengajar |
+| Halaman `/nusantara`: saring per provinsi (dikelompokkan per pulau, dengan jumlah) dan per kategori; hitungan "provinsi terwakili" | Teruji (browser + axe 0 pelanggaran) | |
 | Penyunting staf `/admin/pengetahuan`: entri terbit wajib punya tautan sumber https | Teruji (akses database) | |
 | Pencarian terpadu `/cari`: pengetahuan & Nusantara, buku, bab, Art Lab, Galeri (hanya karya tayang) | Teruji (database untuk Galeri) | |
 | Sumber eksternal (museum, jurnal, ensiklopedia terbuka), AI Explore | Belum dikonfigurasi / Ditunda | Butuh izin & kunci API; AI ditunda |
 | Desain Muda, Seni Berdampak sebagai bagian terpisah | Sebagian | Tercakup Art Lab (poster/desain grafis), tantangan kreatif; halaman khusus direncanakan |
+
+## Art Lab · Arena Permainan (4 Des 2026) — teruji otomatis + browser
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| 7 permainan bawaan (tanpa layanan luar, tanpa akun): Kuis Kilat (poin, bonus kecepatan, beruntun, pilihan tanpa batas waktu), Kartu Memori, Kelompokkan, Urutkan, Teka-teki Silang, Cari Kata, Tebak Motif (gambar SVG buatan sendiri) | Teruji (unit 8 kasus + browser + axe 0 pelanggaran di 35 halaman) | `tests/unit/arena.test.ts`, `src/components/artlab/Arena.tsx` |
+| Semua bisa dimainkan dengan papan ketik; skor hanya di perangkat, tanpa papan peringkat | Teruji (axe) | Belum diuji pembaca layar sungguhan |
+| Isi soal ditulis sendiri; perlu ditinjau guru | Menunggu tinjauan | Bisa ditambah di `src/lib/artlab/arena.ts` |
+
+## Administrasi Guru · gelombang 5 Jurnal, Administrasi Kelas, Paket Supervisi (4 Des 2026) — teruji otomatis, uji manual menunggu
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Jurnal Mengajar per rombel: tanggal dari sesi absensi + TP minggu itu + jumlah hadir/izin/sakit/alpa; tanpa absensi berisi kerangka per minggu efektif | Teruji (unit) | `tests/unit/kelasdoc.test.ts` |
+| 6 templat kelas berkop sekolah: jadwal pelajaran, daftar piket, struktur organisasi, denah tempat duduk, buku tamu, catatan kejadian (dengan pengingat memakai inisial) | Teruji (unit) | |
+| Satu tombol "Unduh paket lengkap (.zip)": daftar isi + 5 folder (perencanaan, modul & LKPD, asesmen, pelaksanaan & penilaian, administrasi kelas) dan daftar dokumen yang belum lengkap | Teruji (build) · **Belum diverifikasi** (unduhan nyata) | Fungsi server, belum diuji dengan database sungguhan |
+| Daftar langkah 7 tahap dengan tanda selesai di halaman kelas administrasi | Teruji (build) | |
 
 ## Risiko tersisa
 
