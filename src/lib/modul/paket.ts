@@ -218,7 +218,7 @@ export function completeness(p: PertemuanPaket) {
  * Rapikan tautan Canva dari guru/Claude. Menerima: tautan lihat (…/design/ID/TOKEN/view), tautan tonton (…/watch),
  * tautan dari menu Sematkan (…/design/ID/view?embed) atau seluruh kode <iframe> dari Canva.
  * Tautan EDIT ditolak: siapa pun yang memegangnya bisa mengubah desain.
- * Tautan pendek canva.link dikembalikan apa adanya (diurai di server oleh setCanva).
+ * Tautan pendek canva.link dan canva.com/d/… dikembalikan apa adanya (diurai di server oleh setCanva).
  */
 export function normalizeCanva(input: string): { url: string } | { error: string } | null {
   let t = input.trim();
@@ -226,11 +226,16 @@ export function normalizeCanva(input: string): { url: string } | { error: string
   const src = t.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
   if (src) t = src[1]!.replace(/&amp;/g, '&');
   if (/^https:\/\/(?:www\.)?canva\.link\/[A-Za-z0-9_-]+\/?$/.test(t)) return { url: t };
+  const d = t.match(/^https:\/\/(?:www\.)?canva\.com\/d\/([A-Za-z0-9_-]+)\/?(?:[?#].*)?$/);
+  if (d) return { url: `https://www.canva.com/d/${d[1]}` };
   const m = t.match(/^https:\/\/(?:www\.)?canva\.com\/design\/([A-Za-z0-9_-]+)(?:\/([A-Za-z0-9_-]+))?\/(view|watch|edit)\b/);
   if (!m) return { error: 'Bukan tautan desain Canva. Di Canva: Bagikan → Tautan lihat publik (atau Sematkan) → Salin.' };
   if (m[3] === 'edit') return { error: 'Ini tautan EDIT (siapa pun yang memegangnya bisa mengubah desain). Di Canva pilih Bagikan → Tautan lihat publik, atau Bagikan → Sematkan.' };
   return { url: `https://www.canva.com/design/${m[1]}${m[2] ? `/${m[2]}` : ''}/view` };
 }
+
+/** Tautan pendek Canva yang harus diurai dulu sebelum bisa disematkan. */
+export const isCanvaShort = (url: string) => /^https:\/\/(?:www\.)?canva\.(?:link\/|com\/d\/)/.test(url);
 
 /** Alamat sematan Canva (…/view?embed) bila tautannya bisa disematkan; null untuk tautan pendek/lain. */
 export function canvaEmbed(url: string | undefined): string | null {

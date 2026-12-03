@@ -124,6 +124,20 @@ export default async function PaketClaude({ params }: { params: Promise<{ id: st
         {pk ? (
           <section className="card stack" style={{ marginTop: 32 }} aria-labelledby="l4">
             <h2 id="l4" className="t-heading-2">3. Unduh untuk Canvas</h2>
+            {(() => {
+              const belum = p.pertemuan.map((_, i) => i + 1).filter((ke) => !pk.pertemuan.some((q) => q.ke === ke));
+              const tanpaSlide = pk.pertemuan.filter((q) => !canvaEmbed(q.canva_url)).map((q) => q.ke);
+              if (!belum.length && !tanpaSlide.length) return <p className="notice t-body-sm">Siap diunduh: semua pertemuan sudah berisi paket dan slide Canva yang bisa disematkan.</p>;
+              return (
+                <div className="notice t-body-sm" role="status">
+                  <strong>Periksa dulu sebelum mengunduh.</strong>
+                  <ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>
+                    {belum.length ? <li>Paket belum ditempel: pertemuan {belum.join(', ')}. Pertemuan ini tidak ikut ke Canvas.</li> : null}
+                    {tanpaSlide.length ? <li>Slide Canva belum tersemat: pertemuan {tanpaSlide.join(', ')}. Halaman murid pertemuan ini akan tampil tanpa slide. Isi tautannya di daftar pertemuan di atas, lalu unduh.</li> : null}
+                  </ul>
+                </div>
+              );
+            })()}
             <div className="row" style={{ gap: 12 }}>
               <a className="btn btn-primary" href={`/guru/modul/${row.id}/canvas?f=imscc`}>Unduh modul Canvas (.imscc)</a>
               <a className="btn btn-secondary" href={`/guru/modul/${row.id}/canvas?f=qti`}>Unduh kuis saja (QTI .zip)</a>
@@ -136,6 +150,7 @@ export default async function PaketClaude({ params }: { params: Promise<{ id: st
               <li>Bila kuis hasil impor kosong: buat New Quiz baru di Canvas → <strong>Build</strong> → menu titik tiga → <strong>Import Content</strong> → pilih berkas <strong>Pretest QTI</strong>/<strong>Posttest QTI</strong> pertemuan itu (tombol di daftar pertemuan di atas).</li>
               <li>Pretest masuk sebagai kuis latihan (tanpa nilai), posttest sebagai kuis bernilai 1 poin per soal dengan 1 kesempatan. Ubah di pengaturan kuis Canvas bila perlu.</li>
               <li>Setelah paket diubah, impor lagi: halaman dan modul yang sama diperbarui. Agar kuis ikut diperbarui, centang juga <strong>Overwrite assessment content with matching IDs</strong>.</li>
+              <li>Sesudah impor ulang, buka <strong>Modules</strong> dan <strong>Quizzes</strong>: bila ada kuis yang muncul dua kali, hapus yang lama agar murid tidak bingung.</li>
             </ol>
           </section>
         ) : null}

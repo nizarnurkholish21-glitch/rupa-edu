@@ -7,7 +7,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { wibInputToIso } from '@/lib/lms/format';
 import { extractSubbab, faseOf, generatePlan, romanGrade } from '@/lib/modul/generate';
 import { lessonBody, rupaKey } from '@/lib/modul/lesson';
-import { canvaEmbed, mergePaket, normalizeCanva, parsePaket, readPaket } from '@/lib/modul/paket';
+import { canvaEmbed, isCanvaShort, mergePaket, normalizeCanva, parsePaket, readPaket } from '@/lib/modul/paket';
 import { Plan } from '@/lib/modul/types';
 import type { FormState } from '@/app/kelas/actions';
 
@@ -144,15 +144,18 @@ export async function setCanva(_p: FormState, fd: FormData): Promise<FormState> 
   if (n && 'error' in n) return { error: n.error };
   if (n) {
     url = n.url;
-    // Tautan pendek canva.link: ikuti pengalihannya sekali (hanya ke canva.com) agar bisa disematkan.
-    if (url.includes('canva.link/')) {
+    // Tautan pendek (canva.link/… atau canva.com/d/…): ikuti pengalihannya sekali (hanya ke canva.com) agar bisa disematkan.
+    if (isCanvaShort(url)) {
       try {
         const r = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(5000) });
         const loc = r.headers.get('location');
         const m = loc ? normalizeCanva(loc) : null;
         if (m && 'url' in m && m.url.includes('canva.com/design/')) url = m.url;
         else if (m && 'error' in m) return { error: m.error };
-      } catch { /* tetap simpan tautan pendek; tampil sebagai tautan biasa */ }
+        else return { error: 'Tautan pendek Canva ini tidak bisa dibaca. Di Canva: Bagikan → atur akses "Siapa saja yang memiliki tautan" dapat melihat → Salin tautan, lalu tempel di sini.' };
+      } catch {
+        return { error: 'Tautan pendek Canva tidak bisa diperiksa saat ini. Coba lagi, atau salin tautan dari Bagikan → Salin tautan di Canva.' };
+      }
     }
   }
   const { data: row } = await db.from('lesson_plans').select('paket').eq('id', id.data).maybeSingle();

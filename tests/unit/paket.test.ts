@@ -5,7 +5,7 @@ import { bookTexts, subbabStarts, type BookPage } from '../../src/lib/modul/book
 import { assessmentXml, courseExport, qtiZip, studentPageHtml, teacherPageHtml } from '../../src/lib/modul/canvas';
 import { generatePlan } from '../../src/lib/modul/generate';
 import { lessonBody, rupaKey } from '../../src/lib/modul/lesson';
-import { canvaEmbed, completeness, normalizeCanva, extractJson, mergePaket, parsePaket, type Paket } from '../../src/lib/modul/paket';
+import { canvaEmbed, completeness, isCanvaShort, normalizeCanva, extractJson, mergePaket, parsePaket, type Paket } from '../../src/lib/modul/paket';
 import { planPrompt } from '../../src/lib/modul/prompt';
 
 const soalPG = { jenis: 'pilihan_ganda', soal: 'Unsur rupa paling dasar adalah …', pilihan: ['Titik', 'Warna', 'Tekstur'], kunci: 'A', pembahasan: 'Titik adalah unsur paling dasar.' };
@@ -101,6 +101,11 @@ describe('RUPA-PAKET: tempel balik hasil Claude', () => {
     expect(canvaEmbed('https://www.canva.com/design/DAGx9/view?embed')).toBe('https://www.canva.com/design/DAGx9/view?embed');
     expect(normalizeCanva('<div><iframe loading="lazy" src="https://www.canva.com/design/DAGx9/view?embed" allowfullscreen></iframe></div>')).toEqual({ url: 'https://www.canva.com/design/DAGx9/view' });
     expect(normalizeCanva('https://www.canva.com/design/DAGx9/tok3n/watch?utm_content=x')).toEqual({ url: 'https://www.canva.com/design/DAGx9/tok3n/view' });
+    expect(normalizeCanva('https://www.canva.com/d/BpPZuOcv9TLU6uR')).toEqual({ url: 'https://www.canva.com/d/BpPZuOcv9TLU6uR' });
+    expect(canvaEmbed('https://www.canva.com/d/BpPZuOcv9TLU6uR')).toBeNull();
+    expect(isCanvaShort('https://www.canva.com/d/BpPZuOcv9TLU6uR')).toBe(true);
+    expect(isCanvaShort('https://canva.link/n8b1iu7zsfka3r6')).toBe(true);
+    expect(isCanvaShort('https://www.canva.com/design/DAGx9/view')).toBe(false);
     expect(normalizeCanva('https://www.canva.com/design/DAGx9/tok3n/edit')).toMatchObject({ error: expect.stringMatching(/EDIT/) });
     expect(normalizeCanva('https://canva.link/abc123')).toEqual({ url: 'https://canva.link/abc123' });
     expect(canvaEmbed('https://canva.link/abc123')).toBeNull();
