@@ -4,40 +4,99 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { NotConfigured } from '@/components/NotConfigured';
 import { supabaseConfig } from '@/lib/config';
-import { CULTURE_LABEL } from '@/lib/nusantara';
+import { CULTURE_LABEL, NASIONAL, WILAYAH, isDaerah } from '@/lib/nusantara';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Warna Nusantara', description: 'Ensiklopedia seni, motif, kriya, dan budaya Nusantara yang bersumber.' };
+export const metadata: Metadata = {
+  title: 'Warna Nusantara',
+  description: 'Ensiklopedia seni, motif, kriya, dan budaya dari 38 provinsi Indonesia. Setiap entri bersumber dan bisa diperiksa.',
+  alternates: { canonical: '/nusantara' },
+};
 
-export default async function NusantaraPage({ searchParams }: { searchParams: Promise<{ k?: string }> }) {
-  const { k } = await searchParams;
+type Item = { slug: string; title: string; summary: string; region: string | null; culture_category: string };
+
+function href(k?: string, d?: string) {
+  const p = new URLSearchParams();
+  if (k) p.set('k', k);
+  if (d) p.set('d', d);
+  const s = p.toString();
+  return s ? `/nusantara?${s}` : '/nusantara';
+}
+
+export default async function NusantaraPage({ searchParams }: { searchParams: Promise<{ k?: string; d?: string }> }) {
+  const sp = await searchParams;
+  const k = sp.k && sp.k in CULTURE_LABEL ? sp.k : undefined;
+  const d = isDaerah(sp.d) ? sp.d : undefined;
   if (!supabaseConfig()) return <><Header /><main id="konten" className="container" style={{ paddingTop: 48 }}><h1 className="t-heading-1">Warna Nusantara</h1><NotConfigured what="Warna Nusantara" /></main><Footer /></>;
+
   const db = await createServerSupabase();
-  let q = db.from('public_items').select('slug,title,summary,region,culture_category').eq('published', true).not('culture_category', 'is', null).order('title');
-  if (k && k in CULTURE_LABEL) q = q.eq('culture_category', k);
-  const { data } = await q;
-  const items = (data ?? []) as { slug: string; title: string; summary: string; region: string | null; culture_category: string }[];
+  const { data } = await db.from('public_items').select('slug,title,summary,region,culture_category').eq('published', true).not('culture_category', 'is', null).order('title');
+  const all = (data ?? []) as Item[];
+  const items = all.filter((i) => (!k || i.culture_category === k) && (!d || i.region === d));
+  const perDaerah = new Map<string, number>();
+  for (const i of all) if (i.region) perDaerah.set(i.region, (perDaerah.get(i.region) ?? 0) + 1);
+  const provinsiTerisi = WILAYAH.flatMap((w) => w.provinsi).filter((p) => perDaerah.has(p)).length;
+
   return (
     <>
       <Header />
-      <main id="konten" className="container" style={{ paddingTop: 48, paddingBottom: 48 }}>
-        <h1 className="t-heading-1">Warna Nusantara</h1>
-        <p className="muted" style={{ marginTop: 8, maxWidth: '68ch' }}>Ensiklopedia seni, motif, kriya, dan budaya Nusantara. Setiap entri mencantumkan asal, konteks, dan sumber yang bisa diperiksa. Kami tidak menuliskan asal-usul motif tanpa sumber.</p>
-        <nav className="row" style={{ gap: 8, marginTop: 16 }} aria-label="Kategori">
-          <Link className={`chip${!k ? ' chip-active' : ''}`} href="/nusantara">Semua</Link>
-          {Object.entries(CULTURE_LABEL).map(([id, l]) => <Link key={id} className={`chip${k === id ? ' chip-active' : ''}`} href={`/nusantara?k=${id}`}>{l}</Link>)}
-        </nav>
-        {items.length === 0 ? <p className="muted" style={{ marginTop: 24 }}>Belum ada entri di kategori ini.</p> : (
-          <ul className="grid-3" style={{ listStyle: 'none', padding: 0, marginTop: 24 }}>{items.map((i) => (
-            <li key={i.slug} className="card stack" style={{ gap: 6 }}>
-              <span className="badge badge-kind" style={{ alignSelf: 'flex-start' }}>{CULTURE_LABEL[i.culture_category] ?? i.culture_category}</span>
-              <h2 className="t-title"><Link href={`/pengetahuan/${i.slug}`}>{i.title}</Link></h2>
-              {i.region ? <p className="t-body-sm muted">{i.region}</p> : null}
-              <p className="t-body-sm">{i.summary}</p>
-            </li>))}</ul>
-        )}
-        <p className="t-body-sm muted" style={{ marginTop: 32, maxWidth: '68ch' }}>Punya pengetahuan budaya daerah yang ingin dimuat? Sampaikan kepada guru atau admin; entri baru ditulis dan diperiksa staf RUPA EDU beserta sumbernya.</p>
+      <main id="konten">
+        <section className="container" style={{ paddingTop: 40 }}>
+          <div className="dash-hero" data-reveal>
+            <div className="stack" style={{ gap: 12 }}>
+              <p className="t-label muted">Ensiklopedia budaya</p>
+              <h1 className="t-heading-1">Warna Nusantara</h1>
+              <p style={{ maxWidth: '64ch' }}>Seni, motif, kriya, tekstil, arsitektur, pertunjukan, museum, dan tokoh dari seluruh Indonesia. Setiap entri ditulis ulang dengan kata-kata kami dan mencantumkan sumber yang bisa Anda periksa. Foto tidak kami salin; buka tautan sumber untuk melihatnya.</p>
+            </div>
+            <dl className="stack" style={{ gap: 8, alignSelf: 'center' }}>
+              <div><dt className="t-label muted">Entri</dt><dd className="t-heading-2">{all.length}</dd></div>
+              <div><dt className="t-label muted">Provinsi terwakili</dt><dd className="t-heading-2">{provinsiTerisi} / 38</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section className="container" style={{ paddingTop: 24, paddingBottom: 48 }}>
+          <form method="get" action="/nusantara" className="row" style={{ gap: 12, alignItems: 'end', flexWrap: 'wrap' }}>
+            {k ? <input type="hidden" name="k" value={k} /> : null}
+            <div className="field">
+              <label htmlFor="daerah">Daerah</label>
+              <select id="daerah" name="d" defaultValue={d ?? ''}>
+                <option value="">Semua daerah</option>
+                <option value={NASIONAL}>Nasional ({perDaerah.get(NASIONAL) ?? 0})</option>
+                {WILAYAH.map((w) => (
+                  <optgroup key={w.nama} label={w.nama}>
+                    {w.provinsi.map((p) => <option key={p} value={p}>{p} ({perDaerah.get(p) ?? 0})</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+            <button type="submit" className="btn btn-secondary">Tampilkan</button>
+            {d ? <Link className="t-body-sm" href={href(k)}>Hapus filter daerah</Link> : null}
+          </form>
+
+          <nav className="row" style={{ gap: 8, marginTop: 16, flexWrap: 'wrap' }} aria-label="Kategori">
+            <Link className={`chip${!k ? ' chip-active' : ''}`} href={href(undefined, d)} aria-current={!k ? 'page' : undefined}>Semua</Link>
+            {Object.entries(CULTURE_LABEL).map(([id, l]) => <Link key={id} className={`chip${k === id ? ' chip-active' : ''}`} href={href(id, d)} aria-current={k === id ? 'page' : undefined}>{l}</Link>)}
+          </nav>
+
+          <p className="t-body-sm muted" style={{ marginTop: 16 }} aria-live="polite">{items.length} entri{d ? ` dari ${d}` : ''}{k ? ` dalam kategori ${CULTURE_LABEL[k]}` : ''}.</p>
+
+          {all.length === 0 ? (
+            <p className="muted" style={{ marginTop: 24 }}>Belum ada entri. Jika Anda admin, jalankan SQL migrasi 15 (lihat docs/panduan-setup-gratis.md).</p>
+          ) : items.length === 0 ? (
+            <p className="muted" style={{ marginTop: 24 }}>Belum ada entri untuk pilihan ini.</p>
+          ) : (
+            <ul className="grid-3" style={{ listStyle: 'none', padding: 0, marginTop: 16 }} data-stagger>{items.map((i) => (
+              <li key={i.slug} className="card stack" style={{ gap: 6 }}>
+                <span className="badge badge-kind" style={{ alignSelf: 'flex-start' }}>{CULTURE_LABEL[i.culture_category] ?? i.culture_category}</span>
+                <h2 className="t-title"><Link href={`/pengetahuan/${i.slug}`}>{i.title}</Link></h2>
+                {i.region ? <p className="t-body-sm muted">{i.region}</p> : null}
+                <p className="t-body-sm">{i.summary}</p>
+              </li>))}</ul>
+          )}
+          <p className="t-body-sm muted" style={{ marginTop: 32, maxWidth: '68ch' }}>Menemukan kekeliruan atau punya sumber yang lebih kuat? Sampaikan kepada admin sekolah. Entri diperiksa staf RUPA EDU sebelum diubah.</p>
+        </section>
       </main>
       <Footer />
     </>
