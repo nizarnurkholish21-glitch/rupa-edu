@@ -13,9 +13,9 @@ export default function ArtLabPage() {
     <>
       <Header />
       <main id="konten" className="container" style={{ paddingTop: 48 }}>
-        <p className="eyebrow" data-reveal>{LABS.length} lab interaktif</p>
+        <p className="eyebrow fade-load">{LABS.length} lab interaktif</p>
         <TextReveal as="h1" className="section-title on-load" text="Art Lab" />
-        <p className="muted" style={{ marginTop: 12, maxWidth: '64ch', fontSize: 18, lineHeight: '28px' }} data-reveal>
+        <p className="muted fade-load" style={{ marginTop: 12, maxWidth: '64ch', fontSize: 18, lineHeight: '28px', '--d': '200ms' } as React.CSSProperties}>
           Coba, amati, lalu buktikan sendiri. Setiap lab punya bagian jelajah, tantangan dengan umpan balik, dan refleksi.
           Pilih jenjang SD, SMP, atau SMA/SMK. Tidak perlu login, dan skor hanya tersimpan di perangkatmu.
         </p>

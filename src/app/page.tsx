@@ -34,15 +34,15 @@ export default function Beranda() {
           <div className="hero-wordmark" aria-hidden="true" data-parallax="0.08">RUPA</div>
           <div className="container hero-grid">
             <div>
-              <p className="eyebrow" data-reveal>Seni rupa untuk sekolah</p>
+              <p className="eyebrow fade-load">Seni rupa untuk sekolah</p>
               <TextReveal as="h1" id="judul-beranda" className="hero-title on-load" text="Belajar. Menemukan. Berkarya." />
-              <p className="t-body muted" style={{ marginTop: 20, maxWidth: '54ch', fontSize: 18, lineHeight: '28px' }} data-reveal>
+              <p className="t-body muted fade-load" style={{ marginTop: 20, maxWidth: '54ch', fontSize: 18, lineHeight: '28px', '--d': '250ms' } as React.CSSProperties}>
                 Tanyakan apa saja dengan bahasa sehari-hari. Setiap jawaban menyebut <span className="hl">sumbernya</span>, dan kamu tidak perlu login untuk mencari.
               </p>
-              <div style={{ marginTop: 28, maxWidth: 620 }} data-reveal>
+              <div className="fade-load" style={{ marginTop: 28, maxWidth: 620, '--d': '350ms' } as React.CSSProperties}>
                 <SearchForm hero />
               </div>
-              <div style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 8 }} aria-label="Topik yang sering dicari" data-stagger>
+              <div style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 8 }} aria-label="Topik yang sering dicari" className="fade-load">
                 {POPULAR_TOPICS.map((t) => (
                   <Link key={t} href={`/cari?q=${encodeURIComponent(t)}`} className="chip">{t}</Link>
                 ))}

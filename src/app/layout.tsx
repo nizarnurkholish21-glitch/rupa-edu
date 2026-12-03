@@ -33,6 +33,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="id" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+        {/* Huruf judul dan isi dimuat lebih awal agar judul besar tidak bergeser saat huruf tiba (CLS). */}
+        <link rel="preload" href="/fonts/PlusJakartaSans-800.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/PlusJakartaSans-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
         <a href="#konten" className="skip-link">Lompat ke konten</a>

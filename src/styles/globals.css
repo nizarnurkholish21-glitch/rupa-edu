@@ -201,6 +201,9 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
 /* Judul pembuka langsung beranimasi saat tampil (tidak menunggu JavaScript), agar tidak menunda LCP. */
 .fx .text-reveal.on-load .w > span { transform: none; animation: rise .9s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 80ms); }
 @keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
+/* Elemen di layar pertama: muncul lewat CSS (tanpa menunggu JavaScript) agar tidak menunda LCP. */
+.fx .fade-load { animation: fadeUp .8s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0ms); }
+@keyframes fadeUp { from { opacity: 0; transform: translate3d(0, 18px, 0); } to { opacity: 1; transform: none; } }
 [data-parallax] { will-change: transform; transform: translate3d(0, calc(var(--py, 0) * 1px), 0); }
 @media (prefers-reduced-motion: reduce) { [data-parallax] { transform: none !important; } }
 
@@ -253,3 +256,7 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
 .tile-grid { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .tile { display: grid; gap: 10px; height: 100%; padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--line); text-decoration: none; color: var(--ink); background: var(--surface-raised); transition: transform .25s, border-color .25s, box-shadow .25s; }
 .tile:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--indigo) 40%, var(--line)); box-shadow: 0 24px 44px -30px color-mix(in srgb, var(--indigo) 60%, transparent); }
+@media (max-width: 639px) {
+  .search-form.is-hero input { font-size: 16px; padding: 0 14px; min-height: 50px; }
+  .search-form.is-hero button { min-height: 50px; padding: 0 16px; }
+}
