@@ -281,6 +281,14 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | (c) Jalur belajar Desain Muda dan Seni Berdampak | Teruji (browser + axe) | Isi pedagogis perlu ditinjau guru |
 | (d) Foto berlisensi terbuka untuk entri Nusantara: kolom, tampilan dengan kredit, penyunting staf, batasan database (hanya Commons, wajib pembuat + lisensi + teks alternatif) | Mekanisme teruji (database) · **Foto belum diisi** | Pengisian menunggu izin akses commons.wikimedia.org |
 
+## Perangkat ajar sesuai kelas (4 Des 2026) — teruji otomatis
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Impor Modul Ajar sekolah (.docx) → modul ajar RUPA privat milik guru (identitas, tujuan, topik, kerangka, langkah per pertemuan dengan menit, asesmen); LKPD dan paket supervisi ikut | Teruji (unit; dicoba pada 24 modul Seni Rupa X–XII dari dokumen sekolah, semuanya valid) · Belum diverifikasi (produksi) | `tests/unit/impor-modul.test.ts`. Isi modul tidak disimpan di repo publik |
+| Usulan elemen CP untuk TP tanpa elemen (dari kata kerja TP), ditandai "usulan RUPA, periksa" | Teruji (unit) | `tests/unit/rapikan.test.ts` |
+| JP tiap semester disesuaikan dengan minggu efektif × JP per minggu, perbandingan antar-TP tetap; tombol "Rapikan TP" | Teruji (unit) | Perlu kalender akademik dikonfirmasi |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup dan non-komersial. Jangan memasukkan data siswa sungguhan.
