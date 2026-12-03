@@ -53,3 +53,26 @@ Knowledge Atlas/Graph, Time Machine, Knowledge Frontier, Future Horizons, AI Kno
 
 - Kode: Vercel → Deployments → pilih deploy sebelumnya → *Promote to Production* (instan).
 - Database: migrasi bersifat tambahan; bila perlu, pulihkan cadangan ke proyek baru (`docs/cadangan-dan-pemulihan.md`) lalu arahkan variabel Vercel ke proyek itu.
+
+---
+
+# Audit akhir — 3 Desember 2026 (tampilan baru + Administrasi Guru gelombang 2–4)
+
+Diperiksa ulang tanpa menganggap pekerjaan sebelumnya benar. Lingkungan: build produksi lokal (`next start`), Chrome headless, tanpa kunci Supabase (halaman berakun menampilkan "belum dikonfigurasi"; isinya diuji lewat tes unit dan tes database, bukan lewat browser).
+
+| Pemeriksaan | Hasil terverifikasi |
+| --- | --- |
+| Lint, typecheck, build, `check:secrets` | Lulus (0 galat, 0 peringatan, tidak ada rahasia di bundle klien) |
+| Tes unit / tes database | 164 lulus / 129 lulus, 6 dilewati (butuh PDF buku asli) |
+| `npm audit` (termasuk dev) | 0 kerentanan (sebelumnya 4: vitest/tinypool kritis, cross-spawn sedang; vitest dinaikkan ke 4.1.12) |
+| Tautan internal (39 halaman ditelusuri) | 0 tautan rusak (sebelumnya `/pengetahuan` 404 → kini dialihkan ke `/cari`) |
+| Gulir horizontal di 390 / 820 / 1440 px | 0 halaman |
+| Galat konsol / CSP | 0 |
+| axe WCAG 2.2 AA + best practice, tema terang & gelap, 390 & 1440 px, gerak dikurangi | 0 pelanggaran (sebelumnya: id bagian Art Lab berisi spasi sehingga `aria-labelledby` rusak; urutan judul Lab Warna) |
+| Kinerja (HP disimulasikan: CPU 4× lebih lambat, jaringan ~1,6 Mbps) | LCP beranda 1,3 dtk (sebelum perbaikan 2,6), halaman lain 0,6–0,7 dtk; CLS 0 di 5 halaman; JS ±107–120 KB, CSS 5 KB |
+| SEO | `sitemap.xml` (8 halaman + 17 lab), `robots.txt` (halaman berakun tidak diindeks), `metadataBase`, Open Graph, deskripsi per halaman publik |
+| Header keamanan | CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy aktif di semua rute termasuk sitemap |
+
+Perbaikan yang dilakukan dalam audit ini: menu navigasi HP (sebelumnya tautan utama tersembunyi di layar kecil), padding bagian beranda di HP, konten layar pertama tampil lewat CSS (tidak menunggu JavaScript), huruf judul dimuat lebih awal, kotak cari HP.
+
+**Belum diverifikasi** (jujur): skor Google Lighthouse (pemasangan alat Lighthouse ditolak lingkungan kerja; angka di atas diukur langsung lewat Performance API); tampilan halaman berakun (Ruang saya bergaya dasbor, Data Kelas) di browser dengan akun sungguhan; impor QTI bank soal ke Canvas sungguhan; unggah CSV Canvas sungguhan. `script-src 'unsafe-inline'` masih dipakai (Next.js tanpa nonce) — risiko XSS dikendalikan oleh sanitasi dan React, tetapi CSP berbasis nonce lebih kuat.
