@@ -174,6 +174,16 @@ Lingkup: guru Seni Rupa SMA Alfa Centauri; sekolah lain dibuka super admin. Migr
 | Kisi-kisi, kunci, pembahasan, pedoman penskoran, sebaran per TP & level (Word) | Teruji (unit) | |
 | QTI untuk Canvas (New Quizzes), termasuk uraian (essay) dengan poin sesuai skor | Teruji (unit: XML valid) · **Belum diimpor ke Canvas sungguhan** | Harian: kesempatan tak terbatas; sumatif/STS/SAS: 1 kesempatan |
 
+## Administrasi Guru · gelombang 4 Daftar Nilai dan Daftar Hadir (3 Des 2026) — teruji otomatis, uji manual menunggu
+
+| Fitur | Status | Catatan |
+|---|---|---|
+| Tautkan setiap rombel ke kelas RUPA yang diampu guru | Teruji (typecheck/build, database: hanya pemilik menulis) | Kelas yang bukan ampuan ditolak |
+| Unggah CSV "Export Entire Gradebook" Canvas per rombel (maks. 2 MB, 300 siswa, 80 kolom); hanya nama dan angka disimpan | Teruji (unit: koma/titik koma, kutip, BOM, poin maksimal, siswa uji dibuang, email/ID tidak tersimpan) | Berkas baru menggantikan yang lama untuk rombel yang sama |
+| Daftar Nilai (Word, lanskap): tugas & kuis RUPA + kolom Canvas + nilai akhir Canvas, rata-rata persen, peringatan nama tidak cocok | Teruji (unit) · dirender dan diperiksa visual | Nama "Belakang, Depan" Canvas dicocokkan dengan nama RUPA |
+| Daftar Hadir (Word, lanskap): H/T/I/S/A per pertemuan dari absensi RUPA, rekap dan persentase | Teruji (unit) | Tabel dipecah per 18 pertemuan |
+| Deskripsi rapor dan rekap e-Rapor | **Tidak dibuat** (keputusan pemilik 3 Des 2026) | |
+
 ## Paket Claude → Canvas (permintaan pemilik 1 Des 2026) — teruji otomatis; impor Canvas lolos uji manual pemilik 3 Des 2026
 
 Migrasi `20261201000011_paket_claude.sql` (kolom `paket`, `applied` di `lesson_plans`; policy lama berlaku). `tests/db/modul.test.ts` 4 kasus; `tests/unit/paket.test.ts` 16 tes.

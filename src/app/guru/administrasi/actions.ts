@@ -7,6 +7,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 import { cpFase } from '@/lib/administrasi/data';
 import { parsePerencanaan, readPerencanaan } from '@/lib/administrasi/perencanaan';
 import { parseSoalSet, readSoalSets, totalSkor } from '@/lib/administrasi/soal';
+import { parseCanvasCsv, readImpor } from '@/lib/administrasi/nilai';
 import { parseRombel } from '@/lib/administrasi/rombel';
 import type { FormState } from '@/app/kelas/actions';
 
@@ -113,5 +114,59 @@ export async function deleteSoal(fd: FormData) {
   const set = str(fd, 'set');
   const { data: k } = await db.from('teaching_assignments').select('asesmen').eq('id', id).maybeSingle();
   if (k) await db.from('teaching_assignments').update({ asesmen: readSoalSets(k.asesmen).filter((s) => s.id !== set) }).eq('id', id);
+  revalidatePath(`/guru/administrasi/kelas/${id}`);
+}
+
+// ---------------------------------------------------------------- nilai & presensi
+export async function saveKelasLms(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db, user } = await ctx();
+  const id = z.string().uuid().safeParse(str(fd, 'id'));
+  if (!id.success) return { error: 'Data kelas tidak dikenal.' };
+  const { data: k } = await db.from('teaching_assignments').select('rombel').eq('id', id.data).maybeSingle();
+  if (!k) return { error: 'Data kelas tidak ditemukan.' };
+  const { data: mine } = await db.from('class_teachers').select('class_id').eq('user_id', user.id);
+  const allowed = new Set((mine ?? []).map((r) => r.class_id as string));
+  const map: Record<string, string> = {};
+  for (const [i, r] of (k.rombel as string[]).entries()) {
+    const v = str(fd, `lms_${i}`);
+    if (!v) continue;
+    if (!allowed.has(v)) return { error: `Kelas untuk rombel ${r} bukan kelas yang Anda ampu.` };
+    map[r] = v;
+  }
+  const { data: saved, error } = await db.from('teaching_assignments').update({ kelas_lms: map }).eq('id', id.data).select('id');
+  if (error) return { error: friendly(error.message) };
+  if (!saved?.length) return { error: 'Tidak ada yang tersimpan (Data Kelas ini bukan milik akun Anda).' };
+  revalidatePath(`/guru/administrasi/kelas/${id.data}`);
+  return { ok: `Tersimpan: ${Object.keys(map).length} rombel tertaut ke kelas RUPA.` };
+}
+
+export async function importCanvas(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db } = await ctx();
+  const id = z.string().uuid().safeParse(str(fd, 'id'));
+  if (!id.success) return { error: 'Data kelas tidak dikenal.' };
+  const rombel = str(fd, 'rombel');
+  const file = fd.get('berkas');
+  if (!(file instanceof File) || !file.size) return { error: 'Pilih berkas CSV dari Canvas.' };
+  if (file.size > 2_000_000) return { error: 'Berkas terlalu besar (maks. 2 MB).' };
+  if (!/\.csv$/i.test(file.name)) return { error: 'Berkas harus .csv (Canvas → Grades → Export → Export Entire Gradebook).' };
+  const { data: k } = await db.from('teaching_assignments').select('rombel,nilai_canvas').eq('id', id.data).maybeSingle();
+  if (!k) return { error: 'Data kelas tidak ditemukan.' };
+  if (!(k.rombel as string[]).includes(rombel)) return { error: 'Pilih rombel.' };
+  const r = parseCanvasCsv(await file.text(), rombel, file.name);
+  if ('error' in r) return { error: r.error };
+  // Satu impor per rombel: yang baru menggantikan yang lama.
+  const list = [r.ok, ...readImpor(k.nilai_canvas).filter((x) => x.rombel !== rombel)];
+  const { data: saved, error } = await db.from('teaching_assignments').update({ nilai_canvas: list }).eq('id', id.data).select('id');
+  if (error) return { error: /check constraint/i.test(error.message) ? 'Data nilai terlalu besar untuk disimpan.' : friendly(error.message) };
+  if (!saved?.length) return { error: 'Tidak ada yang tersimpan (Data Kelas ini bukan milik akun Anda).' };
+  revalidatePath(`/guru/administrasi/kelas/${id.data}`);
+  return { ok: `Nilai Canvas ${rombel}: ${r.ok.siswa.length} siswa, ${r.ok.kolom.length} kolom. Hanya nama dan angka yang disimpan.` };
+}
+
+export async function deleteImpor(fd: FormData) {
+  const { db } = await ctx();
+  const id = z.string().uuid().parse(str(fd, 'id'));
+  const { data: k } = await db.from('teaching_assignments').select('nilai_canvas').eq('id', id).maybeSingle();
+  if (k) await db.from('teaching_assignments').update({ nilai_canvas: readImpor(k.nilai_canvas).filter((x) => x.id !== str(fd, 'impor')) }).eq('id', id);
   revalidatePath(`/guru/administrasi/kelas/${id}`);
 }

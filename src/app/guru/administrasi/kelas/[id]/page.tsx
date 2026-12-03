@@ -13,7 +13,8 @@ import { mingguSemester } from '@/lib/administrasi/kalender';
 import { alokasi } from '@/lib/administrasi/perencanaan';
 import { perencanaanPrompt } from '@/lib/administrasi/prompt';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { deleteKelas, deleteSoal, saveKelas, savePerencanaan, saveSoal } from '../../actions';
+import { deleteImpor, deleteKelas, deleteSoal, importCanvas, saveKelas, saveKelasLms, savePerencanaan, saveSoal } from '../../actions';
+import { readImpor } from '@/lib/administrasi/nilai';
 import { JENIS, LEVEL, readSoalSets, soalPrompt, totalSkor, type Jenis } from '@/lib/administrasi/soal';
 
 export const dynamic = 'force-dynamic';
@@ -53,6 +54,11 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
   const baku = BAKU[jenis ?? 'harian'];
   const minta = jenis ? { jenis, semester: semQ as 1 | 2, tp: tp.filter((t) => tpPilih.includes(t.kode)), pg: num(one(q, 'pg'), baku.pg, 40), bs: num(one(q, 'bs'), baku.bs, 20), isian: num(one(q, 'is'), baku.isian, 20), uraian: num(one(q, 'ur'), baku.uraian, 10), menit: num(one(q, 'mn'), baku.menit, 240) } : null;
   const soalTeks = minta && minta.tp.length ? soalPrompt({ sekolah: b.kop.nama || (s?.name as string) || 'sekolah', kelas: k, r: minta }) : null;
+  const { data: nv } = await db.from('teaching_assignments').select('kelas_lms,nilai_canvas').eq('id', id).maybeSingle();
+  const tautan = (nv?.kelas_lms ?? {}) as Record<string, string>;
+  const impor = readImpor(nv?.nilai_canvas);
+  const { data: ampu } = await db.from('class_teachers').select('class_id, classes(name,subject)').eq('user_id', user.id);
+  const kelasSaya = (ampu ?? []).map((r) => { const c = (Array.isArray(r.classes) ? r.classes[0] : r.classes) as { name?: string; subject?: string } | null; return { id: r.class_id as string, nama: `${c?.name ?? 'Kelas'} · ${c?.subject ?? ''}` }; });
   const { data: plans } = await db.from('lesson_plans').select('id,title,updated_at,paket').eq('owner_id', user.id).order('updated_at', { ascending: false }).limit(30);
 
   return (
@@ -189,6 +195,56 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
                   ))}
                 </ul>
               ) : <p className="t-body-sm muted">Belum ada set soal.</p>}
+            </>
+          )}
+        </section>
+
+        <section className="card stack" style={{ marginTop: 32 }} aria-labelledby="nilai">
+          <h2 id="nilai" className="t-heading-2">6. Daftar Nilai dan Daftar Hadir</h2>
+          {asErr ? <p className="t-body-sm">Aktif setelah SQL migrasi 14 dijalankan.</p> : (
+            <>
+              <p className="t-body-sm muted">Nilai diambil dari kelas RUPA yang ditautkan (tugas yang sudah dinilai dan kuis, percobaan terbaik) dan dari CSV Canvas. Kehadiran diambil dari absensi kelas RUPA. Nama dari kedua sumber dicocokkan otomatis; nama yang tidak cocok disebut di bawah tabel.</p>
+              {mine ? (
+                <details className="panel"><summary>Tautkan rombel ke kelas RUPA</summary>
+                  {!kelasSaya.length ? <p className="t-body-sm" style={{ marginTop: 8 }}>Anda belum mengampu kelas di RUPA. <Link href="/kelas">Buat kelas</Link> lebih dulu.</p> : (
+                    <ActionForm action={saveKelasLms} submit="Simpan tautan" resetOnOk={false}>
+                      <input type="hidden" name="id" value={k.id} />
+                      <div className="row">{k.rombel.map((r, i) => (
+                        <div className="field" key={r}><label htmlFor={`lms-${i}`}>{r}</label>
+                          <select id={`lms-${i}`} name={`lms_${i}`} defaultValue={tautan[r] ?? ''}><option value="">— tidak ditautkan —</option>{kelasSaya.map((c2) => <option key={c2.id} value={c2.id}>{c2.nama}</option>)}</select></div>
+                      ))}</div>
+                    </ActionForm>
+                  )}
+                </details>
+              ) : null}
+              {mine ? (
+                <details className="panel"><summary>Unggah nilai dari Canvas (CSV)</summary>
+                  <p className="t-body-sm" style={{ marginTop: 8 }}>Di Canvas: <strong>Grades</strong> → <strong>Export</strong> → <strong>Export Entire Gradebook</strong>. Unggah satu berkas per rombel; berkas baru menggantikan yang lama. Yang disimpan hanya nama dan angka.</p>
+                  <ActionForm action={importCanvas} submit="Unggah CSV">
+                    <input type="hidden" name="id" value={k.id} />
+                    <div className="row">
+                      <div className="field"><label htmlFor="rombel-csv">Rombel</label><select id="rombel-csv" name="rombel">{k.rombel.map((r) => <option key={r} value={r}>{r}</option>)}</select></div>
+                      <div className="field"><label htmlFor="berkas-csv">Berkas CSV</label><input id="berkas-csv" name="berkas" type="file" accept=".csv,text/csv" required /></div>
+                    </div>
+                  </ActionForm>
+                </details>
+              ) : null}
+              <ul className="list-plain" style={{ gap: 8 }}>
+                {k.rombel.map((r) => {
+                  const cv = impor.find((z) => z.rombel === r);
+                  const lms = kelasSaya.find((c2) => c2.id === tautan[r]);
+                  return (
+                    <li key={r} className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8, borderBottom: '1px solid var(--line)', paddingBottom: 8 }}>
+                      <span><strong>{r}</strong><br /><span className="t-body-sm muted">RUPA: {lms ? lms.nama : tautan[r] ? 'kelas tertaut (bukan ampuan Anda)' : 'belum ditautkan'} · Canvas: {cv ? `${cv.nama_berkas} (${cv.siswa.length} siswa)` : 'belum diunggah'}</span></span>
+                      <span className="row" style={{ gap: 8 }}>
+                        <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=nilai&rombel=${encodeURIComponent(r)}`}>Daftar Nilai</a>
+                        <a className="btn btn-secondary" href={`/guru/administrasi/kelas/${k.id}/unduh?d=hadir&rombel=${encodeURIComponent(r)}`}>Daftar Hadir</a>
+                        {mine && cv ? <form action={deleteImpor}><input type="hidden" name="id" value={k.id} /><input type="hidden" name="impor" value={cv.id} /><button className="btn btn-danger" type="submit" aria-label={`Hapus nilai Canvas ${r}`}>Hapus CSV</button></form> : null}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
             </>
           )}
         </section>

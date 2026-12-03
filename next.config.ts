@@ -27,6 +27,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Unggahan CSV nilai Canvas (maks. 2 MB) dan tempelan paket Claude lewat server action.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
   reactStrictMode: true,
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

@@ -3,6 +3,10 @@ import { bahanKelas } from '@/lib/administrasi/data';
 import { DOKUMEN, namaBerkas, semuaZip } from '@/lib/administrasi/docx';
 import { lkpdDoc, modulAjarDoc } from '@/lib/administrasi/modul';
 import { readPaket } from '@/lib/modul/paket';
+import { daftarHadirDoc, daftarNilaiDoc, gabung, readImpor, type Matriks } from '@/lib/administrasi/nilai';
+import { nilaiRupa } from '@/lib/administrasi/nilai-data';
+import { classRecords, classSessions } from '@/lib/lms/attendance-queries';
+import { roster } from '@/lib/lms/queries';
 import { kisiDoc, naskahDoc, readSoalSets, soalQti } from '@/lib/administrasi/soal';
 import { Plan } from '@/lib/modul/types';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -37,6 +41,25 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const bytes = d === 'modul' ? await modulAjarDoc(x.bahan, src) : await lkpdDoc(x.bahan, src);
     const nama = `${d === 'modul' ? 'Modul Ajar' : 'LKPD'} ${src.title}`.slice(0, 90);
     return new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': DOCX, 'content-disposition': disp(namaBerkas(nama, x.bahan)), 'cache-control': 'no-store' } });
+  }
+  if (d === 'nilai' || d === 'hadir') {
+    const rombel = url.searchParams.get('rombel') ?? '';
+    if (!x.kelas.rombel.includes(rombel)) return new NextResponse('Rombel tidak dikenal', { status: 404 });
+    const { data: row, error } = await db.from('teaching_assignments').select('kelas_lms,nilai_canvas').eq('id', id).maybeSingle();
+    if (error) return new NextResponse('Nilai & presensi belum aktif: jalankan SQL migrasi 14 di Supabase.', { status: 503 });
+    const cls = ((row?.kelas_lms ?? {}) as Record<string, string>)[rombel];
+    const nama = `${d === 'nilai' ? 'Daftar Nilai' : 'Daftar Hadir'} Seni Rupa ${rombel} ${x.kelas.tahun_ajaran.replace('/', '-')}.docx`;
+    if (d === 'hadir') {
+      const [sessions, records, people] = cls ? await Promise.all([classSessions(cls), classRecords(cls), roster(cls)]) : [[], [], []];
+      const bytes = await daftarHadirDoc(x.bahan, rombel, sessions, records, people);
+      return new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': DOCX, 'content-disposition': disp(nama), 'cache-control': 'no-store' } });
+    }
+    const parts: Matriks[] = []; const sumber: string[] = [];
+    if (cls) { parts.push(await nilaiRupa(cls)); sumber.push('kelas RUPA (tugas & kuis)'); }
+    const cv = readImpor(row?.nilai_canvas).find((z) => z.rombel === rombel);
+    if (cv) { parts.push({ kolom: cv.kolom, siswa: cv.siswa }); sumber.push(`Canvas (${cv.nama_berkas})`); }
+    const bytes = await daftarNilaiDoc(x.bahan, rombel, gabung(...parts), sumber);
+    return new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': DOCX, 'content-disposition': disp(nama), 'cache-control': 'no-store' } });
   }
   if (d === 'naskah' || d === 'kisi' || d === 'qti') {
     const { data: row, error } = await db.from('teaching_assignments').select('asesmen').eq('id', id).maybeSingle();
