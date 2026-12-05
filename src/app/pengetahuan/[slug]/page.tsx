@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PengetahuanPage({ params }: Props) {
   const item = await getPublicItem((await params).slug);
   if (!item) notFound();
-  const related = relatedItems(item);
+  const related = await relatedItems(item);
 
   return (
     <>

@@ -11,7 +11,7 @@ export function Footer() {
           <Link href="/status">Status layanan</Link>
         </nav>
         <p>RUPA EDU — Belajar. Menemukan. Berkarya. Berbagi.</p>
-        <p>Versi pengembangan. Konten berlabel <strong>Demo</strong> adalah contoh dan belum ditinjau ahli.</p>
+        <p>Setiap konten pengetahuan mencantumkan sumber dan lisensinya. Konten berlabel <strong>Demo</strong> adalah contoh dan belum ditinjau ahli.</p>
       </div>
     </footer>
   );

@@ -59,12 +59,25 @@ export async function getPublicItem(slug: string): Promise<KnowledgeItem | null>
     // Kolom foto ada setelah migrasi 18; bila belum dijalankan, ambil tanpa foto.
     let r = await q(`${dasar},image_url,image_page,image_author,image_license,image_alt`);
     if (r.error) r = await q(dasar);
-    if (r.data) return r.data as unknown as KnowledgeItem;
+    // Database terhubung: hanya entri terbit di database yang tampil (konten demo lokal tidak dipakai lagi).
+    return (r.data as unknown as KnowledgeItem | null) ?? null;
   }
   return DEMO.find((i) => i.slug === slug) ?? null;
 }
 
-export function relatedItems(item: KnowledgeItem, limit = 3): KnowledgeItem[] {
+/** Entri terkait: dari database (terbit, bukan demo) bila terhubung; koleksi demo hanya tanpa database. */
+export async function relatedItems(item: KnowledgeItem, limit = 3): Promise<KnowledgeItem[]> {
+  if (supabaseConfig()) {
+    if (!item.topics.length) return [];
+    const supabase = await createServerSupabase();
+    const { data } = await supabase.from('public_items').select('slug,title,summary,body,kind,topics,min_grade,source_name,source_url,license,is_demo')
+      .eq('published', true).eq('is_demo', false).neq('slug', item.slug).overlaps('topics', item.topics).limit(limit);
+    return (data ?? []) as unknown as KnowledgeItem[];
+  }
+  return relatedDemo(item, limit);
+}
+
+function relatedDemo(item: KnowledgeItem, limit: number): KnowledgeItem[] {
   const topics = new Set(item.topics);
   return DEMO.filter((d) => d.slug !== item.slug)
     .map((d) => ({ d, n: d.topics.filter((t) => topics.has(t)).length }))

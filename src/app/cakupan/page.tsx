@@ -8,7 +8,7 @@ const PHASES = [
   ['Fase 1 · Fondasi', 'Akun, peran, isolasi data sekolah, pencarian awal, tampilan dasar.', 'Selesai'],
   ['Fase 2 · LMS dan perpustakaan', 'Perpustakaan buku dan kelas (modul pekanan, tugas berubrik dengan foto karya, nilai, kuis, pengumuman, kalender).', 'Selesai'],
   ['Fase 3 · AI belajar', 'Tutor AI dan jawaban bersitasi dari buku, Lesson Studio.', 'Ditunda (keputusan pemilik)'],
-  ['Fase 4 · Praktik dan karya', 'Art Lab 17 lab (menggambar, warna, desain grafis, kriya, seni grafis, patung, lukis, seni pertunjukan, permainan), portofolio Jejak Karya, pameran, dan Galeri dengan kurasi guru serta persetujuan wali.', 'Selesai (uji coba)'],
+  ['Fase 4 · Praktik dan karya', 'Art Lab 17 lab (menggambar, warna, desain grafis, kriya, seni grafis, patung, lukis, seni pertunjukan, permainan), portofolio Jejak Karya, pameran, dan Galeri dengan kurasi guru serta persetujuan wali.', 'Selesai'],
   ['Fase 5 · Operasi sekolah', 'Absensi dengan kode/QR berganti, rekap & CSV, notifikasi dan pengingat dalam aplikasi, akses wali. Berikutnya: analitik nilai.', 'Sedang berjalan'],
   ['Fase 6 · Explore dan Atlas', 'Sumber terbuka (perpustakaan, jurnal, museum), Knowledge Atlas, Time Machine, Future Horizons.', 'Direncanakan'],
   ['Fase 7 · Marketplace', 'Hanya setelah tinjauan hukum, pembayaran, dan perlindungan anak lulus.', 'Direncanakan'],
@@ -28,7 +28,7 @@ export default function CakupanPage() {
           </p>
           <h2 className="t-heading-2">Yang bisa dicari hari ini</h2>
           <ul style={{ paddingLeft: 20 }}>
-            <li>12 artikel <strong>demo</strong> tentang seni rupa dan desain, ditulis tim RUPA EDU sebagai contoh dan belum ditinjau ahli.</li>
+            <li>Entri pengetahuan Warna Nusantara (38 provinsi) serta karya, teknik, tokoh, dan konsep seni rupa, masing-masing dengan sumber yang dapat diperiksa. Artikel contoh berlabel Demo sudah disembunyikan.</li>
             <li>Buku pelajaran dan panduan guru Seni Rupa terbitan Kementerian di Perpustakaan: isinya dapat dibaca dan dicari siapa pun, dengan sumber dan tautan ke versi resminya di SIBI. Buku dari penerbit lain hanya untuk sekolah yang diberi akses.</li>
             <li>Belum ada sumber eksternal: perpustakaan digital, jurnal, museum, dan hasil web umum belum dihubungkan.</li>
           </ul>

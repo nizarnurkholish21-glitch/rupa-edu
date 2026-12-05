@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import JSZip from 'jszip';
+import { responsBerkas } from '@/lib/http/stream';
 import { getClass, roster } from '@/lib/lms/queries';
 import { formatDate } from '@/lib/lms/format';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -28,6 +29,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     zip.file(`${nama}.pdf`, await buatPortofolioPdf({ nama: p.display_name, kelas, dibuat, karya }));
   }
   if (!people.length) zip.file('BACA-SAYA.txt', 'Belum ada siswa yang bergabung di kelas ini.');
-  const buf = await zip.generateAsync({ type: 'nodebuffer', compression: 'STORE' });
-  return new NextResponse(new Uint8Array(buf), { headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="portofolio-${namaBerkas(kelas)}.zip"`, 'cache-control': 'no-store' } });
+  const buf = await zip.generateAsync({ type: 'uint8array', compression: 'STORE' });
+  return responsBerkas(buf, { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="portofolio-${namaBerkas(kelas)}.zip"` });
 }

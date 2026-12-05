@@ -15,9 +15,9 @@ export default function PrivasiPage() {
         <article className="prose stack">
           <h1 className="t-heading-1">Kebijakan privasi</h1>
           <div className="notice">
-            <strong>Draf untuk uji coba terbatas. Belum ditinjau ahli hukum.</strong>
-            Disusun mengacu pada UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP). Sebelum dipakai dengan data siswa
-            sungguhan, draf ini wajib ditinjau dan disetujui pihak sekolah, dan sebaiknya oleh konsultan hukum. Versi 4 Desember 2026.
+            <strong>Menunggu persetujuan tertulis sekolah. Belum ditinjau ahli hukum.</strong>
+            Disusun mengacu pada UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP). Data siswa sungguhan baru dimasukkan
+            setelah kebijakan ini disetujui tertulis oleh sekolah; tinjauan konsultan hukum tetap disarankan. Versi 5 Desember 2026.
           </div>
 
           <h2 className="t-heading-2">1. Siapa yang bertanggung jawab</h2>
@@ -39,16 +39,16 @@ export default function PrivasiPage() {
           <p>Hanya untuk menjalankan pembelajaran Seni Rupa: kelas, tugas, penilaian, kehadiran, portofolio, dan pameran karya. Data tidak dijual, tidak dipakai untuk iklan, dan tidak dipakai untuk melatih kecerdasan buatan.</p>
 
           <h2 className="t-heading-2">4. Data anak dan persetujuan wali</h2>
-          <p>Sesuai Pasal 25 UU PDP, pemrosesan data pribadi anak wajib mendapat persetujuan orang tua dan/atau wali. Selama uji coba, siswa hanya didaftarkan setelah sekolah menerima <Link href="/panduan/persetujuan-wali">formulir persetujuan wali</Link> yang ditandatangani. Karya siswa tampil di Galeri publik hanya setelah dikurasi guru dan disetujui wali di aplikasi; persetujuan itu dapat dicabut kapan saja.</p>
+          <p>Sesuai Pasal 25 UU PDP, pemrosesan data pribadi anak wajib mendapat persetujuan orang tua dan/atau wali. Siswa hanya didaftarkan setelah sekolah menerima <Link href="/panduan/persetujuan-wali">formulir persetujuan wali</Link> yang ditandatangani. Karya siswa tampil di Galeri publik hanya setelah dikurasi guru dan disetujui wali di aplikasi; persetujuan itu dapat dicabut kapan saja.</p>
 
           <h2 className="t-heading-2">5. Siapa yang bisa melihat</h2>
           <p>Siswa hanya melihat datanya sendiri; guru hanya kelas yang diampu; wali hanya data anaknya; admin sekolah hanya sekolahnya. Aturan ini ditegakkan langsung di database (row-level security) dan diuji otomatis. Akun pengelola memakai verifikasi dua langkah.</p>
 
           <h2 className="t-heading-2">6. Di mana data disimpan</h2>
-          <p>Database dan berkas foto disimpan di Supabase pada server Singapura; situs dijalankan oleh Vercel. Artinya data pribadi ditransfer ke luar wilayah Indonesia, yang diatur Pasal 56 UU PDP. Keduanya memakai paket gratis: <strong>tidak ada cadangan otomatis</strong> dan ada batas kapasitas. Hal ini perlu disetujui sekolah sebelum uji coba.</p>
+          <p>Database dan berkas foto disimpan di Supabase pada server Singapura; situs dijalankan oleh Vercel. Artinya data pribadi ditransfer ke luar wilayah Indonesia, yang diatur Pasal 56 UU PDP. Keduanya memakai paket gratis: <strong>tidak ada cadangan otomatis</strong> dan ada batas kapasitas. Sebagai gantinya guru/admin mengunduh cadangan manual secara berkala dan menyimpannya di penyimpanan sekolah. Hal ini perlu disetujui sekolah sebelum dipakai.</p>
 
           <h2 className="t-heading-2">7. Berapa lama disimpan</h2>
-          <p>Usulan untuk disetujui sekolah: data kelas uji coba disimpan sampai akhir tahun ajaran berjalan, lalu dihapus atau diserahkan kepada sekolah dalam 30 hari. Karya di Galeri publik diturunkan bila persetujuan wali dicabut. Jejak audit disimpan selama data terkait masih ada.</p>
+          <p>Usulan untuk disetujui sekolah: data kelas disimpan sampai akhir tahun ajaran berjalan, lalu dihapus atau diserahkan kepada sekolah dalam 30 hari. Karya di Galeri publik diturunkan bila persetujuan wali dicabut. Jejak audit disimpan selama data terkait masih ada.</p>
 
           <h2 className="t-heading-2">8. Hak Anda</h2>
           <p>Anda (atau wali untuk anak) berhak meminta salinan data, memperbaiki data yang salah, menarik persetujuan, dan meminta penghapusan. Kirim permintaan kepada guru atau admin sekolah, atau langsung ke penanggung jawab data di atas. UU PDP menetapkan batas waktu tanggapan untuk beberapa permintaan; kami berusaha menanggapi secepatnya.</p>
