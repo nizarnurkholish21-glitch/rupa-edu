@@ -1,3 +1,4 @@
+import { responsBerkas } from '@/lib/http/stream';
 import { NextResponse } from 'next/server';
 import { bahanKelas } from '@/lib/administrasi/data';
 import { DOKUMEN, namaBerkas, semuaZip } from '@/lib/administrasi/docx';
@@ -17,6 +18,8 @@ const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 const disp = (name: string) => `attachment; filename="${name.replace(/[^\x20-\x7e]/g, '')}"; filename*=UTF-8''${encodeURIComponent(name)}`;
 
 /** Unduh dokumen perencanaan (pemilik Data Kelas atau admin sekolahnya; RLS). ?d=<kode>|semua, &per=rombel untuk satu set per rombel. */
+export const maxDuration = 60;
+
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) return new NextResponse('Tidak ditemukan', { status: 404 });
@@ -25,8 +28,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const db = await createServerSupabase();
   const x = await bahanKelas(db, id, true);
   if (!x) return new NextResponse('Tidak ditemukan atau tidak berwenang', { status: 404 });
-  const zipRes = (bytes: Uint8Array, name: string) => new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': 'application/zip', 'content-disposition': disp(name), 'cache-control': 'no-store' } });
-  const docRes = (bytes: Uint8Array, name: string) => new NextResponse(bytes as unknown as BodyInit, { headers: { 'content-type': DOCX, 'content-disposition': disp(name), 'cache-control': 'no-store' } });
+  const zipRes = (bytes: Uint8Array, name: string) => responsBerkas(bytes, { 'content-type': 'application/zip', 'content-disposition': disp(name) });
+  const docRes = (bytes: Uint8Array, name: string) => responsBerkas(bytes, { 'content-type': DOCX, 'content-disposition': disp(name) });
   const ta = x.kelas.tahun_ajaran.replace('/', '-');
   if (d === 'semua' && url.searchParams.get('per') === 'rombel') {
     return zipRes(await semuaZip(x.bahan, true), `Perencanaan Seni Rupa ${x.kelas.tingkat} ${ta} per rombel.zip`);

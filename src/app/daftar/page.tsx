@@ -23,7 +23,7 @@ export default async function DaftarPage({ searchParams }: { searchParams: Promi
         </p>
         <div className="notice" style={{ marginBottom: 24 }}>
           <strong>Untuk siswa di bawah 18 tahun</strong>
-          Daftarlah bersama orang tua/wali atau atas arahan guru. Saat ini RUPA EDU masih tahap uji coba dengan akun demo.
+          Daftarlah bersama orang tua/wali atau atas arahan guru, setelah sekolah menerima formulir persetujuan wali.
         </div>
         <SignupForm code={kode} disabled={!configured} />
         <p className="t-body-sm muted" style={{ marginTop: 24 }}>Sudah punya akun? <Link href="/masuk?lanjut=/gabung">Masuk</Link>, lalu masukkan kode.</p>

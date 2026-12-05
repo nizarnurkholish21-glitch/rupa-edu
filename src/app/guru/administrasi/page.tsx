@@ -42,7 +42,9 @@ export default async function AdministrasiGuru() {
             <div className="row" style={{ gap: 12, marginTop: 24, alignItems: 'center' }}>
               <Link className="btn btn-primary" href="/guru/administrasi/kelas/baru">Tambah Data Kelas</Link>
               {user.memberships.some((m) => m.role === 'school_admin' || m.role === 'super_admin') ? <Link className="btn btn-secondary" href="/admin/administrasi">Kop sekolah & kalender akademik</Link> : null}
+              <a className="btn btn-secondary" href="/cadangan" download>Unduh cadangan data (.zip)</a>
             </div>
+            <p className="t-body-sm muted" style={{ marginTop: 8, maxWidth: '72ch' }}>RUPA EDU memakai paket database gratis tanpa backup otomatis. Unduh cadangan secara berkala (misalnya tiap akhir bulan dan sebelum rapor) dan simpan di penyimpanan sekolah; berkasnya dapat berisi data pribadi siswa.</p>
             {!kelas.length ? <p className="muted" style={{ marginTop: 24 }}>Belum ada Data Kelas. Mulai dengan <strong>Tambah Data Kelas</strong> (sekali untuk setiap tingkat yang Anda ajar).</p> : (
               <ul className="list-plain" style={{ marginTop: 24 }}>
                 {kelas.map((k, i) => {

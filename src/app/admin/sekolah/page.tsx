@@ -32,6 +32,7 @@ export default async function AdminSekolahPage({ searchParams }: { searchParams:
       <Header />
       <main id="konten" className="container" style={{ paddingTop: 48 }}>
         <h1 className="t-heading-1">Kelola sekolah</h1>
+        <p className="t-body-sm" style={{ marginTop: 8 }}><a className="btn btn-secondary" href="/cadangan" download>Unduh cadangan data (.zip)</a> <span className="muted">Paket database gratis tidak punya backup otomatis: unduh berkala dan simpan di penyimpanan sekolah.</span></p>
         <p className="muted" style={{ marginTop: 8, maxWidth: '68ch' }}>
           Bagikan <strong>kode guru</strong> hanya kepada guru sekolah tersebut. Dengan kode ini mereka mendaftar di halaman <Link href="/daftar">Daftar</Link>, lalu membuat kelas sendiri. Bila kode tersebar ke orang lain, ganti kodenya.
         </p>

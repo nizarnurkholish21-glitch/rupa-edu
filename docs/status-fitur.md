@@ -297,9 +297,20 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | Siswa memakai kode pribadi di Daftar/Gabung → masuk kelas, nama mengikuti daftar; kode tidak bisa dipakai akun kedua; akun guru/admin ditolak | Teruji (database) | `join_with_code` cabang 10 karakter |
 | Portofolio PDF: siswa mengunduh dari Jejak Karya; guru/admin mengunduh .zip per kelas (satu PDF per siswa, maks. 3 foto per karya). Isi: judul, tanggal, teknik, bahan, cerita proses, foto, nilai & umpan balik tugas terkait. Diambil lewat sesi pengguna (RLS + Storage) | Teruji (unit) · Belum diverifikasi (produksi) | `tests/unit/portofolio-pdf.test.ts`. Huruf Helvetica: emoji/aksara non-Latin dibuang dari PDF |
 
+## Siap dipakai sungguhan (5 Des 2026)
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Sekolah demo diubah menjadi **SMA Alfa Centauri** (bukan demo), kode guru diganti; akun, kelas, karya, dan foto uji dihapus; 12 entri berlabel Demo tidak diterbitkan | Selesai di produksi (SQL Editor, satu transaksi) | Diperiksa: 1 sekolah non-demo, 1 profil, kelas XII-1, 0 karya, 0 entri Demo terbit, bucket `karya` kosong |
+| Konten demo lokal tidak lagi dipakai bila database terhubung (halaman entri & entri terkait dari database) | Teruji (typecheck, build) | `src/lib/search/index.ts` |
+| Cadangan manual `/cadangan` (guru/admin): semua baris yang boleh dilihat, lewat RLS, satu JSON per tabel | Teruji (unit) · uji produksi setelah merge | `tests/unit/stream.test.ts` |
+| Unduhan besar (paket .zip, portofolio) dialirkan agar tidak terkena batas respons Vercel 4,5 MB | Teruji (unit) | `src/lib/http/stream.ts` |
+| Ping `/api/sehat` dua kali seminggu (GitHub Actions) agar Supabase gratis tidak dijeda | Menunggu merge | `.github/workflows/jaga-supabase.yml` |
+| Kebijakan privasi & formulir wali: teks uji coba diganti pemakaian sekolah | **Menunggu persetujuan tertulis sekolah** | `/privasi`, `/panduan/persetujuan-wali` |
+
 ## Risiko tersisa
 
-- Paket gratis: tanpa backup dan non-komersial. Jangan memasukkan data siswa sungguhan.
+- Paket gratis: tanpa backup otomatis (diganti cadangan manual `/cadangan`). Data siswa sungguhan baru dimasukkan setelah sekolah menyetujui kebijakan privasi secara tertulis.
 - Login belum diuji terhadap Supabase sungguhan; uji manual begitu proyek Supabase dibuat.
 - Belum ada penanggung jawab teknis untuk pembaruan keamanan dependensi.
 - Isi buku Kementerian dibuka untuk umum tanpa izin tertulis penerbitan ulang: disarankan meminta izin ke Pusat Perbukuan dan meninjaunya bersama konsultan hukum.
