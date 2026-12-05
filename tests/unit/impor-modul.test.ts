@@ -41,3 +41,35 @@ describe('Impor modul ajar sekolah (.docx)', () => {
     expect(parseModul(['Surat undangan rapat', 'Kepada Yth.']).ditemukan).toEqual([]);
   });
 });
+
+describe('Rapikan modul sekolah', () => {
+  it('judul unit dirapikan dari berbagai format', async () => {
+    const { judulUnit } = await import('../../src/lib/modul/impor');
+    expect(judulUnit('UNIT: 8 PENCIPTAAN KARYA SENI RUPA TERAPAN')).toEqual({ no: 8, judul: 'Unit 8 Penciptaan Karya Seni Rupa Terapan' });
+    expect(judulUnit('Unit: 6 - Seni Rupa dalam Kehidupan Sehari-hari')).toEqual({ no: 6, judul: 'Unit 6 Seni Rupa dalam Kehidupan Sehari-hari' });
+    expect(judulUnit('Unit Pembelajaran 5 : Ilustrasi Deskriptif').no).toBe(5);
+    expect(judulUnit('Unit: 1. Pengenalan Seni dan Keseharian').judul).toBe('Unit 1 Pengenalan Seni dan Keseharian');
+  });
+  it('usulan karya per unit', async () => {
+    const { usulKarya } = await import('../../src/lib/modul/impor');
+    expect(usulKarya('Unit 9 Publikasi Karya Seni Rupa')).toBe('pameran');
+    expect(usulKarya('Unit 7 Penciptaan Seni Ilustrasi')).toBe('ilustrasi');
+    expect(usulKarya('Unit 3 Penciptaan Karya Kriya')).toBe('kriya');
+    expect(usulKarya('Unit 1 Pengenalan Seni dan Keseharian')).toBe('gambar');
+  });
+});
+
+describe('Sesuaikan menit dengan Data Kelas', () => {
+  it('90 → 40 menit sebanding, ditandai, tidak menumpuk tanda bila diulang', async () => {
+    const { sesuaikanMenit, TANDA_MENIT } = await import('../../src/lib/modul/impor');
+    const m = [{ pembukaan: { menit: 15, isi: 'a' }, inti: { menit: 60, isi: 'kegiatan' }, penutup: { menit: 15, isi: 'c' } }];
+    const r = sesuaikanMenit(m, 40);
+    expect(r.diubah).toBe(1);
+    const x = r.ms[0]!;
+    expect(x.pembukaan.menit + x.inti.menit + x.penutup.menit).toBe(40);
+    expect(x.inti.isi.startsWith(TANDA_MENIT)).toBe(true);
+    const lagi = sesuaikanMenit([{ ...x, inti: { ...x.inti, menit: 50 } }], 40).ms[0]!;
+    expect(lagi.inti.isi.split(TANDA_MENIT).length).toBe(2);
+    expect(sesuaikanMenit(r.ms, 40).diubah).toBe(0);
+  });
+});

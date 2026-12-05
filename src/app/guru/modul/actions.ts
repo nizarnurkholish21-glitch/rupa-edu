@@ -6,7 +6,8 @@ import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { wibInputToIso } from '@/lib/lms/format';
 import { KARYA } from '@/lib/modul/karya';
-import { docxParagraphs, modulKePlan, parseModul } from '@/lib/modul/impor';
+import { docxParagraphs, judulUnit, modulKePlan, parseModul, sesuaikanMenit, usulKarya } from '@/lib/modul/impor';
+import { isTingkatSma, TP_SEKOLAH } from '@/lib/administrasi/referensi-sekolah';
 import { extractSubbab, faseOf, generatePlan, romanGrade } from '@/lib/modul/generate';
 import { lessonBody, rupaKey } from '@/lib/modul/lesson';
 import { canvaEmbed, isCanvaShort, mergePaket, normalizeCanva, parsePaket, readPaket } from '@/lib/modul/paket';
@@ -242,7 +243,8 @@ export async function imporModul(_p: FormState, fd: FormData): Promise<FormState
   const files = fd.getAll('berkas').filter((f): f is File => f instanceof File && f.size > 0);
   if (!files.length) return { error: 'Pilih minimal satu berkas .docx.' };
   if (files.length > 12) return { error: 'Maksimal 12 berkas sekali impor.' };
-  const karyaId = KARYA.some((k) => k.id === str(fd, 'karya')) ? str(fd, 'karya') : 'gambar';
+  const pilihan = str(fd, 'karya');
+  const karyaTetap = KARYA.some((k) => k.id === pilihan) ? pilihan : null; // kosong/"otomatis" = usulan per unit
   const school = user.memberships.find((m) => m.role === 'teacher' || m.role === 'school_admin');
   const tahunAjaran = str(fd, 'tahun_ajaran').slice(0, 20);
   const hasil: string[] = [], gagal: string[] = [];
@@ -252,13 +254,58 @@ export async function imporModul(_p: FormState, fd: FormData): Promise<FormState
     try {
       const m = parseModul(await docxParagraphs(await f.arrayBuffer()));
       if (!m.ditemukan.length) { gagal.push(`${f.name}: format modul tidak dikenali`); continue; }
-      const plan = modulKePlan(m, { karya: karyaId, penyusun: user.displayName, sekolah: school?.school_name ?? '', tahunAjaran, namaBerkas: f.name });
-      const { error } = await db.from('lesson_plans').insert({ title: `${m.judul} (modul sekolah)`.slice(0, 200), data: plan });
+      const u = judulUnit(m.judul);
+      const semester = semesterSekolah(m.kelas, u.no);
+      const plan = modulKePlan({ ...m, judul: u.judul, semester: semester ?? m.semester }, { karya: karyaTetap ?? usulKarya(u.judul), penyusun: user.displayName, sekolah: school?.school_name ?? '', tahunAjaran, namaBerkas: f.name });
+      const { error } = await db.from('lesson_plans').insert({ title: `${u.judul} · Kelas ${m.kelas} (modul sekolah)`.slice(0, 200), data: plan });
       if (error) { gagal.push(`${f.name}: ${friendly(error.message)}`); continue; }
-      hasil.push(`${m.judul}: ${plan.pertemuan.length} pertemuan${m.kurang.length ? ` (lengkapi: ${m.kurang.join(', ')})` : ''}`);
+      hasil.push(`${u.judul}: ${plan.pertemuan.length} pertemuan${m.kurang.length ? ` (lengkapi: ${m.kurang.join(', ')})` : ''}`);
     } catch (e) { gagal.push(`${f.name}: ${(e as Error).message.slice(0, 120)}`); }
   }
   revalidatePath('/guru/modul');
   if (!hasil.length) return { error: `Tidak ada modul yang diimpor. ${gagal.join('; ')}` };
   return { ok: `Diimpor ${hasil.length} modul: ${hasil.join('; ')}.${gagal.length ? ` Gagal: ${gagal.join('; ')}.` : ''} Buka tiap modul untuk meninjau.` };
+}
+
+/** Semester unit menurut Prota sekolah (dokumen modul kadang menulis semester yang berbeda). */
+function semesterSekolah(kelas: string, no: number | null): string | null {
+  const t = kelas.trim().toUpperCase();
+  if (!no || !isTingkatSma(t)) return null;
+  const tp = TP_SEKOLAH[t].find((x) => x.kode === `${t === 'X' ? 10 : t === 'XI' ? 11 : 12}.${no}`);
+  return tp && t !== 'XI' ? String(tp.semester) : null; // TP kelas XI tidak berurutan per unit
+}
+
+/** Rapikan modul hasil impor: judul, semester sesuai Prota, dan usulan karya akhir per unit (karya + rubrik diganti templat karya itu). */
+export async function rapikanModulSekolah(): Promise<FormState> {
+  const { db, user } = await ctx();
+  const { data } = await db.from('lesson_plans').select('id,title,data').eq('owner_id', user.id);
+  const { data: dk } = await db.from('teaching_assignments').select('tingkat,jp_per_minggu,menit_per_jp,tahun_ajaran').eq('owner_id', user.id).order('tahun_ajaran', { ascending: false });
+  let n = 0, menitDiubah = 0; const gagal: string[] = [];
+  for (const row of data ?? []) {
+    const p = Plan.safeParse(row.data);
+    if (!p.success || !p.data.sumber.buku.startsWith('Modul Ajar sekolah')) continue;
+    const plan = p.data;
+    const u = judulUnit(plan.sumber.bab);
+    const kelas = plan.identitas.kelas;
+    const sem = semesterSekolah(kelas, u.no);
+    const karya = usulKarya(u.judul);
+    const t = generatePlan({ buku: '', bab: u.judul, halaman: '', penerbit: '', tahun: '', subbab: [], pertemuan: 4, karya, fase: plan.identitas.fase, kelas, semester: plan.identitas.semester,
+      mapel: plan.identitas.mapel, sekolah: plan.identitas.sekolah, penyusun: plan.identitas.penyusun, jp: plan.identitas.jp_per_pertemuan, menit: plan.identitas.menit_per_jp, tahunAjaran: plan.identitas.tahun });
+    // Alokasi mengikuti Data Kelas guru untuk tingkat ini (1 pertemuan per minggu); menit kegiatan disesuaikan dan ditandai.
+    const kls = (dk ?? []).find((x) => x.tingkat === kelas.trim().toUpperCase());
+    let identitas = { ...plan.identitas, semester: sem ?? plan.identitas.semester };
+    let pertemuan = plan.pertemuan;
+    if (kls) {
+      const r = sesuaikanMenit(plan.pertemuan, Number(kls.jp_per_minggu) * Number(kls.menit_per_jp));
+      pertemuan = r.ms; menitDiubah += r.diubah;
+      identitas = { ...identitas, jp_per_pertemuan: Number(kls.jp_per_minggu), menit_per_jp: Number(kls.menit_per_jp) };
+    }
+    const baru = Plan.safeParse({ ...plan, identitas, pertemuan, sumber: { ...plan.sumber, bab: u.judul }, karya: t.karya, rubrik: t.rubrik });
+    if (!baru.success) { gagal.push(row.title as string); continue; }
+    const { error } = await db.from('lesson_plans').update({ title: `${u.judul} · Kelas ${kelas} (modul sekolah)`.slice(0, 200), data: baru.data }).eq('id', row.id);
+    if (error) gagal.push(row.title as string); else n += 1;
+  }
+  revalidatePath('/guru/modul');
+  if (!n && !gagal.length) return { error: 'Belum ada modul hasil impor dokumen sekolah.' };
+  return { ok: `Dirapikan ${n} modul: judul, semester sesuai Prota sekolah, dan usulan karya akhir per unit.${menitDiubah ? ` Menit ${menitDiubah} pertemuan disesuaikan dengan Data Kelas dan ditandai "Perlu ditinjau guru" di kegiatan inti.` : ''}${gagal.length ? ` Gagal: ${gagal.join('; ')}.` : ''}` };
 }

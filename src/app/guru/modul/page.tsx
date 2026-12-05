@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { getCurrentUser } from '@/lib/auth';
+import { ActionForm } from '@/components/lms/ActionForm';
+import { rapikanModulSekolah } from './actions';
 import { formatDateTime } from '@/lib/lms/format';
 import { createServerSupabase } from '@/lib/supabase/server';
 
@@ -27,6 +29,7 @@ export default async function ModulList() {
             <p className="muted" style={{ marginTop: 8, maxWidth: '68ch' }}>Pilih bab buku, RUPA EDU menyusun kerangka 4–5 pertemuan (pembukaan–inti–penutup) yang berujung karya. Anda menyunting, mengunduh Word, menyalinnya ke Claude untuk dibuatkan halaman Canvas, lalu mengirimnya ke kelas.</p>
           </div>
           {isTeacher ? <><Link className="btn btn-primary" href="/guru/modul/baru">Susun modul baru</Link> <Link className="btn btn-secondary" href="/guru/modul/impor">Impor modul sekolah (.docx)</Link></> : null}
+          {isTeacher ? <ActionForm action={rapikanModulSekolah} submit="Rapikan modul sekolah" pendingLabel="Merapikan…" resetOnOk={false}><p className="t-body-sm muted">Untuk modul hasil impor: merapikan judul, menyamakan semester dengan Prota sekolah, dan mengusulkan karya akhir per unit (karya dan rubrik diganti templat karya itu), serta menyesuaikan menit kegiatan dengan JP di Data Kelas.</p></ActionForm> : null}
         </div>
         {!isTeacher ? <div className="notice" style={{ marginTop: 24 }}><strong>Khusus guru</strong>Fitur ini tersedia untuk akun guru.</div> : null}
         {rows.length === 0 ? <p className="muted" style={{ marginTop: 24 }}>Belum ada modul.</p> : (
