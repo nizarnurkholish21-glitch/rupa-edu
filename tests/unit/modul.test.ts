@@ -1,3 +1,4 @@
+import { KARYA } from '../../src/lib/modul/karya';
 import { describe, expect, it } from 'vitest';
 import { distribute, extractSubbab, generatePlan, meetingMinutes, splitMinutes } from '../../src/lib/modul/generate';
 import { Plan } from '../../src/lib/modul/types';
@@ -87,5 +88,11 @@ describe('Pilihan karya akhir dan fase', () => {
     const p = generatePlan({ ...base, pertemuan: 4, subbab: [], karya: 'stop-motion' });
     expect(p.karya.alat_bahan).toMatch(/stop-motion/);
     expect(Plan.safeParse(p).success).toBe(true);
+  });
+  it('tidak ada kata "karya karya" di judul atau deskripsi karya akhir untuk semua pilihan', () => {
+    for (const k of KARYA) {
+      const p = generatePlan({ ...base, pertemuan: 4, subbab: [], karya: k.id });
+      expect(`${p.karya.judul} ${p.karya.deskripsi}`).not.toMatch(/karya\s+karya/i);
+    }
   });
 });

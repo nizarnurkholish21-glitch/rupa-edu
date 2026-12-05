@@ -11,6 +11,7 @@ import { classRecords, classSessions } from '../lms/attendance-queries';
 import { roster } from '../lms/queries';
 import { readPaket } from '../modul/paket';
 import { Plan } from '../modul/types';
+import { modulCocokKelas } from './rapikan';
 
 const bersih = (s: string) => s.replace(/[\\/:*?"<>|()]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -41,7 +42,7 @@ export async function paketSupervisi(db: SupabaseClient, assignmentId: string, o
   let nModul = 0;
   for (const row of plans ?? []) {
     const plan = Plan.safeParse(row.data);
-    if (!plan.success) continue;
+    if (!plan.success || !modulCocokKelas(plan.data.identitas.kelas, b.kelas.tingkat)) continue;
     const src = { title: String(row.title), plan: plan.data, paket: readPaket(row.paket) };
     const t = bersih(src.title).slice(0, 70);
     tambah(F2, namaBerkas(`Modul Ajar ${t}`, b), await modulAjarDoc(b, src), `Modul ajar: ${src.title}`);

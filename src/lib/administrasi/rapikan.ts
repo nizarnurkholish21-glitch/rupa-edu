@@ -56,3 +56,18 @@ export function rapikanTp(tp: Tp[], o: { namaElemenCp: string[]; jpTersedia?: Pa
   }
   return { tp: hasil, catatan };
 }
+
+const ROMAWI: Record<string, number> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 };
+/** Angka kelas dari teks identitas modul ("XII", "Kelas X / Fase E", "11"); null bila tidak terbaca. */
+export function angkaKelas(teks: string): number | null {
+  const t = teks.toUpperCase().replace(/FASE\s+[A-F]\b/g, ' ');
+  const n = t.match(/\b(1[0-2]|[1-9])\b/);
+  if (n) return Number(n[1]);
+  const r = t.match(/\b(XII|XI|IX|X|VIII|VII|VI|IV|V|III|II|I)\b/);
+  return r ? ROMAWI[r[1]!]! : null;
+}
+/** Modul masuk perangkat Data Kelas bila kelas di identitasnya sama; modul tanpa kelas terbaca tetap ikut (guru yang menilai). */
+export const modulCocokKelas = (identitasKelas: string | undefined, tingkat: string) => {
+  const a = angkaKelas(identitasKelas ?? ''), b = angkaKelas(tingkat);
+  return a == null || b == null || a === b;
+};

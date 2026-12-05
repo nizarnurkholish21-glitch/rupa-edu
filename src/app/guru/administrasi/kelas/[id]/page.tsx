@@ -10,6 +10,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { bahanKelas, semesterInfo, statusDokumen } from '@/lib/administrasi/data';
 import { DOKUMEN } from '@/lib/administrasi/docx';
 import { mingguSemester } from '@/lib/administrasi/kalender';
+import { modulCocokKelas } from '@/lib/administrasi/rapikan';
 import { alokasi } from '@/lib/administrasi/perencanaan';
 import { perencanaanPrompt } from '@/lib/administrasi/prompt';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -61,7 +62,8 @@ export default async function KelasDetail({ params, searchParams }: { params: Pr
   const impor = readImpor(nv?.nilai_canvas);
   const { data: ampu } = await db.from('class_teachers').select('class_id, classes(name,subject)').eq('user_id', user.id);
   const kelasSaya = (ampu ?? []).map((r) => { const c = (Array.isArray(r.classes) ? r.classes[0] : r.classes) as { name?: string; subject?: string } | null; return { id: r.class_id as string, nama: `${c?.name ?? 'Kelas'} · ${c?.subject ?? ''}` }; });
-  const { data: plans } = await db.from('lesson_plans').select('id,title,updated_at,paket').eq('owner_id', user.id).order('updated_at', { ascending: false }).limit(30);
+  const { data: semuaPlan } = await db.from('lesson_plans').select('id,title,updated_at,paket,kelas:data->identitas->>kelas').eq('owner_id', user.id).order('updated_at', { ascending: false }).limit(200);
+  const plans = (semuaPlan ?? []).filter((pl) => modulCocokKelas((pl as { kelas?: string | null }).kelas ?? undefined, k.tingkat));
 
   return (
     <>

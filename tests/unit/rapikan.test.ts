@@ -32,3 +32,23 @@ describe('Merapikan TP', () => {
     expect(r.tp[0]!.jp).toBe(tp[0]!.jp);
   });
 });
+
+describe('Modul per Data Kelas', () => {
+  it('membaca kelas dari identitas modul', async () => {
+    const { angkaKelas } = await import('../../src/lib/administrasi/rapikan');
+    expect(angkaKelas('XII')).toBe(12);
+    expect(angkaKelas('X / Fase E')).toBe(10);
+    expect(angkaKelas('Kelas XI')).toBe(11);
+    expect(angkaKelas('I')).toBe(1);
+    expect(angkaKelas('11 SMA')).toBe(11);
+    expect(angkaKelas('')).toBeNull();
+  });
+  it('modul kelas lain tidak ikut perangkat Data Kelas', async () => {
+    const { modulCocokKelas } = await import('../../src/lib/administrasi/rapikan');
+    expect(modulCocokKelas('X', 'X')).toBe(true);
+    expect(modulCocokKelas('XII', 'X')).toBe(false);
+    expect(modulCocokKelas('XI', 'XII')).toBe(false);
+    expect(modulCocokKelas('I', 'X')).toBe(false);
+    expect(modulCocokKelas('', 'XI')).toBe(true);
+  });
+});
