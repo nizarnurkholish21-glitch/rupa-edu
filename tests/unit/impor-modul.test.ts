@@ -58,3 +58,18 @@ describe('Rapikan modul sekolah', () => {
     expect(usulKarya('Unit 1 Pengenalan Seni dan Keseharian')).toBe('gambar');
   });
 });
+
+describe('Sesuaikan menit dengan Data Kelas', () => {
+  it('90 → 40 menit sebanding, ditandai, tidak menumpuk tanda bila diulang', async () => {
+    const { sesuaikanMenit, TANDA_MENIT } = await import('../../src/lib/modul/impor');
+    const m = [{ pembukaan: { menit: 15, isi: 'a' }, inti: { menit: 60, isi: 'kegiatan' }, penutup: { menit: 15, isi: 'c' } }];
+    const r = sesuaikanMenit(m, 40);
+    expect(r.diubah).toBe(1);
+    const x = r.ms[0]!;
+    expect(x.pembukaan.menit + x.inti.menit + x.penutup.menit).toBe(40);
+    expect(x.inti.isi.startsWith(TANDA_MENIT)).toBe(true);
+    const lagi = sesuaikanMenit([{ ...x, inti: { ...x.inti, menit: 50 } }], 40).ms[0]!;
+    expect(lagi.inti.isi.split(TANDA_MENIT).length).toBe(2);
+    expect(sesuaikanMenit(r.ms, 40).diubah).toBe(0);
+  });
+});

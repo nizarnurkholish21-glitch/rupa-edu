@@ -6,7 +6,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { wibInputToIso } from '@/lib/lms/format';
 import { KARYA } from '@/lib/modul/karya';
-import { docxParagraphs, judulUnit, modulKePlan, parseModul, usulKarya } from '@/lib/modul/impor';
+import { docxParagraphs, judulUnit, modulKePlan, parseModul, sesuaikanMenit, usulKarya } from '@/lib/modul/impor';
 import { isTingkatSma, TP_SEKOLAH } from '@/lib/administrasi/referensi-sekolah';
 import { extractSubbab, faseOf, generatePlan, romanGrade } from '@/lib/modul/generate';
 import { lessonBody, rupaKey } from '@/lib/modul/lesson';
@@ -279,7 +279,8 @@ function semesterSekolah(kelas: string, no: number | null): string | null {
 export async function rapikanModulSekolah(): Promise<FormState> {
   const { db, user } = await ctx();
   const { data } = await db.from('lesson_plans').select('id,title,data').eq('owner_id', user.id);
-  let n = 0; const gagal: string[] = [];
+  const { data: dk } = await db.from('teaching_assignments').select('tingkat,jp_per_minggu,menit_per_jp,tahun_ajaran').eq('owner_id', user.id).order('tahun_ajaran', { ascending: false });
+  let n = 0, menitDiubah = 0; const gagal: string[] = [];
   for (const row of data ?? []) {
     const p = Plan.safeParse(row.data);
     if (!p.success || !p.data.sumber.buku.startsWith('Modul Ajar sekolah')) continue;
@@ -290,12 +291,21 @@ export async function rapikanModulSekolah(): Promise<FormState> {
     const karya = usulKarya(u.judul);
     const t = generatePlan({ buku: '', bab: u.judul, halaman: '', penerbit: '', tahun: '', subbab: [], pertemuan: 4, karya, fase: plan.identitas.fase, kelas, semester: plan.identitas.semester,
       mapel: plan.identitas.mapel, sekolah: plan.identitas.sekolah, penyusun: plan.identitas.penyusun, jp: plan.identitas.jp_per_pertemuan, menit: plan.identitas.menit_per_jp, tahunAjaran: plan.identitas.tahun });
-    const baru = Plan.safeParse({ ...plan, identitas: { ...plan.identitas, semester: sem ?? plan.identitas.semester }, sumber: { ...plan.sumber, bab: u.judul }, karya: t.karya, rubrik: t.rubrik });
+    // Alokasi mengikuti Data Kelas guru untuk tingkat ini (1 pertemuan per minggu); menit kegiatan disesuaikan dan ditandai.
+    const kls = (dk ?? []).find((x) => x.tingkat === kelas.trim().toUpperCase());
+    let identitas = { ...plan.identitas, semester: sem ?? plan.identitas.semester };
+    let pertemuan = plan.pertemuan;
+    if (kls) {
+      const r = sesuaikanMenit(plan.pertemuan, Number(kls.jp_per_minggu) * Number(kls.menit_per_jp));
+      pertemuan = r.ms; menitDiubah += r.diubah;
+      identitas = { ...identitas, jp_per_pertemuan: Number(kls.jp_per_minggu), menit_per_jp: Number(kls.menit_per_jp) };
+    }
+    const baru = Plan.safeParse({ ...plan, identitas, pertemuan, sumber: { ...plan.sumber, bab: u.judul }, karya: t.karya, rubrik: t.rubrik });
     if (!baru.success) { gagal.push(row.title as string); continue; }
     const { error } = await db.from('lesson_plans').update({ title: `${u.judul} · Kelas ${kelas} (modul sekolah)`.slice(0, 200), data: baru.data }).eq('id', row.id);
     if (error) gagal.push(row.title as string); else n += 1;
   }
   revalidatePath('/guru/modul');
   if (!n && !gagal.length) return { error: 'Belum ada modul hasil impor dokumen sekolah.' };
-  return { ok: `Dirapikan ${n} modul: judul, semester sesuai Prota sekolah, dan usulan karya akhir per unit.${gagal.length ? ` Gagal: ${gagal.join('; ')}.` : ''}` };
+  return { ok: `Dirapikan ${n} modul: judul, semester sesuai Prota sekolah, dan usulan karya akhir per unit.${menitDiubah ? ` Menit ${menitDiubah} pertemuan disesuaikan dengan Data Kelas dan ditandai "Perlu ditinjau guru" di kegiatan inti.` : ''}${gagal.length ? ` Gagal: ${gagal.join('; ')}.` : ''}` };
 }

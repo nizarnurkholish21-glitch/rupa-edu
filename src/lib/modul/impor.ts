@@ -161,3 +161,21 @@ export function judulUnit(s: string): { no: number | null; judul: string } {
   const rapi = huruf.split(/\s+/).map((w, i) => (i > 0 && KECIL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
   return { no: Number(m[1]), judul: `Unit ${m[1]} ${rapi}`.trim() };
 }
+
+export const TANDA_MENIT = '[Perlu ditinjau guru:';
+/** Sesuaikan menit setiap pertemuan dengan alokasi Data Kelas (jp × menit), sebanding; tandai agar ditinjau guru. */
+export function sesuaikanMenit<T extends { pembukaan: { menit: number; isi: string }; inti: { menit: number; isi: string }; penutup: { menit: number; isi: string } }>(ms: T[], target: number): { ms: T[]; diubah: number } {
+  let diubah = 0;
+  const hasil = ms.map((m) => {
+    const total = m.pembukaan.menit + m.inti.menit + m.penutup.menit;
+    if (!total || total === target) return m;
+    diubah += 1;
+    const pb = Math.max(3, Math.round((m.pembukaan.menit / total) * target));
+    const pt = Math.max(3, Math.round((m.penutup.menit / total) * target));
+    const it = Math.max(5, target - pb - pt);
+    const catatan = `${TANDA_MENIT} alokasi pertemuan disesuaikan RUPA dari ${total} menit menjadi ${target} menit. Pilih kegiatan inti yang diutamakan, sisanya jadikan tugas atau pertemuan berikutnya.]`;
+    const isi = m.inti.isi.startsWith(TANDA_MENIT) ? m.inti.isi.replace(/^\[Perlu ditinjau guru:[^\]]*\]\n?/, '') : m.inti.isi;
+    return { ...m, pembukaan: { ...m.pembukaan, menit: pb }, inti: { menit: it, isi: `${catatan}\n${isi}`.slice(0, 4000) }, penutup: { ...m.penutup, menit: pt } };
+  });
+  return { ms: hasil, diubah };
+}
