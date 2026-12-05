@@ -49,6 +49,7 @@ export default async function KaryaPage({ searchParams }: { searchParams: Promis
           </div>
           <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Link className="btn btn-primary" href="/karya/baru">Tambah karya</Link>
+            <a className="btn btn-secondary" href="/karya/portofolio" download>Unduh portofolio (PDF)</a>
             <Link className="btn btn-secondary" href="/karya/pameran">Pameran</Link>
             <Link className="btn btn-secondary" href="/karya/tantangan">Tantangan</Link>
             <Link className="btn btn-secondary" href="/galeri">Galeri publik</Link>

@@ -3,7 +3,7 @@
 /** "kelas-7aa " → "KELAS7AA". Mengembalikan null bila bukan 8 huruf/angka. */
 export function normalizeCode(raw: string): string | null {
   const c = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
-  return /^[A-Z0-9]{8}$/.test(c) ? c : null;
+  return /^[A-Z0-9]{8}$|^[A-Z0-9]{10}$/.test(c) ? c : null; // 8: kode guru/kelas/wali · 10: kode pribadi siswa
 }
 
 /** Tampilan kode yang mudah didikte: "KELA-S7AA". */
@@ -52,4 +52,24 @@ export function paragraphs(text: string): string[] {
 
 export function isPast(iso: string | null | undefined, now = Date.now()): boolean {
   return Boolean(iso) && new Date(iso!).getTime() < now;
+}
+
+/** Kode pribadi siswa 10 karakter ditampilkan ABCDE-23456. */
+export const prettyKodeSiswa = (k: string) => (k.length === 10 ? `${k.slice(0, 5)}-${k.slice(5)}` : k);
+
+/** Daftar tempelan guru: satu siswa per baris, "Nama" atau "Nama<TAB/;/,>Rombel" (salin dari Excel). Baris judul diabaikan. */
+export function parseDaftarSiswa(teks: string, rombelBawaan: string): { ok: { nama: string; rombel: string }[] } | { error: string } {
+  const baris = teks.replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const out: { nama: string; rombel: string }[] = [];
+  for (const [i, l] of baris.entries()) {
+    const [n0, r0] = l.split(/\t|;|,(?=[^,]*$)/).map((x) => x.trim());
+    const nama = (n0 ?? '').replace(/^\d+[.)]?\s+/, '').replace(/\s+/g, ' ');
+    if (i === 0 && /^nama\b/i.test(nama)) continue;
+    if (/\d{5,}|@/.test(l)) return { error: `Baris ${i + 1}: tampaknya berisi NIS/nomor atau surel. Cukup nama dan rombel saja.` };
+    if (nama.length < 2 || nama.length > 80) return { error: `Baris ${i + 1}: nama harus 2–80 karakter.` };
+    out.push({ nama, rombel: (r0 || rombelBawaan).slice(0, 20) });
+  }
+  if (!out.length) return { error: 'Daftar kosong.' };
+  if (out.length > 60) return { error: 'Maksimal 60 siswa sekali impor.' };
+  return { ok: out };
 }

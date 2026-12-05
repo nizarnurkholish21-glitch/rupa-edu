@@ -253,3 +253,47 @@ describe('Arena: set soal buatan guru per kelas', () => {
       .rejects.toThrow(/check constraint/);
   });
 });
+
+describe('Daftar siswa berkode pribadi (student_codes)', () => {
+  const R1 = '91000000-0000-0000-0000-000000000001';
+  beforeAll(async () => {
+    await pool.query(`insert into public.student_codes (id, class_id, nama, rombel, kode, created_by) values
+      ('${R1}', '${KELAS.A1}', 'Aisyah Putri', 'XII-1', 'ABCDE23456', '${U.guruA1.id}'),
+      (default, '${KELAS.A1}', 'Bima Sakti', 'XII-1', 'FGHJK23456', '${U.guruA1.id}')`);
+  });
+  const lihat = (a: { id: string }) => as(pool, a, async (c) => (await c.query('select nama from public.student_codes order by nama')).rows.map((r) => r.nama));
+  it('hanya guru kelas & admin sekolah yang melihat daftar dan kodenya', async () => {
+    expect(await lihat(U.guruA1)).toEqual(['Aisyah Putri', 'Bima Sakti']);
+    expect(await lihat(U.adminA)).toEqual(['Aisyah Putri', 'Bima Sakti']);
+    for (const a of [U.siswaA1, U.waliA1, U.guruA2, U.guruB1, U.siswaB1, U.umum]) expect(await lihat(a)).toEqual([]);
+    await expect(as(pool, null, (c) => c.query('select 1 from public.student_codes'))).rejects.toThrow(/permission denied/);
+  });
+  it('menulis: hanya guru kelas; kode dibuat database, tidak bisa ditentukan atau diklaim manual', async () => {
+    const k = await as(pool, U.guruA1, async (c) => (await c.query(`insert into public.student_codes (class_id, nama, rombel) values ($1, 'Citra', 'XII-1') returning kode`, [KELAS.A1])).rows[0].kode);
+    expect(k).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
+    await expect(as(pool, U.guruA1, (c) => c.query(`insert into public.student_codes (class_id, nama, kode) values ($1, 'X', 'ZZZZZZZZZZ')`, [KELAS.A1]))).rejects.toThrow(/permission denied/);
+    for (const a of [U.siswaA1, U.guruA2, U.adminA, U.guruB1]) {
+      await expect(as(pool, a, (c) => c.query(`insert into public.student_codes (class_id, nama) values ($1, 'Curang')`, [KELAS.A1]))).rejects.toThrow(/row-level security/);
+    }
+    await expect(as(pool, U.guruA1, (c) => c.query(`update public.student_codes set claimed_by = $1`, [U.siswaA1.id]))).rejects.toThrow(/permission denied/);
+    expect(await as(pool, U.guruA2, async (c) => (await c.query(`delete from public.student_codes where id = $1`, [R1])).rowCount)).toBe(0);
+    await expect(as(pool, U.guruA2, (c) => c.query(`select public.roster_kode_baru($1)`, [R1]))).rejects.toThrow(/Tidak berwenang/);
+    const baru = await as(pool, U.guruA1, async (c) => (await c.query(`select public.roster_kode_baru($1) k`, [R1])).rows[0].k);
+    expect(baru).not.toBe('ABCDE23456');
+  });
+  it('siswa memakai kode: masuk kelas, nama mengikuti daftar, kode tidak bisa dipakai akun lain; guru tidak bisa memakai kode siswa', async () => {
+    const r = await as(pool, U.umum, async (c) => {
+      const j = (await c.query(`select public.join_with_code('abcde-23456') j`)).rows[0].j;
+      const enr = (await c.query(`select 1 from public.enrollments where class_id = $1 and student_id = $2`, [KELAS.A1, U.umum.id])).rowCount;
+      const nama = (await c.query(`select display_name from public.profiles where id = $1`, [U.umum.id])).rows[0].display_name;
+      return { j, enr, nama };
+    });
+    expect(r).toMatchObject({ j: { kind: 'siswa', class_id: KELAS.A1 }, enr: 1, nama: 'Aisyah Putri' });
+    await pool.query(`update public.student_codes set claimed_by = $1, claimed_at = now() where id = $2`, [U.siswaA3.id, R1]);
+    const kodeR1 = (await pool.query(`select kode from public.student_codes where id = $1`, [R1])).rows[0].kode;
+    await expect(as(pool, U.umum, (c) => c.query(`select public.join_with_code($1)`, [kodeR1]))).rejects.toThrow(/sudah dipakai/);
+    await expect(as(pool, U.guruA2, (c) => c.query(`select public.join_with_code('FGHJK23456')`))).rejects.toThrow(/guru atau admin/);
+    expect(await as(pool, U.guruA1, async (c) => (await c.query(`delete from public.student_codes where id = $1`, [R1])).rowCount)).toBe(0);
+    await expect(as(pool, U.guruA1, (c) => c.query(`select public.roster_kode_baru($1)`, [R1]))).rejects.toThrow(/sudah dipakai/);
+  });
+});
