@@ -21,7 +21,7 @@ export default async function KartuKode({ params }: { params: Promise<{ id: stri
         <p className="t-body-sm"><Link href={`/kelas/${id}?tab=anggota`}>← Kembali ke Anggota</Link></p>
         <h1 className="t-heading-2">Kartu kode siswa · {cls.name}</h1>
         <p className="t-body-sm muted">{rows.length} kartu (siswa yang belum bergabung). Gunting per kartu dan berikan langsung kepada siswa yang namanya tertera. Kode bersifat pribadi; bila hilang, buat kode baru di tab Anggota.</p>
-        <p><CetakButton /></p>
+        <p><CetakButton label="Cetak kartu" /></p>
       </div>
       {rows.length === 0 ? <p>Tidak ada kartu untuk dicetak.</p> : (
         <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
