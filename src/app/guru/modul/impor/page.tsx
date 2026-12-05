@@ -29,8 +29,8 @@ export default async function ImporModul() {
           <div className="field"><label htmlFor="berkas">Berkas modul (.docx, boleh beberapa sekaligus, maks. 12 berkas, 2 MB per berkas)</label>
             <input id="berkas" name="berkas" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required /></div>
           <div className="row">
-            <div className="field"><label htmlFor="karya">Karya akhir default (bisa diubah per modul)</label>
-              <select id="karya" name="karya" defaultValue="gambar">{KATEGORI_KARYA.map((k) => <optgroup key={k} label={k}>{KARYA.filter((x) => x.kategori === k).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</optgroup>)}</select></div>
+            <div className="field"><label htmlFor="karya">Karya akhir (bisa diubah per modul)</label>
+              <select id="karya" name="karya" defaultValue="otomatis"><option value="otomatis">Otomatis: usulan sesuai judul tiap unit</option>{KATEGORI_KARYA.map((k) => <optgroup key={k} label={k}>{KARYA.filter((x) => x.kategori === k).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</optgroup>)}</select></div>
             <div className="field"><label htmlFor="tahun_ajaran">Tahun ajaran</label><input id="tahun_ajaran" name="tahun_ajaran" defaultValue={ta} maxLength={20} /></div>
           </div>
         </ActionForm>

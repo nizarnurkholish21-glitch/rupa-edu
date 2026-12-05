@@ -41,3 +41,20 @@ describe('Impor modul ajar sekolah (.docx)', () => {
     expect(parseModul(['Surat undangan rapat', 'Kepada Yth.']).ditemukan).toEqual([]);
   });
 });
+
+describe('Rapikan modul sekolah', () => {
+  it('judul unit dirapikan dari berbagai format', async () => {
+    const { judulUnit } = await import('../../src/lib/modul/impor');
+    expect(judulUnit('UNIT: 8 PENCIPTAAN KARYA SENI RUPA TERAPAN')).toEqual({ no: 8, judul: 'Unit 8 Penciptaan Karya Seni Rupa Terapan' });
+    expect(judulUnit('Unit: 6 - Seni Rupa dalam Kehidupan Sehari-hari')).toEqual({ no: 6, judul: 'Unit 6 Seni Rupa dalam Kehidupan Sehari-hari' });
+    expect(judulUnit('Unit Pembelajaran 5 : Ilustrasi Deskriptif').no).toBe(5);
+    expect(judulUnit('Unit: 1. Pengenalan Seni dan Keseharian').judul).toBe('Unit 1 Pengenalan Seni dan Keseharian');
+  });
+  it('usulan karya per unit', async () => {
+    const { usulKarya } = await import('../../src/lib/modul/impor');
+    expect(usulKarya('Unit 9 Publikasi Karya Seni Rupa')).toBe('pameran');
+    expect(usulKarya('Unit 7 Penciptaan Seni Ilustrasi')).toBe('ilustrasi');
+    expect(usulKarya('Unit 3 Penciptaan Karya Kriya')).toBe('kriya');
+    expect(usulKarya('Unit 1 Pengenalan Seni dan Keseharian')).toBe('gambar');
+  });
+});

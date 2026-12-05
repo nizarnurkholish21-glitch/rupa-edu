@@ -141,3 +141,23 @@ export function modulKePlan(m: ModulImpor, o: { karya: string; penyusun: string;
   };
   return Plan.parse(plan);
 }
+
+/** Usulan karya akhir dari judul unit modul sekolah (bisa diganti guru). */
+const PETA_KARYA: [RegExp, string][] = [
+  [/publikasi|pameran/i, 'pameran'], [/ilustrasi/i, 'ilustrasi'], [/kriya/i, 'kriya'], [/mockup|prototipe/i, 'kemasan'],
+  [/desain/i, 'poster'], [/tiga dimensi|terapan/i, 'bahan-bekas'], [/dua dimensi|ekspresi personal/i, 'lukis'],
+  [/jurnal visual/i, 'zine'], [/bahan dan aneka teknik|eksplorasi|eksperimen/i, 'mozaik'], [/seni terpadu/i, 'properti-panggung'],
+  [/masalah|lingkungan sekitar/i, 'seni-berdampak'], [/apresiasi|mengamati|mendeskripsikan/i, 'zine'],
+];
+export const usulKarya = (judul: string) => PETA_KARYA.find(([r]) => r.test(judul))?.[1] ?? 'gambar';
+
+/** "UNIT: 8 PENCIPTAAN KARYA SENI RUPA TERAPAN" → { no: 8, judul: "Unit 8 Penciptaan Karya Seni Rupa Terapan" }. */
+const KECIL = new Set(['dan', 'di', 'dari', 'yang', 'dalam', 'untuk', 'ke', 'pada', 'atau']);
+export function judulUnit(s: string): { no: number | null; judul: string } {
+  const m = s.match(/unit(?:\s+pembelajaran)?\s*[:.-]?\s*(\d+)\s*[:.\-–]?\s*(.*)$/i);
+  if (!m) return { no: null, judul: s.trim() };
+  const isi = m[2]!.replace(/^[\s:.\-–]+/, '').trim();
+  const huruf = isi === isi.toUpperCase() ? isi.toLowerCase() : isi;
+  const rapi = huruf.split(/\s+/).map((w, i) => (i > 0 && KECIL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  return { no: Number(m[1]), judul: `Unit ${m[1]} ${rapi}`.trim() };
+}
