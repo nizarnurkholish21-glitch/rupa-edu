@@ -125,7 +125,7 @@ export function generatePlan(g: GenInput): Plan {
       pemahaman_bermakna: `Karya ${k.label.toLowerCase()} lahir dari pengamatan, gagasan, dan teknik yang dilatih; setiap karya punya cerita proses yang patut dihargai.`,
       pemantik: list([`Benda atau karya apa di sekitarmu yang berkaitan dengan ${g.bab.toLowerCase()}?`, 'Bagaimana seniman/perajin membuatnya?', 'Pesan apa yang ingin kamu sampaikan lewat karyamu?']),
     },
-    karya: { jenis: k.id, judul: `Karya ${k.label} bertema ${g.bab}`.slice(0, 160), deskripsi: `Setiap murid membuat satu karya ${k.label.toLowerCase()} yang menerapkan konsep bab ${g.bab}, lengkap dengan foto proses dan cerita/refleksi singkat.\nLangkah: ${k.langkah.join(' → ')}.`, alat_bahan: k.alat },
+    karya: { jenis: k.id, judul: `${/^karya\b/i.test(k.label) ? k.label : `Karya ${k.label.charAt(0).toLowerCase()}${k.label.slice(1)}`} bertema ${g.bab}`.slice(0, 160), deskripsi: `Setiap murid membuat satu karya ${k.label.toLowerCase()} yang menerapkan konsep bab ${g.bab}, lengkap dengan foto proses dan cerita/refleksi singkat.\nLangkah: ${k.langkah.join(' → ')}.`, alat_bahan: k.alat },
     pertemuan: meetings,
     asesmen: {
       awal: 'Asesmen diagnostik non-kognitif dan kognitif singkat (pertanyaan lisan/kuis 3–5 soal) pada pertemuan 1.',

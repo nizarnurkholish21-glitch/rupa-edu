@@ -11,7 +11,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Administrasi Guru', robots: { index: false } };
 
-const NANTI = ['Modul Ajar (sudah ada di menu Modul ajar)', 'LKPD', 'Soal Harian & Kuis (paket Claude → QTI + Word)', 'Asesmen Sumatif', 'Soal STS & SAS (kisi-kisi, soal + kunci, lembar siswa)', 'Daftar Nilai', 'Presensi (sudah ada di Kelas)', 'Jurnal Mengajar', 'Deskripsi Rapor', 'Rekap Nilai Rapor', 'Paket Siap Supervisi'];
+const ISI = ['CP & TP, ATP, Minggu Efektif, Prota, Promes, Silabus', 'Modul Ajar dan LKPD (dari Modul ajar per bab atau impor modul sekolah)', 'Soal Harian, Sumatif, STS, SAS (paket Claude → Word + QTI Canvas)', 'Daftar Nilai (dari Canvas) dan Daftar Hadir (dari absensi RUPA)', 'Jurnal Mengajar', '6 templat administrasi kelas', 'Paket Siap Supervisi (.zip)'];
 
 export default async function AdministrasiGuru() {
   const user = await getCurrentUser();
@@ -71,8 +71,8 @@ export default async function AdministrasiGuru() {
               </ul>
             )}
             <section className="panel" style={{ marginTop: 32 }} aria-labelledby="nanti">
-              <h2 id="nanti" className="t-heading-3">Gelombang berikutnya</h2>
-              <p className="t-body-sm muted">Sedang disiapkan bertahap: {NANTI.join(', ')}.</p>
+              <h2 id="nanti" className="t-heading-3">Yang bisa diunduh dari setiap Data Kelas</h2>
+              <p className="t-body-sm muted">{ISI.join(' · ')}. Rapor tidak dibuat di RUPA. Saat ini untuk Seni Rupa SMA (Fase E–F).</p>
             </section>
           </>
         )}

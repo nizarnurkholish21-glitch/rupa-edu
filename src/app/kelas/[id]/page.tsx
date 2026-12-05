@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/lms/PublishToggle';
 import { loadClass } from '@/lib/lms/load';
 import { Absensi } from '@/components/lms/Absensi';
 import { ArenaKelas } from '@/components/lms/ArenaKelas';
+import { DaftarSiswa } from '@/components/lms/DaftarSiswa';
 import {
   classAnnouncements, classAssignments, classAttempts, classGrades, classModules, classQuizzes, classSubmissions, roster,
 } from '@/lib/lms/queries';
@@ -43,7 +44,7 @@ export default async function KelasDetailPage({ params, searchParams }: Props) {
           {tab === 'kalender' ? <Kalender classId={id} /> : null}
           {tab === 'absensi' ? <Absensi classId={id} manage={isTeacher || role === 'admin'} canOpen={isTeacher} userId={user.id} /> : null}
           {tab === 'nilai' ? <Nilai classId={id} isTeacher={isTeacher || role === 'admin'} /> : null}
-          {tab === 'anggota' && (isTeacher || role === 'admin') ? <Anggota classId={id} code={cls.join_code} enabled={cls.join_enabled} canEdit={isTeacher} /> : null}
+          {tab === 'anggota' && (isTeacher || role === 'admin') ? <><Anggota classId={id} code={cls.join_code} enabled={cls.join_enabled} canEdit={isTeacher} /><div style={{ marginTop: 40 }}><DaftarSiswa classId={id} namaKelas={cls.name} canEdit={isTeacher} /></div></> : null}
         </ClassShell>
       </main>
       <Footer />

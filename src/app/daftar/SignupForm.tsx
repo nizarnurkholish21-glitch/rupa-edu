@@ -9,6 +9,7 @@ export function SignupForm({ code, disabled }: { code?: string; disabled: boolea
       <div className="field">
         <label htmlFor="kode">Kode dari guru atau sekolah</label>
         <input id="kode" name="kode" defaultValue={code ?? ''} autoComplete="off" autoCapitalize="characters" placeholder="ABCD-2345" required disabled={disabled} />
+        <span className="hint">Kode dari guru atau admin (8 karakter, mis. ABCD-2345), atau kode pribadi di kartu siswa (10 karakter, mis. ABCDE-23456).</span>
         <span className="hint">Siswa: kode kelas dari guru. Orang tua/wali: kode wali dari guru kelas. Guru: kode guru dari admin sekolah.</span>
       </div>
       <div className="field">

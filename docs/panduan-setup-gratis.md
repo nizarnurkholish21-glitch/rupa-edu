@@ -100,6 +100,7 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | 3 Des 2026 | `supabase/migrations/20261204000016_cp_fase_e_f.sql` | CP Seni Rupa Fase E (dokumen sekolah) dan Fase F (Panduan Guru XII Edisi Revisi 2025, mengutip 046/H/KR/2025) |
 | 4 Des 2026 | `supabase/migrations/20261204000017_arena_kelas.sql` | Arena kelas: set soal buatan guru |
 | 4 Des 2026 | `supabase/migrations/20261204000018_gambar_berlisensi.sql` | Kolom foto berlisensi terbuka (Wikimedia Commons) untuk entri Nusantara |
+| 5 Des 2026 | `supabase/migrations/20261205000019_daftar_siswa.sql` | Daftar siswa berkode pribadi (kartu kode): siswa bergabung ke kelas dengan kode 10 karakter |
 
 Jalankan berurutan dari atas; masing-masing hanya sekali.
 

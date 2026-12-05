@@ -289,6 +289,14 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | Usulan elemen CP untuk TP tanpa elemen (dari kata kerja TP), ditandai "usulan RUPA, periksa" | Teruji (unit) | `tests/unit/rapikan.test.ts` |
 | JP tiap semester disesuaikan dengan minggu efektif × JP per minggu, perbandingan antar-TP tetap; tombol "Rapikan TP" | Teruji (unit) | Perlu kalender akademik dikonfirmasi |
 
+## Daftar siswa & portofolio PDF (5 Des 2026) — teruji otomatis
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Guru menempel daftar siswa (nama + rombel saja, maks. 60, tolak NIS/surel) → setiap siswa mendapat kode pribadi 10 karakter; halaman kartu kode siap cetak; ganti kode / hapus selama belum dipakai | Teruji (unit + database) · Belum diverifikasi (produksi, menunggu migrasi 19) | `tests/unit/daftar-siswa.test.ts`, `tests/db/rls.test.ts` (Daftar siswa) |
+| Siswa memakai kode pribadi di Daftar/Gabung → masuk kelas, nama mengikuti daftar; kode tidak bisa dipakai akun kedua; akun guru/admin ditolak | Teruji (database) | `join_with_code` cabang 10 karakter |
+| Portofolio PDF: siswa mengunduh dari Jejak Karya; guru/admin mengunduh .zip per kelas (satu PDF per siswa, maks. 3 foto per karya). Isi: judul, tanggal, teknik, bahan, cerita proses, foto, nilai & umpan balik tugas terkait. Diambil lewat sesi pengguna (RLS + Storage) | Teruji (unit) · Belum diverifikasi (produksi) | `tests/unit/portofolio-pdf.test.ts`. Huruf Helvetica: emoji/aksara non-Latin dibuang dari PDF |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup dan non-komersial. Jangan memasukkan data siswa sungguhan.
@@ -300,3 +308,4 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 - Foto karya disimpan di Supabase Storage gratis (1 GB). Belum ada pembersihan otomatis.
 - Galeri publik menampilkan karya anak (dengan persetujuan wali). Sebelum dipakai siswa sungguhan: tinjau kebijakan privasi, formulir persetujuan tertulis sekolah, dan prosedur penurunan karya (UU PDP, perlindungan anak).
 - Kode wali dibuat guru tanpa verifikasi identitas orang tua: guru wajib menyerahkan langsung kepada orang tua yang benar.
+- Kartu kode siswa: siapa pun yang memegang kartu bisa memakai kodenya sekali. Guru wajib membagikan langsung, dan mengganti kode bila kartu hilang. Unduhan .zip kelas besar bisa lambat di paket gratis Vercel (batas 60 detik).

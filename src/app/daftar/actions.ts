@@ -21,7 +21,7 @@ export async function signup(_p: SignupState, fd: FormData): Promise<SignupState
   const p = Schema.safeParse({ name: fd.get('name'), email: fd.get('email'), password: fd.get('password'), kode: fd.get('kode') ?? '' });
   if (!p.success) return { error: p.error.issues[0]?.message };
   const code = normalizeCode(p.data.kode);
-  if (!code) return { error: 'Kode terdiri dari 8 huruf/angka, mis. ABCD-2345. Mintalah kepada guru atau admin sekolah.' };
+  if (!code) return { error: 'Kode terdiri dari 8 huruf/angka (mis. ABCD-2345) atau kode pribadi siswa 10 huruf/angka (mis. ABCDE-23456). Mintalah kepada guru atau admin sekolah.' };
 
   const db = await createServerSupabase();
   const { data, error } = await db.auth.signUp({ email: p.data.email, password: p.data.password, options: { data: { display_name: p.data.name } } });

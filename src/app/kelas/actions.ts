@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { normalizeCode, wibInputToIso } from '@/lib/lms/format';
+import { normalizeCode, parseDaftarSiswa, wibInputToIso } from '@/lib/lms/format';
 import { isJenisArena, parseArena } from '@/lib/artlab/arena-guru';
 import { parseRubric, rubricFromForm, scoreRubric, validateRubric } from '@/lib/lms/rubric';
 
@@ -25,7 +25,7 @@ const friendly = (msg: string) =>
 export async function joinWithCode(_p: FormState, fd: FormData): Promise<FormState> {
   const { db: c } = await db();
   const code = normalizeCode(str(fd, 'kode'));
-  if (!code) return { error: 'Kode terdiri dari 8 huruf/angka, mis. ABCD-2345.' };
+  if (!code) return { error: 'Kode terdiri dari 8 huruf/angka (mis. ABCD-2345) atau kode pribadi siswa 10 huruf/angka (mis. ABCDE-23456).' };
   const { data, error } = await c.rpc('join_with_code', { p_code: code });
   if (error) return { error: friendly(error.message) };
   const r = data as { kind: 'guru' | 'siswa' | 'wali'; class_id: string | null };
@@ -345,4 +345,31 @@ export async function saveArenaSet(_p: FormState, fd: FormData): Promise<FormSta
   if (error) return { error: friendly(error.message) };
   revalidatePath(`/kelas/${classId.data}`);
   redirect(`/kelas/${classId.data}/arena/${row.id}`);
+}
+
+// ---------------------------------------------------------------- daftar siswa berkode pribadi
+export async function imporDaftarSiswa(_p: FormState, fd: FormData): Promise<FormState> {
+  const { db: c } = await db();
+  const cls = uuid.safeParse(fd.get('class_id'));
+  if (!cls.success) return { error: 'Kelas tidak dikenal.' };
+  const r = parseDaftarSiswa(String(fd.get('daftar') ?? '').slice(0, 20_000), str(fd, 'rombel'));
+  if ('error' in r) return { error: r.error };
+  const { error } = await c.from('student_codes').insert(r.ok.map((x) => ({ class_id: cls.data, nama: x.nama, rombel: x.rombel || null })));
+  if (error) return { error: friendly(error.message) };
+  revalidatePath(`/kelas/${cls.data}`);
+  return { ok: `Ditambahkan ${r.ok.length} siswa ke daftar. Cetak kartu kode lalu bagikan langsung kepada masing-masing siswa.` };
+}
+
+export async function kodeSiswaBaru(fd: FormData) {
+  const { db: c } = await db();
+  const id = uuid.parse(fd.get('id')), cls = uuid.parse(fd.get('class_id'));
+  await c.rpc('roster_kode_baru', { p_id: id });
+  revalidatePath(`/kelas/${cls}`);
+}
+
+export async function hapusDariDaftar(fd: FormData) {
+  const { db: c } = await db();
+  const id = uuid.parse(fd.get('id')), cls = uuid.parse(fd.get('class_id'));
+  await c.from('student_codes').delete().eq('id', id);
+  revalidatePath(`/kelas/${cls}`);
 }
