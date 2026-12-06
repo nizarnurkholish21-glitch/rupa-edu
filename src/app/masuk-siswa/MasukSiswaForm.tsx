@@ -25,12 +25,17 @@ export function MasukSiswaForm({ url, anonKey }: { url: string; anonKey: string 
       const j = data as { ok: boolean; pesan?: string; email?: string; password?: string; baru?: boolean };
       if (!j.ok || !j.email || !j.password) { setPesan(j.pesan ?? 'Kode atau PIN salah.'); return; }
       const cred = { email: j.email, password: j.password };
-      let masuk = await db.auth.signInWithPassword(cred);
-      if (masuk.error) {
-        const daftar = await db.auth.signUp({ ...cred, options: { data: { display_name: kode } } });
-        if (daftar.error && !/already|registered|exists/i.test(daftar.error.message)) throw new Error(/rate|too many/i.test(daftar.error.message) ? 'Terlalu banyak percobaan masuk dari jaringan ini. Tunggu beberapa menit lalu coba lagi.' : 'Akun belum bisa dibuat. Minta bantuan guru.');
-        if (!daftar.data.session) masuk = await db.auth.signInWithPassword(cred);
-        if (!daftar.data.session && masuk.error) throw new Error('Belum berhasil masuk. Coba lagi atau minta guru membuat PIN baru.');
+      const pesanBatas = 'Terlalu banyak percobaan masuk dari jaringan ini. Tunggu beberapa menit lalu coba lagi.';
+      // Pertama kali: langsung daftar (satu permintaan per siswa, hemat batas login per jaringan); berikutnya: masuk.
+      let sesi = false;
+      if (j.baru) {
+        const d = await db.auth.signUp({ ...cred, options: { data: { display_name: kode } } });
+        if (d.error && /rate|too many/i.test(d.error.message)) throw new Error(pesanBatas);
+        sesi = Boolean(d.data.session);
+      }
+      if (!sesi) {
+        const m = await db.auth.signInWithPassword(cred);
+        if (m.error) throw new Error(/rate|too many/i.test(m.error.message) ? pesanBatas : 'Belum berhasil masuk. Coba lagi atau minta guru membuat PIN baru.');
       }
       const klaim = await db.rpc('klaim_kode_siswa', { p_kode: kode });
       if (klaim.error) throw new Error(klaim.error.message);
