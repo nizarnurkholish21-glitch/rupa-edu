@@ -23,7 +23,7 @@ export default async function DaftarPage({ searchParams }: { searchParams: Promi
         </p>
         <div className="notice" style={{ marginBottom: 24 }}>
           <strong>Untuk siswa di bawah 18 tahun</strong>
-          Daftarlah bersama orang tua/wali atau atas arahan guru, setelah sekolah menerima formulir persetujuan wali.
+          Siswa tidak perlu mendaftar di sini: masuklah dengan kode dan PIN dari kartu gurumu di halaman <a href="/masuk-siswa">Masuk siswa</a>.
         </div>
         <SignupForm code={kode} disabled={!configured} />
         <p className="t-body-sm muted" style={{ marginTop: 24 }}>Sudah punya akun? <Link href="/masuk?lanjut=/gabung">Masuk</Link>, lalu masukkan kode.</p>

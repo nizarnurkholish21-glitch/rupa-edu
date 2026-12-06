@@ -4,7 +4,7 @@ export const TABEL_CADANGAN = [
   'classes', 'class_teachers', 'enrollments', 'student_codes', 'guardian_links', 'guardian_invites', 'consent_records',
   'modules', 'lessons', 'assignments', 'submissions', 'grades', 'announcements', 'quizzes', 'quiz_questions', 'quiz_keys', 'quiz_attempts',
   'attendance_sessions', 'attendance_records', 'artworks', 'artwork_comments', 'artwork_reports', 'exhibitions', 'exhibition_items',
-  'challenges', 'challenge_entries', 'lesson_plans', 'teaching_assignments', 'arena_sets', 'public_items', 'books', 'book_chapters', 'book_access',
+  'challenges', 'challenge_entries', 'lesson_plans', 'teaching_assignments', 'arena_sets', 'public_items', 'books', 'book_chapters', 'book_access', 'kunjungan_harian',
 ] as const;
 
 export const BACA_SAYA = `CADANGAN DATA RUPA EDU
