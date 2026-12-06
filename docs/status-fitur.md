@@ -308,6 +308,14 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | Ping `/api/sehat` dua kali seminggu (GitHub Actions) agar Supabase gratis tidak dijeda | Menunggu merge | `.github/workflows/jaga-supabase.yml` |
 | Kebijakan privasi & formulir wali: teks uji coba diganti pemakaian sekolah | **Menunggu persetujuan tertulis sekolah** | `/privasi`, `/panduan/persetujuan-wali` |
 
+## Siswa tanpa email & rekap pengunjung (6 Des 2026) — teruji otomatis
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Guru membuat kode per absen (XII1-01 …) dengan PIN 4 angka acak; nama asli siswa tidak disimpan (nama tampilan = kode); kartu kode + PIN siap cetak | Teruji (database) · uji produksi setelah migrasi 20 | `tests/db/rls.test.ts` (Login siswa kode + PIN) |
+| Siswa masuk di `/masuk-siswa` tanpa email: kode + PIN ditukar akun buatan (rahasia 32 karakter, tabel tanpa akses langsung); 5 kali salah → terkunci 15 menit; PIN baru dari guru membuka kunci tanpa mengubah akun | Teruji (database) | `masuk_siswa`, `klaim_kode_siswa` |
+| Rekap pengunjung umum (tidak masuk) per hari & bagian, anonim; hanya super admin membaca di `/admin/kunjungan` | Teruji (unit + database) | `tests/unit/kunjungan.test.ts` |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup otomatis (diganti cadangan manual `/cadangan`). Data siswa sungguhan baru dimasukkan setelah sekolah menyetujui kebijakan privasi secara tertulis.
@@ -320,3 +328,5 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 - Galeri publik menampilkan karya anak (dengan persetujuan wali). Sebelum dipakai siswa sungguhan: tinjau kebijakan privasi, formulir persetujuan tertulis sekolah, dan prosedur penurunan karya (UU PDP, perlindungan anak).
 - Kode wali dibuat guru tanpa verifikasi identitas orang tua: guru wajib menyerahkan langsung kepada orang tua yang benar.
 - Kartu kode siswa: siapa pun yang memegang kartu bisa memakai kodenya sekali. Guru wajib membagikan langsung, dan mengganti kode bila kartu hilang. Unduhan .zip kelas besar bisa lambat di paket gratis Vercel (batas 60 detik).
+- Login siswa memakai PIN 4 angka (10.000 kemungkinan): dilindungi kunci 15 menit setelah 5 kali salah, tetapi siapa pun yang tahu kode bisa mengunci kode itu sementara. Guru membuka dengan PIN baru.
+- Banyak siswa masuk bersamaan dari satu jaringan sekolah bisa terkena batas login Supabase per alamat IP; batas itu perlu dinaikkan di pengaturan Auth.

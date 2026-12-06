@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { normalizeCode, parseDaftarSiswa, wibInputToIso } from '@/lib/lms/format';
+import { normalizeCode, wibInputToIso } from '@/lib/lms/format';
 import { isJenisArena, parseArena } from '@/lib/artlab/arena-guru';
 import { parseRubric, rubricFromForm, scoreRubric, validateRubric } from '@/lib/lms/rubric';
 
@@ -347,23 +347,24 @@ export async function saveArenaSet(_p: FormState, fd: FormData): Promise<FormSta
   redirect(`/kelas/${classId.data}/arena/${row.id}`);
 }
 
-// ---------------------------------------------------------------- daftar siswa berkode pribadi
-export async function imporDaftarSiswa(_p: FormState, fd: FormData): Promise<FormState> {
+// ---------------------------------------------------------------- kode siswa (kode + PIN, tanpa nama asli)
+export async function buatKodeSiswa(_p: FormState, fd: FormData): Promise<FormState> {
   const { db: c } = await db();
   const cls = uuid.safeParse(fd.get('class_id'));
+  const dari = Number(fd.get('dari')), sampai = Number(fd.get('sampai'));
   if (!cls.success) return { error: 'Kelas tidak dikenal.' };
-  const r = parseDaftarSiswa(String(fd.get('daftar') ?? '').slice(0, 20_000), str(fd, 'rombel'));
-  if ('error' in r) return { error: r.error };
-  const { error } = await c.from('student_codes').insert(r.ok.map((x) => ({ class_id: cls.data, nama: x.nama, rombel: x.rombel || null })));
+  if (!Number.isInteger(dari) || !Number.isInteger(sampai) || dari < 1 || sampai < dari) return { error: 'Isi nomor absen awal dan akhir, mis. 1 sampai 36.' };
+  if (sampai - dari >= 60) return { error: 'Paling banyak 60 kode sekali buat.' };
+  const { data, error } = await c.rpc('buat_kode_siswa', { p_class: cls.data, p_rombel: str(fd, 'rombel'), p_dari: dari, p_sampai: sampai });
   if (error) return { error: friendly(error.message) };
   revalidatePath(`/kelas/${cls.data}`);
-  return { ok: `Ditambahkan ${r.ok.length} siswa ke daftar. Cetak kartu kode lalu bagikan langsung kepada masing-masing siswa.` };
+  return { ok: data ? `Dibuat ${data} kode baru. Cetak kartu lalu bagikan langsung kepada siswa sesuai nomor absen.` : 'Semua kode untuk nomor absen itu sudah ada.' };
 }
 
-export async function kodeSiswaBaru(fd: FormData) {
+export async function pinSiswaBaru(fd: FormData) {
   const { db: c } = await db();
   const id = uuid.parse(fd.get('id')), cls = uuid.parse(fd.get('class_id'));
-  await c.rpc('roster_kode_baru', { p_id: id });
+  await c.rpc('pin_siswa_baru', { p_id: id });
   revalidatePath(`/kelas/${cls}`);
 }
 

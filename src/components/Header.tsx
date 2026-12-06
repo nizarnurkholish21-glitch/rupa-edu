@@ -3,6 +3,8 @@ import { getCurrentUser } from '@/lib/auth';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { SearchForm } from './SearchForm';
 import { ThemeToggle } from './ThemeToggle';
+import { CatatKunjungan } from './CatatKunjungan';
+import { supabaseConfig } from '@/lib/config';
 
 export async function Header({ query = '', showSearch = true }: { query?: string; showSearch?: boolean }) {
   const user = await getCurrentUser();
@@ -21,8 +23,10 @@ export async function Header({ query = '', showSearch = true }: { query?: string
     { href: '/nusantara', label: 'Nusantara' },
     ...(user ? [{ href: '/kelas', label: 'Kelas' }, { href: '/karya', label: 'Karya' }] : []),
   ];
+  const cfg = user ? null : supabaseConfig();
   return (
     <header className="site-header">
+      {cfg ? <CatatKunjungan url={cfg.url} anonKey={cfg.anonKey} /> : null}
       <div className="container bar">
         <Link href="/" className="brand" aria-label="RUPA EDU, ke beranda">
           {/* eslint-disable-next-line @next/next/no-img-element */}

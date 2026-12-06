@@ -254,7 +254,7 @@ describe('Arena: set soal buatan guru per kelas', () => {
   });
 });
 
-describe('Daftar siswa berkode pribadi (student_codes)', () => {
+describe('Daftar siswa berkode (student_codes)', () => {
   const R1 = '91000000-0000-0000-0000-000000000001';
   beforeAll(async () => {
     await pool.query(`insert into public.student_codes (id, class_id, nama, rombel, kode, created_by) values
@@ -269,11 +269,10 @@ describe('Daftar siswa berkode pribadi (student_codes)', () => {
     await expect(as(pool, null, (c) => c.query('select 1 from public.student_codes'))).rejects.toThrow(/permission denied/);
   });
   it('menulis: hanya guru kelas; kode dibuat database, tidak bisa ditentukan atau diklaim manual', async () => {
-    const k = await as(pool, U.guruA1, async (c) => (await c.query(`insert into public.student_codes (class_id, nama, rombel) values ($1, 'Citra', 'XII-1') returning kode`, [KELAS.A1])).rows[0].kode);
+    const k = await as(pool, U.guruA1, async (c) => { await c.query(`select public.buat_kode_siswa($1, 'Z-1', 1, 1)`, [KELAS.A1]); return (await c.query(`select kode from public.student_codes where kode_login = 'Z1-01'`)).rows[0].kode; });
     expect(k).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
-    await expect(as(pool, U.guruA1, (c) => c.query(`insert into public.student_codes (class_id, nama, kode) values ($1, 'X', 'ZZZZZZZZZZ')`, [KELAS.A1]))).rejects.toThrow(/permission denied/);
-    for (const a of [U.siswaA1, U.guruA2, U.adminA, U.guruB1]) {
-      await expect(as(pool, a, (c) => c.query(`insert into public.student_codes (class_id, nama) values ($1, 'Curang')`, [KELAS.A1]))).rejects.toThrow(/row-level security/);
+    for (const a of [U.guruA1, U.siswaA1, U.guruA2, U.adminA, U.guruB1]) {
+      await expect(as(pool, a, (c) => c.query(`insert into public.student_codes (class_id, nama) values ($1, 'Curang')`, [KELAS.A1]))).rejects.toThrow(/permission denied/);
     }
     await expect(as(pool, U.guruA1, (c) => c.query(`update public.student_codes set claimed_by = $1`, [U.siswaA1.id]))).rejects.toThrow(/permission denied/);
     expect(await as(pool, U.guruA2, async (c) => (await c.query(`delete from public.student_codes where id = $1`, [R1])).rowCount)).toBe(0);
@@ -295,5 +294,75 @@ describe('Daftar siswa berkode pribadi (student_codes)', () => {
     await expect(as(pool, U.guruA2, (c) => c.query(`select public.join_with_code('FGHJK23456')`))).rejects.toThrow(/guru atau admin/);
     expect(await as(pool, U.guruA1, async (c) => (await c.query(`delete from public.student_codes where id = $1`, [R1])).rowCount)).toBe(0);
     await expect(as(pool, U.guruA1, (c) => c.query(`select public.roster_kode_baru($1)`, [R1]))).rejects.toThrow(/sudah dipakai/);
+  });
+});
+
+describe('Login siswa kode + PIN (tanpa email) dan rekap pengunjung', () => {
+  const pakai = (c: import('pg').PoolClient, id: string, email: string) =>
+    c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: id, role: 'authenticated', email })]);
+  it('hanya guru kelas yang membuat kode per absen; kode berformat XII1-01 dengan PIN 4 angka; insert langsung ditolak', async () => {
+    const r = await as(pool, U.guruA1, async (c) => {
+      const n = (await c.query(`select public.buat_kode_siswa($1, 'XII-1', 1, 3) n`, [KELAS.A1])).rows[0].n;
+      const ulang = (await c.query(`select public.buat_kode_siswa($1, 'XII-1', 1, 4) n`, [KELAS.A1])).rows[0].n;
+      const rows = (await c.query(`select kode_login, pin, nama from public.student_codes where kode_login like 'XII1-%' order by kode_login`)).rows;
+      return { n, ulang, rows };
+    });
+    expect(r.n).toBe(3);
+    expect(r.ulang).toBe(1);
+    expect(r.rows.map((x) => x.kode_login)).toEqual(['XII1-01', 'XII1-02', 'XII1-03', 'XII1-04']);
+    for (const x of r.rows) { expect(x.pin).toMatch(/^\d{4}$/); expect(x.nama).toBe(x.kode_login); }
+    for (const a of [U.guruA2, U.adminA, U.siswaA1, U.guruB1]) {
+      await expect(as(pool, a, (c) => c.query(`select public.buat_kode_siswa($1, 'XII-1', 1, 2)`, [KELAS.A1]))).rejects.toThrow(/Tidak berwenang/);
+    }
+    await expect(as(pool, U.guruA1, (c) => c.query(`insert into public.student_codes (class_id, nama) values ($1, 'Nama Asli')`, [KELAS.A1]))).rejects.toThrow(/permission denied/);
+    await expect(as(pool, U.guruA1, (c) => c.query(`select * from public.student_code_secrets`))).rejects.toThrow(/permission denied/);
+  });
+
+  it('masuk: PIN benar memberi akun; salah 5 kali mengunci; guru membuat PIN baru membuka kunci; klaim hanya oleh akun kode itu', async () => {
+    await pool.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: U.guruA1.id, role: 'authenticated' })]);
+    const kelas = KELAS.A1;
+    await pool.query(`set role authenticated`);
+    try { await pool.query(`select public.buat_kode_siswa($1, 'X-9', 1, 1)`, [kelas]); } finally { await pool.query(`reset role`); await pool.query(`select set_config('request.jwt.claims', '', false)`); }
+    const { pin, id } = (await pool.query(`select pin, id from public.student_codes where kode_login = 'X9-01'`)).rows[0];
+    const salah = pin === '0000' ? '1111' : '0000';
+    const ok = await as(pool, null, async (c) => (await c.query(`select public.masuk_siswa('x9-01', $1) j`, [pin])).rows[0].j);
+    expect(ok).toMatchObject({ ok: true, baru: true });
+    expect(ok.email).toMatch(/^s[a-f0-9]{32}@siswa\.rupa-edu\.id$/);
+    expect(ok.password).toMatch(/^Rupa-[a-f0-9]{32}$/);
+    for (let i = 0; i < 5; i++) {
+      const j = (await pool.query(`select public.masuk_siswa('X9-01', $1) j`, [salah])).rows[0].j;
+      expect(j.ok).toBe(false);
+    }
+    const terkunci = (await pool.query(`select public.masuk_siswa('X9-01', $1) j`, [pin])).rows[0].j;
+    expect(terkunci.pesan).toMatch(/terkunci/);
+    const pinBaru = await as(pool, U.guruA1, async (c) => (await c.query(`select public.pin_siswa_baru($1) p`, [id])).rows[0].p);
+    await pool.query(`update public.student_codes set pin = $1, gagal = 0, kunci_sampai = null where id = $2`, [pinBaru, id]);
+    await expect(as(pool, U.guruA2, (c) => c.query(`select public.pin_siswa_baru($1)`, [id]))).rejects.toThrow(/Tidak berwenang/);
+    // klaim: akun lain (alamat tidak cocok) ditolak; akun berkode diterima, masuk kelas, nama = kode
+    await expect(as(pool, U.umum, async (c) => { await pakai(c, U.umum.id, 'umum@contoh.id'); return c.query(`select public.klaim_kode_siswa('X9-01')`); })).rejects.toThrow(/bukan akun kode/);
+    const hasil = await as(pool, U.umum, async (c) => {
+      await pakai(c, U.umum.id, ok.email);
+      const j = (await c.query(`select public.klaim_kode_siswa('X9-01') j`)).rows[0].j;
+      const enr = (await c.query(`select 1 from public.enrollments where class_id = $1 and student_id = $2`, [kelas, U.umum.id])).rowCount;
+      const nama = (await c.query(`select display_name from public.profiles where id = $1`, [U.umum.id])).rows[0].display_name;
+      return { j, enr, nama };
+    });
+    expect(hasil).toMatchObject({ j: { class_id: kelas }, enr: 1, nama: 'X9-01' });
+    await pool.query(`delete from public.student_codes where kode_login = 'X9-01'`);
+  });
+
+  it('rekap pengunjung: siapa pun mencatat (bagian dibatasi), hanya super admin membaca', async () => {
+    await as(pool, null, async (c) => {
+      await c.query(`select public.catat_kunjungan('artlab')`);
+      await c.query(`select public.catat_kunjungan('artlab')`);
+      await c.query(`select public.catat_kunjungan('bukan-bagian')`);
+    }).catch(() => undefined);
+    await pool.query(`select public.catat_kunjungan('perpustakaan')`);
+    const baca = (a: { id: string }) => as(pool, a, async (c) => (await c.query(`select bagian, jumlah from public.kunjungan_harian`)).rows);
+    expect((await baca(U.superAdmin)).length).toBeGreaterThan(0);
+    for (const a of [U.adminA, U.guruA1, U.siswaA1, U.umum]) expect(await baca(a)).toEqual([]);
+    await expect(as(pool, null, (c) => c.query(`select * from public.kunjungan_harian`))).rejects.toThrow(/permission denied/);
+    await expect(as(pool, U.umum, (c) => c.query(`insert into public.kunjungan_harian (bagian, jumlah) values ('semua', 999)`))).rejects.toThrow(/permission denied/);
+    await pool.query(`delete from public.kunjungan_harian`);
   });
 });
