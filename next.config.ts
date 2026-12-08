@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
   // Unggahan CSV nilai Canvas (maks. 2 MB) dan tempelan paket Claude lewat server action.
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
   reactStrictMode: true,
+  // Bank soal: SVG → PNG memakai resvg (biner native) dan font yang disertakan di repo.
+  serverExternalPackages: ['@resvg/resvg-js'],
+  outputFileTracingIncludes: { '/guru/bank-soal/**': ['./src/lib/banksoal/font/**'] },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
