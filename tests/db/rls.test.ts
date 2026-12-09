@@ -366,3 +366,46 @@ describe('Login siswa kode + PIN (tanpa email) dan rekap pengunjung', () => {
     await pool.query(`delete from public.kunjungan_harian`);
   });
 });
+
+describe('Guru tamu dan Bank Soal', () => {
+  it('siapa pun mengajukan; hanya super admin melihat dan memutuskan; kode sekali pakai memberi akses perangkat tanpa keanggotaan sekolah', async () => {
+    await as(pool, null, (c) => c.query(`select public.ajukan_guru_tamu('Uji Anon', 'anon@contoh.id', 'SD Contoh', 'SD', 'Bandung', '')`)); // pengunjung boleh (di-rollback)
+    await pool.query(`select public.ajukan_guru_tamu('Bu Rina Tamu', 'rina@contoh.id', 'SMP Contoh', 'SMP', 'Garut', 'Ingin memakai bank soal')`);
+    const lihat = (a: { id: string }) => as(pool, a, async (c) => (await c.query(`select id, nama from public.permintaan_guru_tamu`)).rows);
+    expect((await lihat(U.superAdmin)).length).toBe(1);
+    for (const a of [U.adminA, U.guruA1, U.siswaA1, U.umum]) expect(await lihat(a)).toEqual([]);
+    const id = (await pool.query(`select id from public.permintaan_guru_tamu limit 1`)).rows[0].id;
+    expect((await pool.query(`select count(*)::int n from public.notifications where kind = 'guru_tamu' and user_id = $1`, [U.superAdmin.id])).rows[0].n).toBe(1);
+    await expect(as(pool, U.adminA, (c) => c.query(`select public.putuskan_guru_tamu($1, true)`, [id]))).rejects.toThrow(/Tidak berwenang/);
+    const kode = await as(pool, U.superAdmin, async (c) => (await c.query(`select public.putuskan_guru_tamu($1, true) k`, [id])).rows[0].k);
+    await pool.query(`update public.permintaan_guru_tamu set status = 'disetujui', kode = $1 where id = $2`, [kode, id]);
+    expect(kode).toMatch(/^[A-Z0-9]{8}$/);
+    const hasil = await as(pool, U.umum, async (c) => {
+      const sebelum = (await c.query(`select public.boleh_perangkat() b`)).rows[0].b;
+      await c.query(`select public.klaim_kode_guru_tamu($1)`, [kode]);
+      const sesudah = (await c.query(`select public.boleh_perangkat() b`)).rows[0].b;
+      const anggota = (await c.query(`select count(*)::int n from public.memberships where user_id = $1`, [U.umum.id])).rows[0].n;
+      return { sebelum, sesudah, anggota };
+    });
+    expect(hasil).toEqual({ sebelum: false, sesudah: true, anggota: 0 });
+    await pool.query(`update public.permintaan_guru_tamu set dipakai_oleh = $1 where id = $2`, [U.umum.id, id]);
+    await expect(as(pool, U.siswaA1, (c) => c.query(`select public.klaim_kode_guru_tamu($1)`, [kode]))).rejects.toThrow(/sudah dipakai/);
+    await pool.query(`delete from public.permintaan_guru_tamu`); await pool.query(`delete from public.notifications where kind = 'guru_tamu'`);
+  });
+
+  it('bank soal: hanya super admin menulis; guru & guru tamu aktif membaca yang terbit; siswa dan umum tidak', async () => {
+    await pool.query(`insert into public.bank_soal_bab (buku_slug, jenjang, kelas, fase, bab_nomor, bab_judul, jumlah, data, terbit) values
+      ('buku-uji', 'SD', 1, 'A', 'I', 'Bab terbit', 30, '{"x":1}', true), ('buku-uji', 'SD', 1, 'A', 'II', 'Bab draf', 30, '{"x":1}', false)`);
+    await pool.query(`insert into public.guru_tamu (user_id, sekolah, jenjang) values ($1, 'SMP Contoh', 'SMP')`, [U.umum.id]);
+    const baca = (a: { id: string }) => as(pool, a, async (c) => (await c.query(`select bab_judul from public.bank_soal_bab order by bab_nomor`)).rows.map((r) => r.bab_judul));
+    expect(await baca(U.superAdmin)).toEqual(['Bab terbit', 'Bab draf']);
+    expect(await baca(U.guruA1)).toEqual(['Bab terbit']);
+    expect(await baca(U.umum)).toEqual(['Bab terbit']);
+    for (const a of [U.siswaA1, U.waliA1]) expect(await baca(a)).toEqual([]);
+    await pool.query(`update public.guru_tamu set aktif = false where user_id = $1`, [U.umum.id]);
+    expect(await baca(U.umum)).toEqual([]);
+    await expect(as(pool, U.guruA1, (c) => c.query(`insert into public.bank_soal_bab (buku_slug, jenjang, kelas, fase, bab_nomor, bab_judul, jumlah, data) values ('x-y', 'SD', 1, 'A', 'IX', 'X', 30, '{}')`))).rejects.toThrow(/row-level security/);
+    expect(await as(pool, U.guruA1, async (c) => (await c.query(`update public.bank_soal_bab set terbit = false`)).rowCount)).toBe(0);
+    await pool.query(`delete from public.bank_soal_bab`); await pool.query(`delete from public.guru_tamu`);
+  });
+});

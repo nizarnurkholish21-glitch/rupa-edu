@@ -316,6 +316,14 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | Siswa masuk di `/masuk-siswa` tanpa email: kode + PIN ditukar akun buatan (rahasia 32 karakter, tabel tanpa akses langsung); 5 kali salah → terkunci 15 menit; PIN baru dari guru membuka kunci tanpa mengubah akun | Teruji (database) | `masuk_siswa`, `klaim_kode_siswa` |
 | Rekap pengunjung umum (tidak masuk) per hari & bagian, anonim; hanya super admin membaca di `/admin/kunjungan` | Teruji (unit + database) | `tests/unit/kunjungan.test.ts` |
 
+## Guru tamu, Bank Soal, Pembuat LKPD (9 Des 2026) — teruji otomatis
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Guru dari sekolah lain mengajukan akun di `/guru-tamu` (tanpa login, jebakan bot, batas antrean); notifikasi ke super admin; `/admin/guru-tamu` menyetujui → kode 8 karakter sekali pakai; guru memasukkan kode di Daftar/Gabung. Guru tamu bukan anggota sekolah: tanpa kelas, foto, pameran | Teruji (database) · uji produksi setelah migrasi 21 | `tests/db/rls.test.ts` (Guru tamu dan Bank Soal) |
+| Bank Soal per bab: format `rupa_banksoal` (PG A–E, PG kompleks, menjodohkan, mengurutkan, uraian; stimulus teks/tabel/gambar SVG; level 1–3, C2–C6; halaman sumber), pemeriksa ketentuan 30–50 soal, 30/50/20, 70/30; impor super admin, terbit/draf; unduh kisi-kisi guru/siswa, naskah, kunci & pembahasan (Word) | Teruji (unit + database) · konten: Kelas 1 Bab I (30 soal) | `src/lib/banksoal/`, pilot ditinjau guru |
+| Pembuat LKPD (Word): identitas, tujuan, petunjuk, langkah, tabel pengamatan, refleksi, rubrik; template RUPA dari TP bab, dapat diubah | Teruji (unit) | `tests/unit/lkpd.test.ts` |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup otomatis (diganti cadangan manual `/cadangan`). Data siswa sungguhan baru dimasukkan setelah sekolah menyetujui kebijakan privasi secara tertulis.
@@ -330,3 +338,5 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 - Kartu kode siswa: siapa pun yang memegang kartu bisa memakai kodenya sekali. Guru wajib membagikan langsung, dan mengganti kode bila kartu hilang. Unduhan .zip kelas besar bisa lambat di paket gratis Vercel (batas 60 detik).
 - Login siswa memakai PIN 4 angka (10.000 kemungkinan): dilindungi kunci 15 menit setelah 5 kali salah, tetapi siapa pun yang tahu kode bisa mengunci kode itu sementara. Guru membuka dengan PIN baru.
 - Banyak siswa masuk bersamaan dari satu jaringan sekolah bisa terkena batas login Supabase per alamat IP; batas itu perlu dinaikkan di pengaturan Auth.
+- Bank Soal disusun dengan bantuan AI dari buku sumber; setiap butir mencantumkan halaman, tetapi tetap perlu ditelaah guru sebelum dipakai untuk penilaian.
+- Administrasi Guru (CP/ATP/Prota) belum tersedia untuk guru tamu karena terikat Data Kelas sekolah.

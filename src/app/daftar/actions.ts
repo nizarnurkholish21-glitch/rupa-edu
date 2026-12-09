@@ -36,6 +36,10 @@ export async function signup(_p: SignupState, fd: FormData): Promise<SignupState
     return { info: 'Akun dibuat. Buka email Anda untuk konfirmasi, lalu masuk dan buka halaman "Gabung dengan kode" untuk memasukkan kode yang sama.' };
   }
   const { data: j, error: je } = await db.rpc('join_with_code', { p_code: code });
+  if (je && /Kode tidak dikenali/.test(je.message)) {
+    const t = await db.rpc('klaim_kode_guru_tamu', { p_kode: code });
+    if (!t.error) redirect('/guru/bank-soal?ok=guru-tamu');
+  }
   if (je) redirect(`/gabung?galat=${encodeURIComponent(/Kode tidak dikenali/.test(je.message) ? 'kode' : 'lain')}`);
   const r = j as { kind: 'guru' | 'siswa' | 'wali'; class_id: string | null };
   redirect(r.kind === 'siswa' && r.class_id ? `/kelas/${r.class_id}?ok=bergabung` : r.kind === 'wali' ? '/karya?ok=wali' : '/ruang?ok=guru');

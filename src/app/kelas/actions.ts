@@ -27,6 +27,12 @@ export async function joinWithCode(_p: FormState, fd: FormData): Promise<FormSta
   const code = normalizeCode(str(fd, 'kode'));
   if (!code) return { error: 'Kode terdiri dari 8 huruf/angka (mis. ABCD-2345) atau kode pribadi siswa 10 huruf/angka (mis. ABCDE-23456).' };
   const { data, error } = await c.rpc('join_with_code', { p_code: code });
+  if (error && /Kode tidak dikenali/.test(error.message)) {
+    // Bukan kode sekolah/kelas/wali: mungkin kode guru tamu dari super admin.
+    const t = await c.rpc('klaim_kode_guru_tamu', { p_kode: code });
+    if (!t.error) { revalidatePath('/ruang'); redirect('/guru/bank-soal?ok=guru-tamu'); }
+    if (!/Kode tidak dikenali/.test(t.error.message)) return { error: friendly(t.error.message) };
+  }
   if (error) return { error: friendly(error.message) };
   const r = data as { kind: 'guru' | 'siswa' | 'wali'; class_id: string | null };
   revalidatePath('/ruang');

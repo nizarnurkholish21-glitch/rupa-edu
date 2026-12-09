@@ -22,6 +22,7 @@ export default async function MasukPage({ searchParams }: Props) {
         <p className="muted" style={{ marginTop: 8, marginBottom: 24 }}>
           Untuk guru, admin, dan wali. Untuk mencari pengetahuan, Anda tidak perlu masuk.
         </p>
+        <p className="t-body-sm" style={{ marginBottom: 12 }}>Guru Seni Rupa dari sekolah lain? <a href="/guru-tamu">Ajukan akun guru tamu</a> untuk memakai Bank Soal dan Pembuat LKPD.</p>
         <div className="notice" style={{ marginBottom: 24 }}><strong>Siswa?</strong>Masuk dengan kode dan PIN dari kartu gurumu di <a href="/masuk-siswa">halaman Masuk siswa</a>, tanpa email.</div>
         {!configured ? (
           <div className="notice" role="status" style={{ marginBottom: 24 }}>
