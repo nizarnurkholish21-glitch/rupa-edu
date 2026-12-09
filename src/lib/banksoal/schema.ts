@@ -39,7 +39,7 @@ const Dasar = z.object({
 });
 
 export const Butir = z.discriminatedUnion('bentuk', [
-  Dasar.extend({ bentuk: z.literal('pg'), opsi: z.array(T(400)).min(3).max(5), kunci: z.number().int().min(0) }),
+  Dasar.extend({ bentuk: z.literal('pg'), opsi: z.array(T(400)).length(5, 'pilihan ganda wajib 5 opsi (A–E)'), kunci: z.number().int().min(0).max(4) }),
   Dasar.extend({ bentuk: z.literal('pgk'), opsi: z.array(T(400)).min(4).max(7), kunci: z.array(z.number().int().min(0)).min(2) }),
   Dasar.extend({ bentuk: z.literal('jodoh'), kiri: z.array(T(200)).min(3).max(6), kanan: z.array(T(200)).min(3).max(8), kunci: z.array(z.number().int().min(0)) }),
   Dasar.extend({ bentuk: z.literal('urut'), langkah: z.array(T(300)).min(3).max(7), kunci: z.array(z.number().int().min(0)) }),

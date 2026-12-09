@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { statusGuruTamu } from '@/lib/perangkat/akses';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { supabaseConfig } from '@/lib/config';
@@ -81,6 +82,8 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
 
   const later = LATER.filter((l) => l.roles.some((r) => roles.has(r as never)));
   const isTeacher = roles.has('teacher') || roles.has('school_admin');
+  const guruTamu = await statusGuruTamu().catch(() => null);
+  const perangkat = isTeacher || roles.has('super_admin') || Boolean(guruTamu?.aktif);
   const isManager = roles.has('super_admin') || roles.has('school_admin') || roles.has('moderator');
   const pending = toGrade.reduce((n, t) => n + t.n, 0);
   const stats = [
@@ -93,7 +96,9 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
     { show: true, href: '/kelas', title: 'Kelas', body: 'Materi per pertemuan, tugas, kuis, nilai, dan absensi.', icon: 'M4 5h16v12H4zM8 21h8M12 17v4' },
     { show: isTeacher, href: '/guru/modul', title: 'Modul ajar per bab', body: 'Paket untuk Claude, slide interaktif, dan impor Canvas.', icon: 'M4 4h12l4 4v12H4zM16 4v4h4M8 13h8M8 17h5' },
     { show: isTeacher || roles.has('super_admin'), href: '/guru/administrasi', title: 'Administrasi Guru', body: 'CP & TP, ATP, minggu efektif, Prota, Promes, Silabus (Word).', icon: 'M6 3h9l5 5v13H6zM15 3v5h5M9 13h6M9 17h6' },
-    { show: true, href: '/karya', title: 'Jejak Karya', body: roles.has('guardian') ? 'Karya anak Anda dan persetujuan tayang Galeri.' : 'Portofolio karya, sketsa, dan proses berkarya.', icon: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01' },
+    { show: perangkat, href: '/guru/bank-soal', title: 'Bank Soal', body: 'Soal HOTS per bab dari buku Seni Rupa: kisi-kisi, naskah, kunci & pembahasan (Word).', icon: 'M9 11h6M9 15h4M6 3h9l5 5v13H6zM15 3v5h5' },
+    { show: perangkat, href: '/guru/lkpd', title: 'Pembuat LKPD', body: 'LKPD per bab dengan template RUPA yang bisa Anda sesuaikan (Word).', icon: 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5' },
+    { show: !guruTamu, href: '/karya', title: 'Jejak Karya', body: roles.has('guardian') ? 'Karya anak Anda dan persetujuan tayang Galeri.' : 'Portofolio karya, sketsa, dan proses berkarya.', icon: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01' },
     { show: true, href: '/art-lab', title: 'Art Lab', body: 'Simulasi interaktif warna, perspektif, komposisi, dan pola.', icon: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5S13.4 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z' },
     { show: true, href: '/gabung', title: 'Gabung dengan kode', body: 'Masuk ke kelas atau sekolah memakai kode dari guru.', icon: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3' },
   ].filter((t) => t.show);
@@ -107,7 +112,7 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
             <p className="eyebrow">Ruang saya</p>
             <h1 id="judul-ruang" className="t-heading-1" style={{ marginTop: 8 }}>Halo, {user.displayName}</h1>
             <p className="muted" style={{ marginTop: 8 }}>
-              {user.memberships.length ? user.memberships.map((m) => `${ROLE_LABEL[m.role]}${m.school_name ? ` · ${m.school_name}` : ''}`).join(' · ') : 'Akun Anda belum terhubung ke sekolah atau kelas mana pun.'}
+              {user.memberships.length ? user.memberships.map((m) => `${ROLE_LABEL[m.role]}${m.school_name ? ` · ${m.school_name}` : ''}`).join(' · ') : guruTamu ? `Guru tamu · ${guruTamu.sekolah}${guruTamu.aktif ? '' : ' (dinonaktifkan)'}` : 'Akun Anda belum terhubung ke sekolah atau kelas mana pun.'}
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 20 }}>
               {isTeacher ? <Link className="btn btn-primary" href="/kelas">Kelola / buat kelas</Link> : <Link className="btn btn-primary" href="/gabung">Gabung dengan kode</Link>}
@@ -192,6 +197,8 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
               <ul style={{ marginTop: 8, paddingLeft: 20 }}>
                 {roles.has('super_admin') || roles.has('school_admin') ? <li><Link href="/admin/sekolah">Kelola sekolah dan kode guru</Link></li> : null}
                 {roles.has('super_admin') || roles.has('school_admin') ? <li><Link href="/admin/administrasi">Administrasi Guru: akses, kop sekolah, kalender akademik{roles.has('super_admin') ? ', CP resmi' : ''}</Link></li> : null}
+                {roles.has('super_admin') ? <li><Link href="/admin/bank-soal">Kelola Bank Soal</Link></li> : null}
+                {roles.has('super_admin') ? <li><Link href="/admin/guru-tamu">Permintaan akun guru tamu</Link></li> : null}
                 {roles.has('super_admin') || roles.has('moderator') ? <li><Link href="/admin/buku">Kelola buku</Link></li> : null}
                 {roles.has('super_admin') || roles.has('moderator') ? <li><Link href="/admin/pengetahuan">Kelola pengetahuan & Warna Nusantara</Link></li> : null}
                 <li><Link href="/karya/moderasi">Laporan karya di Galeri</Link></li>

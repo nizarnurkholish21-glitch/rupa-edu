@@ -31,6 +31,7 @@ export default function PrivasiPage() {
             <li><strong>Siswa:</strong> keanggotaan kelas, kehadiran, tugas yang dikumpulkan (teks dan foto karya), nilai dan komentar guru, hasil kuis, serta portofolio karya.</li>
             <li><strong>Wali:</strong> tautan ke anak dan catatan persetujuan (misalnya persetujuan menampilkan karya di Galeri publik).</li>
             <li><strong>Guru:</strong> data kelas, perangkat ajar, bank soal, dan nilai yang diimpor dari Canvas.</li>
+            <li><strong>Pemohon akun guru tamu:</strong> nama, sekolah, jenjang, kota, alasan, dan kontak (surel atau WhatsApp). Kontak hanya dilihat pengelola untuk mengirim kode dan tidak ditampilkan di mana pun.</li>
             <li><strong>Catatan keamanan:</strong> jejak audit tindakan penting (perubahan nilai, absensi, publikasi karya).</li>
           </ul>
           <p>Kami <strong>tidak</strong> meminta atau menyimpan: NIK, alamat rumah, nomor telepon siswa, lokasi presisi, data kesehatan, data biometrik, atau riwayat penjelajahan di luar RUPA EDU. Skor dan catatan Art Lab hanya tersimpan di perangkat pengguna. Tidak ada pelacak iklan.</p>
