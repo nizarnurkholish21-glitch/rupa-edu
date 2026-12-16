@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/ilustrasi/PageHero';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { NotConfigured } from '@/components/NotConfigured';
@@ -47,17 +48,12 @@ export default async function NusantaraPage({ searchParams }: { searchParams: Pr
       <Header />
       <main id="konten">
         <section className="container" style={{ paddingTop: 40 }}>
-          <div className="dash-hero" data-reveal>
-            <div className="stack" style={{ gap: 12 }}>
-              <p className="t-label muted">Ensiklopedia budaya</p>
-              <h1 className="t-heading-1">Warna Nusantara</h1>
-              <p style={{ maxWidth: '64ch' }}>Seni, motif, kriya, tekstil, arsitektur, pertunjukan, museum, dan tokoh dari seluruh Indonesia. Setiap entri ditulis ulang dengan kata-kata kami dan mencantumkan sumber yang bisa Anda periksa. Foto tidak kami salin; buka tautan sumber untuk melihatnya.</p>
-            </div>
-            <dl className="stack" style={{ gap: 8, alignSelf: 'center' }}>
-              <div><dt className="t-label muted">Entri</dt><dd className="t-heading-2">{all.length}</dd></div>
-              <div><dt className="t-label muted">Provinsi terwakili</dt><dd className="t-heading-2">{provinsiTerisi} / 38</dd></div>
-            </dl>
-          </div>
+          <PageHero eyebrow="Ensiklopedia budaya" title="Warna Nusantara" art="nusantara" lead="Motif, kriya, kain, rumah adat, dan tokoh seni dari 38 provinsi. Setiap entri mencantumkan sumbernya.">
+            <p className="row" style={{ gap: 20, alignItems: 'baseline' }}>
+              <span><strong className="t-heading-2">{all.length}</strong> <span className="muted">entri</span></span>
+              <span><strong className="t-heading-2">{provinsiTerisi}</strong> <span className="muted">/ 38 provinsi</span></span>
+            </p>
+          </PageHero>
         </section>
 
         <section className="container" style={{ paddingTop: 24, paddingBottom: 48 }}>

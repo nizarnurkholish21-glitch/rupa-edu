@@ -267,3 +267,20 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
   body { background: none !important; }
   .prose { max-width: none; }
 }
+
+/* ---------- Sampul halaman & kartu berilustrasi ---------- */
+.page-hero { display: grid; gap: 24px; align-items: center; padding-block: 32px 16px; }
+.page-hero .art { max-width: 420px; justify-self: center; width: 100%; }
+@media (min-width: 860px) { .page-hero { grid-template-columns: 1.15fr .85fr; gap: 48px; } .page-hero .art { justify-self: end; } }
+.page-hero h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; }
+.page-hero .lead { margin-top: 12px; max-width: 52ch; font-size: 18px; line-height: 28px; color: var(--ink-muted); }
+.pic-grid { list-style: none; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.pic-card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 12px 12px 16px; border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); text-decoration: none; transition: transform .25s, box-shadow .25s, border-color .25s; }
+.pic-card:hover, .pic-card:focus-visible { transform: translateY(-4px); box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--navy) 55%, transparent); border-color: var(--indigo); }
+.pic-card .pic { border-radius: var(--radius-md); overflow: hidden; margin-bottom: 6px; transition: transform .35s; }
+.pic-card:hover .pic { transform: scale(1.03); }
+.pic-card strong { font-size: 18px; line-height: 24px; }
+.pic-card .go { margin-top: auto; padding-top: 6px; font-weight: 800; color: var(--indigo); letter-spacing: .02em; }
+.pic-card[aria-current='true'] { border: 2px solid var(--indigo); box-shadow: 0 0 0 4px color-mix(in srgb, var(--indigo) 18%, transparent); }
+.door .door-art { border-radius: var(--radius-md); overflow: hidden; background: color-mix(in srgb, var(--on-navy) 92%, transparent); }
+@media (prefers-reduced-motion: reduce) { .pic-card, .pic-card .pic { transition: none; } .pic-card:hover { transform: none; } .pic-card:hover .pic { transform: none; } }
