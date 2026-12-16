@@ -324,6 +324,14 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | Bank Soal per bab: format `rupa_banksoal` (PG A–E, PG kompleks, menjodohkan, mengurutkan, uraian; stimulus teks/tabel/gambar SVG; level 1–3, C2–C6; halaman sumber), pemeriksa ketentuan 30–50 soal, 30/50/20, 70/30; impor super admin, terbit/draf; unduh kisi-kisi guru/siswa, naskah, kunci & pembahasan (Word) | Teruji (unit + database) · konten: Kelas 1 Bab I (30 soal) | `src/lib/banksoal/`, pilot ditinjau guru |
 | Pembuat LKPD (Word): identitas, tujuan, petunjuk, langkah, tabel pengamatan, refleksi, rubrik; template RUPA dari TP bab, dapat diubah | Teruji (unit) | `tests/unit/lkpd.test.ts` |
 
+## Art Lab: belajar sambil bermain per jenjang (17 Des 2026) — teruji otomatis
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Katalog `/art-lab`: pilih jenjang (SD 1–2, SD 3–4, SD 5–6, SMP, SMA/SMK) → topik → 8 permainan; studio praktik tetap ada | Teruji (build) · Belum diverifikasi (produksi) | `src/app/art-lab/page.tsx` |
+| 15 paket latihan (3 per jenjang): total 150 PG, 90 benar/salah, 90 pasangan, 15 set kelompok & urutan, 90 kata; bahasa dan tingkat berpikir berbeda per jenjang; terpisah dari Bank Soal ulangan | Teruji (unit: kelengkapan & validitas tiap paket) | `src/lib/artlab/latihan/`, `tests/unit/latihan.test.ts` |
+| Mode baru: Benar atau Salah (8 detik), Tarik Tambang (dua tim, satu layar proyektor) | Teruji (unit: logika tali & kunci tim) · dicek tampilan di peramban | `src/components/artlab/Latihan.tsx` |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup otomatis (diganti cadangan manual `/cadangan`). Data siswa sungguhan baru dimasukkan setelah sekolah menyetujui kebijakan privasi secara tertulis.
