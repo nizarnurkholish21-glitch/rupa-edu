@@ -2,7 +2,7 @@
 // Memperkecil foto karya di browser sebelum diunggah: sisi terpanjang ≤ 1600 px, JPEG kualitas 0,82.
 // Foto ponsel 4–8 MB biasanya menjadi 200–500 KB, hemat ruang Supabase gratis (1 GB). Metadata EXIF (termasuk lokasi) ikut terbuang.
 
-export async function resizeImage(file: File, maxSide = 1600, quality = 0.82): Promise<Blob> {
+export async function resizeImage(file: File, maxSide = 1600, quality = 0.82, maxBytes = 2 * 1024 * 1024): Promise<Blob> {
   if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)) {
     throw new Error(`${file.name}: hanya foto (JPG, PNG, WEBP).`);
   }
@@ -21,6 +21,6 @@ export async function resizeImage(file: File, maxSide = 1600, quality = 0.82): P
   bitmap.close();
   const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', quality));
   if (!blob) throw new Error('Gagal memproses foto.');
-  if (blob.size > 2 * 1024 * 1024) throw new Error(`${file.name}: setelah diperkecil masih lebih dari 2 MB.`);
+  if (blob.size > maxBytes) throw new Error(`${file.name}: setelah diperkecil masih lebih dari ${Math.round(maxBytes / 1048576)} MB.`);
   return blob;
 }

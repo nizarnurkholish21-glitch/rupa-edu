@@ -409,3 +409,202 @@ describe('Guru tamu dan Bank Soal', () => {
     await pool.query(`delete from public.bank_soal_bab`); await pool.query(`delete from public.guru_tamu`);
   });
 });
+
+describe('Pameran 3D: pengajuan, kurasi, tampilan umum, daftar hadir', () => {
+  // Satu transaksi, aktor berganti di tengah alur (semua di-rollback di akhir).
+  const jadi = async (c: pg.PoolClient, a: { id: string } | null) => {
+    if (a) {
+      await c.query('reset role');
+      await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: a.id, role: 'authenticated' })]);
+      await c.query('set local role authenticated');
+    } else {
+      await c.query('reset role');
+      await c.query(`select set_config('request.jwt.claims', '', true)`);
+      await c.query('set local role anon');
+    }
+  };
+  const gagal = async (c: pg.PoolClient, sql: string, params: unknown[] = []) => {
+    await c.query('savepoint s');
+    try { await c.query(sql, params); } catch (e) { await c.query('rollback to savepoint s'); throw e; }
+    await c.query('release savepoint s');
+  };
+  const buatPameran = async (c: pg.PoolClient, karya = 20) => {
+    const id = (await c.query(`insert into public.pameran_3d (judul, tema, pengaju_nama, pengaju_kategori, pengaju_hp, pernyataan_izin, status)
+      values ('Rupa Bumi', 'Tema bumi', 'Pak Pengaju', 'guru', '081234567890', true, 'disetujui') returning id, status`)).rows[0];
+    expect(id.status).toBe('draf'); // status selalu mulai dari draf
+    for (let i = 0; i < karya; i++) {
+      await c.query(`insert into public.pameran_3d_karya (pameran_id, urutan, judul, seniman, dimensi, jenis, lebar_cm, tinggi_cm, dalam_cm, foto)
+        values ($1::uuid, $2::int, $3, 'Rani', $4, $5, 60, 80, $6::numeric, array[$1::text || '/k' || $2::text || '.webp'])`,
+        [id.id, i, `Karya ${i}`, i % 5 === 0 ? '3D' : '2D', i % 5 === 0 ? 'patung' : 'lukisan', i % 5 === 0 ? 30 : null]);
+    }
+    return id.id as string;
+  };
+  const teks = 'Pameran ini menghimpun karya tentang bumi, air, dan cahaya sebagai amanah yang perlu dijaga bersama.';
+
+  it('siswa dan pengunjung tanpa login tidak bisa mengajukan; guru dan umum bisa membuat draf yang hanya terlihat oleh dirinya dan kurator', async () => {
+    await expect(as(pool, U.siswaA1, (c) => c.query(`insert into public.pameran_3d (judul, pengaju_nama, pengaju_kategori, pengaju_hp) values ('Xyz', 'Siswa', 'umum', '081234567890')`))).rejects.toThrow(/Akun siswa/);
+    await expect(as(pool, null, (c) => c.query(`insert into public.pameran_3d (judul, pengaju_nama, pengaju_kategori, pengaju_hp) values ('Xyz', 'Anon', 'umum', '081234567890')`))).rejects.toThrow(/permission denied/);
+    const hasil = await as(pool, U.umum, async (c) => {
+      const id = await buatPameran(c, 1);
+      await c.query(`update public.pameran_3d set status = 'disetujui', teks_kuratorial = 'x', mulai = now() where id = $1`, [id]);
+      const diri = (await c.query(`select status, teks_kuratorial, mulai from public.pameran_3d where id = $1`, [id])).rows[0];
+      const lihat: Record<string, number> = {};
+      for (const [n, a] of Object.entries({ guruA2: U.guruA2, siswaA1: U.siswaA1, adminA: U.adminA, superAdmin: U.superAdmin })) {
+        await jadi(c, a);
+        lihat[n] = (await c.query(`select count(*)::int n from public.pameran_3d where id = $1`, [id])).rows[0].n;
+      }
+      await jadi(c, null);
+      const anonBuka = (await c.query(`select public.pameran_3d_buka($1) j`, [id])).rows[0].j;
+      return { diri, lihat, anonBuka };
+    });
+    expect(hasil.diri).toEqual({ status: 'draf', teks_kuratorial: '', mulai: null });
+    expect(hasil.lihat).toEqual({ guruA2: 0, siswaA1: 0, adminA: 0, superAdmin: 1 });
+    expect(hasil.anonBuka).toBeNull();
+  });
+
+  it('pengajuan butuh pernyataan izin dan minimal 20 karya; setelah diajukan pengaju tidak bisa mengubah karya; alamat berkas dari pameran lain ditolak', async () => {
+    await as(pool, U.guruA1, async (c) => {
+      const id = await buatPameran(c, 19);
+      await expect(gagal(c, `select public.ajukan_pameran_3d($1)`, [id])).rejects.toThrow(/Minimal 20 karya/);
+      await expect(gagal(c, `insert into public.pameran_3d_karya (pameran_id, judul, seniman, dimensi, jenis, lebar_cm, tinggi_cm, foto)
+        values ($1, 'Curian', 'X', '2D', 'gambar', 10, 10, array['00000000-0000-0000-0000-000000000000/a.webp'])`, [id])).rejects.toThrow(/Alamat berkas/);
+      await c.query(`insert into public.pameran_3d_karya (pameran_id, judul, seniman, dimensi, jenis, lebar_cm, tinggi_cm, foto) values ($1::uuid, 'Ke-20', 'Rani', '2D', 'gambar', 10, 10, array[$1::text || '/z.jpg'])`, [id]);
+      await c.query(`update public.pameran_3d set pernyataan_izin = false where id = $1`, [id]);
+      await expect(gagal(c, `select public.ajukan_pameran_3d($1)`, [id])).rejects.toThrow(/pernyataan izin/);
+      await c.query(`update public.pameran_3d set pernyataan_izin = true where id = $1`, [id]);
+      await c.query(`select public.ajukan_pameran_3d($1)`, [id]);
+      expect((await c.query(`select status from public.pameran_3d where id = $1`, [id])).rows[0].status).toBe('diajukan');
+      expect((await c.query(`select public.pameran3d_path_ok($1::text || '/baru.webp', true) ok`, [id])).rows[0].ok).toBe(false);
+      expect((await c.query(`update public.pameran_3d_karya set judul = 'Diubah' where pameran_id = $1`, [id])).rowCount).toBe(0);
+      expect((await c.query(`delete from public.pameran_3d_karya where pameran_id = $1`, [id])).rowCount).toBe(0);
+      await expect(gagal(c, `insert into public.pameran_3d_karya (pameran_id, judul, seniman, dimensi, jenis, lebar_cm, tinggi_cm, foto) values ($1::uuid, 'Susulan', 'R', '2D', 'gambar', 10, 10, array[$1::text || '/y.jpg'])`, [id])).rejects.toThrow(/row-level security|tidak bisa diubah/);
+      await jadi(c, U.superAdmin);
+      expect((await c.query(`select count(*)::int n from public.notifications where kind = 'pameran' and ref_id = $1`, [id])).rows[0].n).toBe(1);
+    });
+  });
+
+  it('kurator: hanya super admin menunjuk lewat email guru; kurator tunjukan bisa memutuskan; teks kuratorial wajib', async () => {
+    await expect(as(pool, U.adminA, (c) => c.query(`select public.tambah_kurator_pameran('guru.a2@demo.test')`))).rejects.toThrow(/Tidak berwenang/);
+    await expect(as(pool, U.superAdmin, (c) => c.query(`select public.tambah_kurator_pameran('umum@demo.test')`))).rejects.toThrow(/belum terdaftar sebagai guru/);
+    await as(pool, U.umum, async (c) => {
+      const id = await buatPameran(c);
+      await c.query(`select public.ajukan_pameran_3d($1)`, [id]);
+      await jadi(c, U.guruA2);
+      await expect(gagal(c, `select public.putuskan_pameran_3d($1, 'setujui', '', now(), now() + interval '30 days')`, [id])).rejects.toThrow(/Tidak berwenang/);
+      expect((await c.query(`select count(*)::int n from public.pameran_3d_hadir`)).rows[0].n).toBe(0);
+      await jadi(c, U.superAdmin);
+      await c.query(`select public.tambah_kurator_pameran('GURU.A2@demo.test')`);
+      expect((await c.query(`select email from public.daftar_kurator_pameran()`)).rows.map((r) => r.email)).toEqual(['guru.a2@demo.test']);
+      await jadi(c, U.guruA2);
+      await expect(gagal(c, `select public.putuskan_pameran_3d($1, 'setujui', '', now(), now() + interval '30 days')`, [id])).rejects.toThrow(/disetujui_lengkap/);
+      await c.query(`update public.pameran_3d set teks_kuratorial = $2 where id = $1`, [id, teks]);
+      await c.query(`select public.putuskan_pameran_3d($1, 'setujui', 'Selamat', now() - interval '1 hour', now() + interval '30 days')`, [id]);
+      await jadi(c, U.umum);
+      const n = (await c.query(`select title from public.notifications where kind = 'pameran' and user_id = $1`, [U.umum.id])).rows;
+      expect(n.map((r) => r.title)).toEqual(['Pameran disetujui: Rupa Bumi']);
+      await jadi(c, U.superAdmin);
+      await c.query(`select public.hapus_kurator_pameran($1)`, [U.guruA2.id]);
+      await jadi(c, U.guruA2);
+      expect((await c.query(`select count(*)::int n from public.pameran_3d`)).rows[0].n).toBe(0);
+    });
+  });
+
+  it('umum melihat pameran sejak waktu mulai; setelah selesai menjadi arsip yang tetap bisa dibuka; tabel tidak terbaca langsung', async () => {
+    await as(pool, U.guruA1, async (c) => {
+      const id = await buatPameran(c);
+      await c.query(`select public.ajukan_pameran_3d($1)`, [id]);
+      await jadi(c, U.superAdmin);
+      await c.query(`update public.pameran_3d set teks_kuratorial = $2 where id = $1`, [id, teks]);
+      await c.query(`select public.putuskan_pameran_3d($1, 'setujui', '', now() + interval '2 days', now() + interval '30 days')`, [id]);
+      await jadi(c, null);
+      expect((await c.query(`select count(*)::int n from public.pameran_3d_daftar()`)).rows[0].n).toBe(0);
+      expect((await c.query(`select public.pameran3d_path_ok($1::text || '/k1.webp', false) ok`, [id])).rows[0].ok).toBe(false);
+      await expect(gagal(c, `select * from public.pameran_3d`)).rejects.toThrow(/permission denied/);
+      await jadi(c, U.superAdmin);
+      await c.query(`update public.pameran_3d set mulai = now() - interval '1 day' where id = $1`, [id]);
+      await jadi(c, null);
+      const d = (await c.query(`select keadaan, karya::int from public.pameran_3d_daftar()`)).rows;
+      expect(d).toEqual([{ keadaan: 'berjalan', karya: 20 }]);
+      const buka = (await c.query(`select public.pameran_3d_buka($1) j`, [id])).rows[0].j;
+      expect(buka.karya).toHaveLength(20);
+      expect(buka.teks_kuratorial).toBe(teks);
+      expect(Object.keys(buka)).not.toContain('pengaju_hp');
+      expect((await c.query(`select public.pameran3d_path_ok($1::text || '/k1.webp', false) ok`, [id])).rows[0].ok).toBe(true);
+      await jadi(c, U.superAdmin);
+      await c.query(`update public.pameran_3d set mulai = now() - interval '40 days', selesai = now() - interval '1 day' where id = $1`, [id]);
+      await jadi(c, null);
+      expect((await c.query(`select keadaan from public.pameran_3d_daftar()`)).rows[0].keadaan).toBe('arsip');
+      await jadi(c, U.superAdmin);
+      await c.query(`select public.putuskan_pameran_3d($1, 'turunkan', 'Ada laporan')`, [id]);
+      await jadi(c, null);
+      expect((await c.query(`select count(*)::int n from public.pameran_3d_daftar()`)).rows[0].n).toBe(0);
+    });
+  });
+
+  it('karya siswa hanya lewat Jejak Karya yang lolos 3 syarat, oleh gurunya; tampil dengan nama samaran dan hilang bila tak lagi publik', async () => {
+    await as(pool, U.guruA1, async (c) => {
+      await c.query('reset role');
+      const art = (await c.query(`insert into public.artworks (owner_id, school_id, title, public_credit, visibility, images)
+        values ($1, $2, 'Sawah Pagi', 'Rani · Kelas 7', 'publik', '{}') returning id`, [U.siswaA1.id, SCHOOL_A])).rows[0].id;
+      await c.query(`select set_config('rupa.artwork_rpc', '1', true)`);
+      await c.query(`update public.artworks set curation = 'disetujui', guardian_ok_at = now() where id = $1`, [art]);
+      await c.query(`select set_config('rupa.artwork_rpc', '', true)`);
+      await jadi(c, U.umum);
+      const lain = await buatPameran(c, 0);
+      await expect(gagal(c, `insert into public.pameran_3d_karya (pameran_id, sumber, artwork_id, judul, seniman, dimensi, jenis, lebar_cm, tinggi_cm) values ($1, 'jejak', $2, '-', '-', '2D', 'lukisan', 30, 40)`, [lain, art])).rejects.toThrow(/Karya Jejak/);
+      await jadi(c, U.guruA1);
+      const id = await buatPameran(c, 19);
+      await c.query(`insert into public.pameran_3d_karya (pameran_id, sumber, artwork_id, judul, seniman, dimensi, jenis, lebar_cm, tinggi_cm) values ($1, 'jejak', $2, 'Ganti', 'Nama Asli', '2D', 'lukisan', 30, 40)`, [id, art]);
+      const k = (await c.query(`select judul, seniman from public.pameran_3d_karya where artwork_id = $1`, [art])).rows[0];
+      expect(k).toEqual({ judul: 'Sawah Pagi', seniman: 'Rani · Kelas 7' });
+      await c.query(`select public.ajukan_pameran_3d($1)`, [id]);
+      await jadi(c, U.superAdmin);
+      await c.query(`update public.pameran_3d set teks_kuratorial = $2 where id = $1`, [id, teks]);
+      await c.query(`select public.putuskan_pameran_3d($1, 'setujui', '', now() - interval '1 hour', now() + interval '9 days')`, [id]);
+      await jadi(c, null);
+      const ada = (await c.query(`select public.pameran_3d_buka($1) j`, [id])).rows[0].j.karya.filter((x: { sumber: string }) => x.sumber === 'jejak');
+      expect(ada.map((x: { seniman: string; wadah: string }) => [x.seniman, x.wadah])).toEqual([['Rani · Kelas 7', 'karya']]);
+      expect(JSON.stringify(ada)).not.toContain('Siswa A-1');
+      await c.query('reset role');
+      await c.query(`update public.artworks set visibility = 'sekolah' where id = $1`, [art]); // wali/siswa menarik karya
+      await jadi(c, null);
+      expect((await c.query(`select public.pameran_3d_buka($1) j`, [id])).rows[0].j.karya).toHaveLength(19);
+    });
+  });
+
+  it('daftar hadir: siswa tanpa HP, guru/umum wajib HP; hanya kurator yang membaca; HP terhapus setelah 90 hari', async () => {
+    await as(pool, U.guruA1, async (c) => {
+      const id = await buatPameran(c);
+      await c.query(`select public.ajukan_pameran_3d($1)`, [id]);
+      await jadi(c, null);
+      await expect(gagal(c, `select public.isi_hadir_pameran_3d($1, 'umum', 'Budi', '', '', 'Bandung', '0812')`, [id])).rejects.toThrow(/Pameran tidak ditemukan/);
+      await jadi(c, U.superAdmin);
+      await c.query(`update public.pameran_3d set teks_kuratorial = $2 where id = $1`, [id, teks]);
+      await c.query(`select public.putuskan_pameran_3d($1, 'setujui', '', now() - interval '1 hour', now() + interval '9 days')`, [id]);
+      await jadi(c, null);
+      await c.query(`select public.isi_hadir_pameran_3d($1, 'siswa', 'Rara', 'SMP Alfa Centauri', '8B', '', '081234567890')`, [id]);
+      await expect(gagal(c, `select public.isi_hadir_pameran_3d($1, 'umum', 'Budi', '', '', 'Bandung', '')`, [id])).rejects.toThrow(/Nomor HP/);
+      await expect(gagal(c, `select public.isi_hadir_pameran_3d($1, 'umum', 'Budi', '', '', '', '081298765432')`, [id])).rejects.toThrow(/hadir_isian/);
+      await c.query(`select public.isi_hadir_pameran_3d($1, 'umum', 'Budi', '', '', 'Bandung', '0812-9876-5432')`, [id]);
+      await c.query(`select public.isi_hadir_pameran_3d($1, 'guru', 'Bu Sari', 'SMA Contoh', '', '', '+6281311112222')`, [id]);
+      await expect(gagal(c, `select * from public.pameran_3d_hadir`)).rejects.toThrow(/permission denied/);
+      for (const a of [U.guruA2, U.umum, U.siswaA1]) {
+        await jadi(c, a);
+        expect((await c.query(`select count(*)::int n from public.pameran_3d_hadir`)).rows[0].n).toBe(0);
+      }
+      await jadi(c, U.guruA1); // pengaju: hanya jumlah
+      expect((await c.query(`select count(*)::int n from public.pameran_3d_hadir`)).rows[0].n).toBe(0);
+      expect((await c.query(`select kategori, jumlah::int from public.rekap_hadir_pameran_3d($1) order by kategori`, [id])).rows)
+        .toEqual([{ kategori: 'guru', jumlah: 1 }, { kategori: 'siswa', jumlah: 1 }, { kategori: 'umum', jumlah: 1 }]);
+      await jadi(c, U.superAdmin);
+      const rows = (await c.query(`select kategori, hp from public.pameran_3d_hadir order by kategori`)).rows;
+      expect(rows).toEqual([{ kategori: 'guru', hp: '+6281311112222' }, { kategori: 'siswa', hp: null }, { kategori: 'umum', hp: '081298765432' }]);
+      await c.query('reset role');
+      await c.query(`update public.pameran_3d_hadir set created_at = now() - interval '91 days' where kategori = 'guru'`);
+      await jadi(c, null);
+      await c.query(`select public.isi_hadir_pameran_3d($1, 'siswa', 'Dodi', 'SD Contoh', '5', '', null)`, [id]);
+      await jadi(c, U.superAdmin);
+      expect((await c.query(`select count(*)::int n from public.pameran_3d_hadir where hp is not null`)).rows[0].n).toBe(1);
+    });
+  });
+});

@@ -324,6 +324,20 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | Bank Soal per bab: format `rupa_banksoal` (PG A–E, PG kompleks, menjodohkan, mengurutkan, uraian; stimulus teks/tabel/gambar SVG; level 1–3, C2–C6; halaman sumber), pemeriksa ketentuan 30–50 soal, 30/50/20, 70/30; impor super admin, terbit/draf; unduh kisi-kisi guru/siswa, naskah, kunci & pembahasan (Word) | Teruji (unit + database) · konten: Kelas 1 Bab I (30 soal) | `src/lib/banksoal/`, pilot ditinjau guru |
 | Pembuat LKPD (Word): identitas, tujuan, petunjuk, langkah, tabel pengamatan, refleksi, rubrik; template RUPA dari TP bab, dapat diubah | Teruji (unit) | `tests/unit/lkpd.test.ts` |
 
+## Fase 6a · Ruang Pameran 3D: pengajuan, kurasi, daftar hadir (11 Des 2026) — gerbang database LULUS, uji produksi menunggu migrasi 22
+
+Migrasi `20261211000022_pameran_3d.sql`. `tests/db/rls.test.ts` (Pameran 3D): **6/6 lulus** (total `test:db` 147 lulus, 6 dilewati). `tests/unit/pameran.test.ts`: 3/3.
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Guru/umum (akun non-siswa) menyusun pengajuan di `/pameran/ajukan`: judul, tema, pengaju, HP, pernyataan izin; karya 2D/3D dengan judul, seniman (nama panggilan untuk anak), konsep, jenis, media, tahun, ukuran asli (cm), foto (2D: 1; 3D: ≤6 sisi), model .glb opsional ≤15 MB | Teruji (database) · Belum diverifikasi (produksi) | Siswa & anon ditolak; status selalu mulai `draf`; alamat berkas hanya dari folder pameran itu |
+| Minimal 20 karya + pernyataan izin untuk mengajukan; maksimal 80. Setelah diajukan pengaju tidak bisa mengubah/menambah/menghapus karya kecuali dikembalikan untuk revisi | Teruji (database) | `ajukan_pameran_3d`, pemicu `pameran_3d_karya_guard` |
+| Foto diperkecil di browser (sisi terpanjang 2400 px, JPEG 0,86, ≤3 MB, tanpa EXIF); wadah privat `pameran3d` (15 MB, jpg/png/webp/glb); .glb diperiksa kepala berkasnya (glTF 2.0) | Teruji (unit) · Belum diverifikasi (produksi) | `tests/unit/pameran.test.ts` |
+| Kurator: super admin + guru tunjukan lewat email (akun harus guru/admin sekolah); hanya super admin menunjuk/mencabut. `/admin/pameran`: antrean, teks kuratorial (≥50 huruf), jadwal WIB, setujui / revisi / tolak / turunkan; notifikasi ke kurator & pengaju | Teruji (database) | Kurator yang dicabut langsung kehilangan akses |
+| Tampil umum sejak waktu mulai; setelah selesai menjadi arsip yang tetap bisa dibuka; tabel tidak terbaca langsung oleh anon, hanya lewat `pameran_3d_daftar` / `pameran_3d_buka` (tanpa HP pengaju) | Teruji (database) | Ruang 3D dan halaman `/pameran` menyusul (Fase 6b, 6d) |
+| Karya siswa RUPA hanya lewat Jejak Karya yang lolos 3 syarat, dimasukkan guru/admin siswa itu; tampil dengan nama samaran; hilang otomatis bila karya tak lagi publik | Teruji (database) | Judul & nama dari Jejak Karya, nama asli tidak pernah disalin |
+| Daftar hadir sebelum masuk: siswa = nama panggilan + sekolah + kelas (tanpa HP, UU 27/2022 Ps. 25); guru = + sekolah + HP; umum = + domisili + HP. Hanya kurator membaca; pengaju hanya jumlah; HP terhapus 90 hari setelah diisi; batas 5.000/hari/pameran | Teruji (database) | `isi_hadir_pameran_3d`, `rekap_hadir_pameran_3d` |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup otomatis (diganti cadangan manual `/cadangan`). Data siswa sungguhan baru dimasukkan setelah sekolah menyetujui kebijakan privasi secara tertulis.

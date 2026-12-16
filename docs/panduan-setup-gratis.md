@@ -103,6 +103,7 @@ Jika `setup-lengkap.sql` sudah pernah dijalankan, **jangan** menjalankannya lagi
 | 5 Des 2026 | `supabase/migrations/20261205000019_daftar_siswa.sql` | Daftar siswa berkode pribadi (kartu kode): siswa bergabung ke kelas dengan kode 10 karakter |
 | 9 Des 2026 | `supabase/migrations/20261209000021_guru_tamu_bank_soal.sql` | Akun guru tamu (permintaan → persetujuan → kode) dan Bank Soal per bab |
 | 6 Des 2026 | `supabase/migrations/20261206000020_masuk_siswa_kunjungan.sql` | Login siswa dengan kode + PIN 4 angka tanpa email (nama asli tidak disimpan); rekap pengunjung umum anonim |
+| 11 Des 2026 | `supabase/migrations/20261211000022_pameran_3d.sql` | Ruang Pameran 3D (Fase 6a): pengajuan pameran oleh guru/umum, kurator tunjukan lewat email, jadwal & arsip, daftar hadir pengunjung, wadah berkas `pameran3d` |
 
 Jalankan berurutan dari atas; masing-masing hanya sekali.
 
