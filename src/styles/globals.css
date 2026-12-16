@@ -274,7 +274,8 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
 @media (min-width: 860px) { .page-hero { grid-template-columns: 1.15fr .85fr; gap: 48px; } .page-hero .art { justify-self: end; } }
 .page-hero h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 800; }
 .page-hero .lead { margin-top: 12px; max-width: 52ch; font-size: 18px; line-height: 28px; color: var(--ink-muted); }
-.pic-grid { list-style: none; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.pic-grid { list-style: none; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+@media (min-width: 720px) { .pic-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }
 .pic-card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 12px 12px 16px; border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--surface-raised); color: var(--ink); text-decoration: none; transition: transform .25s, box-shadow .25s, border-color .25s; }
 .pic-card:hover, .pic-card:focus-visible { transform: translateY(-4px); box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--navy) 55%, transparent); border-color: var(--indigo); }
 .pic-card .pic { border-radius: var(--radius-md); overflow: hidden; margin-bottom: 6px; transition: transform .35s; }
