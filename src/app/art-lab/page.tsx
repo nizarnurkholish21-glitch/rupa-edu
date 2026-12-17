@@ -29,7 +29,12 @@ export default async function ArtLabPage({ searchParams }: { searchParams: Promi
     <>
       <Header />
       <main id="konten" className="container" style={{ paddingTop: 8, paddingBottom: 56 }}>
-        <PageHero eyebrow="Belajar sambil bermain" title="Art Lab" art="artlab" lead="Pilih jenjang, pilih topik, lalu main. Delapan permainan untuk setiap topik, tanpa login." />
+        <PageHero eyebrow="Belajar sambil bermain" title="Art Lab" art="artlab" lead="Pilih jenjang, pilih topik, lalu main. Delapan permainan untuk setiap topik, tanpa login.">
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <Link className="btn btn-primary" href="/art-lab/bersama">Main bersama di kelas</Link>
+            <Link className="btn btn-secondary" href="/ikut">Punya kode? Ikut main</Link>
+          </div>
+        </PageHero>
 
         <section aria-labelledby="pilih-jenjang" style={{ marginTop: 28 }}>
           <h2 id="pilih-jenjang" className="t-heading-3">1. Pilih jenjang</h2>
