@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { browserSupabase } from '@/lib/supabase/browser';
+import { soalDariBab, type SoalBab } from '@/app/art-lab/bersama/actions';
 import { rng, shuffle } from '@/lib/artlab/common';
 import { JENJANG, PAKET, soalCepat } from '@/lib/artlab/latihan';
 import {
@@ -11,23 +12,24 @@ import {
 } from '@/lib/artlab/bersama';
 
 interface Cfg { supabaseUrl: string; anonKey: string }
-const WARNA = ['var(--terakota)', 'var(--indigo)', 'var(--kunyit)', 'var(--daun)'];
-const BENTUK = ['▲', '◆', '●', '■'];
+const WARNA = ['var(--terakota)', 'var(--indigo)', 'var(--kunyit)', 'var(--daun)', 'var(--navy)'];
+const BENTUK = ['▲', '◆', '●', '■', '★'];
 const JUMLAH_SOAL = 10;
 
 function Opsi({ i, teks, onClick, redup, besar }: { i: number; teks?: string; onClick?: () => void; redup?: boolean; besar?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={!onClick}
       style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: besar ? 120 : 72, padding: '12px 16px', borderRadius: 'var(--radius-md)', border: 0,
-        background: WARNA[i % 4], color: i % 4 === 2 ? 'var(--navy)' : 'var(--surface)', fontSize: besar ? 44 : 20, fontWeight: 700, textAlign: 'left', opacity: redup ? 0.35 : 1, cursor: onClick ? 'pointer' : 'default' }}>
-      <span aria-hidden style={{ fontSize: besar ? 48 : 26 }}>{BENTUK[i % 4]}</span>
+        background: WARNA[i % 5], color: i % 5 === 2 ? 'var(--navy)' : 'var(--surface)', fontSize: besar ? 44 : 20, fontWeight: 700, textAlign: 'left', opacity: redup ? 0.35 : 1, cursor: onClick ? 'pointer' : 'default' }}>
+      <span aria-hidden style={{ fontSize: besar ? 48 : 26 }}>{BENTUK[i % 5]}</span>
       {teks ? <span>{teks}</span> : <span className="sr-only">Pilihan {String.fromCharCode(65 + i)}</span>}
     </button>
   );
 }
 
 /* ================================================================ Host (layar guru) */
-export function Host({ supabaseUrl, anonKey }: Cfg) {
+export interface BabPilihan { id: string; label: string }
+export function Host({ supabaseUrl, anonKey, bab = [] }: Cfg & { bab?: BabPilihan[] }) {
   const [jenjang, setJenjang] = useState(JENJANG[0]!.id);
   const [slug, setSlug] = useState('');
   const [kode, setKode] = useState<string | null>(null);
@@ -41,11 +43,29 @@ export function Host({ supabaseUrl, anonKey }: Cfg) {
   const keluarkan = useRef(new Set<string>());
   const paketList = PAKET.filter((p) => p.jenjang === jenjang);
   const paket = PAKET.find((p) => p.slug === slug) ?? paketList[0];
-  const soal = useMemo<SoalMain[]>(() => (kode && paket ? soalCepat(paket, (xs) => shuffle(rng(Number(kode)), xs)).slice(0, JUMLAH_SOAL) : []), [kode, paket]);
+  const [sumber, setSumber] = useState<'paket' | 'bab'>('paket');
+  const [babId, setBabId] = useState(bab[0]?.id ?? '');
+  const [dariBab, setDariBab] = useState<SoalBab[] | null>(null);
+  const [galat, setGalat] = useState<string | null>(null);
+  const [sibuk, setSibuk] = useState(false);
+  const soal = useMemo<(SoalMain & Partial<SoalBab>)[]>(() => {
+    if (!kode) return [];
+    if (dariBab) return shuffle(rng(Number(kode)), dariBab).slice(0, JUMLAH_SOAL);
+    return paket ? soalCepat(paket, (xs) => shuffle(rng(Number(kode)), xs)).slice(0, JUMLAH_SOAL) : [];
+  }, [kode, paket, dariBab]);
+  const judulMain = dariBab ? bab.find((b) => b.id === babId)?.label : paket?.judul;
 
   const kirim = useCallback((p: PesanHost) => { void ch.current?.send({ type: 'broadcast', event: 'host', payload: p }); }, []);
 
-  const buka = () => {
+  const buka = async () => {
+    setGalat(null);
+    if (sumber === 'bab') {
+      setSibuk(true);
+      const r = await soalDariBab(babId);
+      setSibuk(false);
+      if (!r.soal) { setGalat(r.error ?? 'Gagal memuat soal.'); return; }
+      setDariBab(r.soal);
+    } else setDariBab(null);
     const k = buatKode();
     const c = browserSupabase(supabaseUrl, anonKey).channel(kanal(k), { config: { broadcast: { self: false } } });
     c.on('presence', { event: 'sync' }, () => {
@@ -90,16 +110,34 @@ export function Host({ supabaseUrl, anonKey }: Cfg) {
 
   if (fase === 'pilih') return (
     <div className="card stack" style={{ gap: 16, maxWidth: 720 }}>
-      <div className="field"><label htmlFor="b-jenjang">Jenjang</label>
-        <select id="b-jenjang" value={jenjang} onChange={(e) => { setJenjang(e.target.value as typeof jenjang); setSlug(''); }}>
-          {JENJANG.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}
-        </select></div>
-      <div className="field"><label htmlFor="b-topik">Topik</label>
-        <select id="b-topik" value={paket?.slug} onChange={(e) => setSlug(e.target.value)}>
-          {paketList.map((p) => <option key={p.slug} value={p.slug}>{p.judul}</option>)}
-        </select></div>
+      {bab.length ? (
+        <div className="row" role="radiogroup" aria-label="Sumber soal" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" role="radio" aria-checked={sumber === 'paket'} className={sumber === 'paket' ? 'chip chip-active' : 'chip'} onClick={() => setSumber('paket')}>Latihan Art Lab</button>
+          <button type="button" role="radio" aria-checked={sumber === 'bab'} className={sumber === 'bab' ? 'chip chip-active' : 'chip'} onClick={() => setSumber('bab')}>Bab dari Bank Soal</button>
+        </div>) : null}
+      {sumber === 'bab' ? (
+        <>
+          <div className="field"><label htmlFor="b-bab">Bab yang sedang dibahas</label>
+            <select id="b-bab" value={babId} onChange={(e) => setBabId(e.target.value)}>
+              {bab.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+            </select></div>
+          <p className="notice t-body-sm"><strong>Perhatian</strong>Kunci dan pembahasan tampil setelah tiap soal. Soal yang sudah dimainkan sebaiknya tidak dipakai lagi untuk ulangan.</p>
+        </>
+      ) : (
+        <>
+          <div className="field"><label htmlFor="b-jenjang">Jenjang</label>
+            <select id="b-jenjang" value={jenjang} onChange={(e) => { setJenjang(e.target.value as typeof jenjang); setSlug(''); }}>
+              {JENJANG.map((j) => <option key={j.id} value={j.id}>{j.label}</option>)}
+            </select></div>
+          <div className="field"><label htmlFor="b-topik">Topik</label>
+            <select id="b-topik" value={paket?.slug} onChange={(e) => setSlug(e.target.value)}>
+              {paketList.map((p) => <option key={p.slug} value={p.slug}>{p.judul}</option>)}
+            </select></div>
+        </>
+      )}
       <p className="t-body-sm muted">{JUMLAH_SOAL} soal, {BATAS_DETIK} detik per soal. Nama siswa hanya nama panggilan dan tidak disimpan.</p>
-      <button type="button" className="btn btn-primary" onClick={buka}>Buka ruang permainan</button>
+      {galat ? <p className="notice notice-danger" role="alert">{galat}</p> : null}
+      <button type="button" className="btn btn-primary" disabled={sibuk} onClick={() => void buka()}>{sibuk ? 'Memuat soal…' : 'Buka ruang permainan'}</button>
     </div>
   );
 
@@ -114,7 +152,7 @@ export function Host({ supabaseUrl, anonKey }: Cfg) {
 
       {fase === 'lobi' ? (
         <div className="card stack" style={{ gap: 16 }}>
-          <p className="t-heading-2">{paket?.judul}</p>
+          <p className="t-heading-2">{judulMain}</p>
           {pemain.length ? (
             <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {pemain.map((p) => <li key={p.id}><button type="button" className="chip" title="Klik untuk mengeluarkan" onClick={() => keluar(p.id)}>{p.nama} ✕</button></li>)}
@@ -130,7 +168,12 @@ export function Host({ supabaseUrl, anonKey }: Cfg) {
             <span className="muted">Soal {i + 1} / {soal.length}</span>
             {fase === 'soal' ? <span style={{ fontSize: 28, fontWeight: 800 }}>{sisa}s · {nJawab}/{pemain.length} menjawab</span> : null}
           </div>
-          <p style={{ fontSize: 'clamp(24px, 3.4vw, 40px)', fontWeight: 700, lineHeight: 1.25 }}>{s.q}</p>
+          {s.stimulus || s.gambar?.length ? (
+            <div className="card" style={{ display: 'grid', gap: 12, gridTemplateColumns: s.gambar?.length ? 'repeat(auto-fit, minmax(240px, 1fr))' : '1fr' }}>
+              {s.stimulus ? <p style={{ fontSize: 18, lineHeight: 1.5, whiteSpace: 'pre-line' }}>{s.stimulus}</p> : null}
+              {s.gambar?.map((g, k) => <div key={k} style={{ maxHeight: 320, overflow: 'hidden' }} dangerouslySetInnerHTML={{ __html: g }} />)}
+            </div>) : null}
+          <p style={{ fontSize: 'clamp(22px, 3vw, 36px)', fontWeight: 700, lineHeight: 1.25 }}>{s.q}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
             {s.opsi.map((o, k) => <Opsi key={k} i={k} teks={o} redup={fase === 'hasil' && k !== s.jawab} />)}
           </div>
