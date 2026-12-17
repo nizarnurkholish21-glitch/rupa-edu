@@ -332,6 +332,13 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | 15 paket latihan (3 per jenjang): total 150 PG, 90 benar/salah, 90 pasangan, 15 set kelompok & urutan, 90 kata; bahasa dan tingkat berpikir berbeda per jenjang; terpisah dari Bank Soal ulangan | Teruji (unit: kelengkapan & validitas tiap paket) | `src/lib/artlab/latihan/`, `tests/unit/latihan.test.ts` |
 | Mode baru: Benar atau Salah (8 detik), Tarik Tambang (dua tim, satu layar proyektor) | Teruji (unit: logika tali & kunci tim) · dicek tampilan di peramban | `src/components/artlab/Latihan.tsx` |
 
+## Tampilan berilustrasi (17 Des 2026)
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| 20 ilustrasi SVG orisinal (warna dari token desain): sampul Perpustakaan, Warna Nusantara, Galeri, Art Lab; tiga pintu + bagian Jelajahi di beranda; kartu jenjang, topik, dan 8 permainan | Dicek tampilan desktop & HP | `src/components/ilustrasi/` |
+| Art Lab tiga langkah: jenjang → topik → permainan (tidak lagi mengulang 8 kartu di setiap topik) | Teruji (build) | `src/app/art-lab/page.tsx` |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup otomatis (diganti cadangan manual `/cadangan`). Data siswa sungguhan baru dimasukkan setelah sekolah menyetujui kebijakan privasi secara tertulis.

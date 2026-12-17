@@ -3,6 +3,7 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { SearchForm } from '@/components/SearchForm';
 import { TextReveal } from '@/components/fx/TextReveal';
+import { Ilustrasi } from '@/components/ilustrasi/Ilustrasi';
 import { LabArt } from '@/components/fx/LabArt';
 import { POPULAR_TOPICS } from '@/lib/search';
 import { LABS } from '@/lib/artlab/labs';
@@ -11,9 +12,15 @@ const Arrow = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" 
 const I = ({ d }: { d: string }) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 const DOORS = [
-  { href: '/cari?q=warna', title: 'Cari sesuatu', body: 'Konsep, teknik, tokoh, dan sejarah seni, lengkap dengan sumber dan lisensinya. Tanpa login.', go: 'Coba cari “warna”', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5' },
-  { href: '/masuk', title: 'Lanjutkan belajar', body: 'Siswa dan guru masuk untuk membuka kelas, materi, tugas, dan kuis. Bergabung memakai kode dari guru.', go: 'Masuk ke ruang belajar', icon: 'M4 5h16v12H4zM8 21h8M12 17v4' },
-  { href: '/art-lab', title: 'Mulai berkarya', body: 'Campur warna, temukan titik hilang, susun komposisi, dan rancang pola di Art Lab.', go: 'Buka Art Lab', icon: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5S13.4 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8zM7.5 11.5h.01M10.5 7.5h.01M15.5 8.5h.01' },
+  { art: 'cari', href: '/cari?q=warna', title: 'Cari sesuatu', body: 'Konsep, teknik, tokoh, dan sejarah seni, lengkap dengan sumber dan lisensinya. Tanpa login.', go: 'Coba cari “warna”', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5' },
+  { art: 'kelas', href: '/masuk', title: 'Lanjutkan belajar', body: 'Siswa dan guru masuk untuk membuka kelas, materi, tugas, dan kuis. Bergabung memakai kode dari guru.', go: 'Masuk ke ruang belajar', icon: 'M4 5h16v12H4zM8 21h8M12 17v4' },
+  { art: 'artlab', href: '/art-lab', title: 'Mulai berkarya', body: 'Main kuis, tarik tambang, teka-teki, dan coba studio praktik di Art Lab.', go: 'Buka Art Lab', icon: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5S13.4 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8zM7.5 11.5h.01M10.5 7.5h.01M15.5 8.5h.01' },
+];
+
+const JELAJAHI = [
+  { art: 'perpustakaan', href: '/perpustakaan', title: 'Perpustakaan', body: 'Buku Seni Rupa SD–SMA, bisa dicari per kata.' },
+  { art: 'nusantara', href: '/nusantara', title: 'Warna Nusantara', body: 'Motif, kriya, dan rumah adat 38 provinsi.' },
+  { art: 'galeri', href: '/galeri', title: 'Galeri', body: 'Karya siswa yang sudah dikurasi.' },
 ];
 
 const GURU = [
@@ -87,7 +94,7 @@ export default function Beranda() {
             <div className="grid-3" style={{ marginTop: 40, position: 'relative' }} data-stagger>
               {DOORS.map((d) => (
                 <Link key={d.title} href={d.href} className="door">
-                  <span className="icon"><I d={d.icon} /></span>
+                  <span className="door-art"><Ilustrasi nama={d.art} /></span>
                   <span className="t-heading-2">{d.title}</span>
                   <span className="t-body-sm" style={{ color: 'var(--on-navy-muted)' }}>{d.body}</span>
                   <span className="go">{d.go} <Arrow /></span>
@@ -95,6 +102,23 @@ export default function Beranda() {
               ))}
             </div>
           </div>
+        </section>
+
+        {/* -------------------------------------------------- jelajahi */}
+        <section className="section container" aria-labelledby="judul-jelajahi">
+          <p className="eyebrow" data-reveal>Jelajahi</p>
+          <TextReveal id="judul-jelajahi" className="section-title" text="Buku, budaya, dan karya." />
+          <ul className="pic-grid" style={{ marginTop: 28 }} data-stagger>
+            {JELAJAHI.map((j) => (
+              <li key={j.href}>
+                <Link href={j.href} className="pic-card">
+                  <span className="pic"><Ilustrasi nama={j.art} /></span>
+                  <strong>{j.title}</strong>
+                  <span className="t-body-sm muted">{j.body}</span>
+                  <span className="go">Buka →</span>
+                </Link>
+              </li>))}
+          </ul>
         </section>
 
         {/* -------------------------------------------------- untuk guru */}

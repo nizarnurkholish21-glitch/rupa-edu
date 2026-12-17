@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/ilustrasi/PageHero';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { NotConfigured } from '@/components/NotConfigured';
@@ -24,9 +25,9 @@ export default async function GaleriPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <Header />
-      <main id="konten" className="container" style={{ paddingTop: 48, paddingBottom: 48 }}>
-        <h1 className="t-heading-1">Galeri</h1>
-        <p className="muted" style={{ marginTop: 8, maxWidth: '64ch' }}>Karya siswa yang sudah dikurasi guru dan ditayangkan atas persetujuan orang tua/wali. Hak cipta tetap milik pembuatnya; jangan menyalin atau memakai karya tanpa izin.</p>
+      <main id="konten" className="container" style={{ paddingTop: 8, paddingBottom: 48 }}>
+        <PageHero eyebrow="Karya siswa" title="Galeri" art="galeri" lead="Karya pilihan yang sudah dikurasi guru dan disetujui orang tua/wali." />
+        <p className="t-body-sm muted" style={{ maxWidth: '64ch' }}>Hak cipta tetap milik pembuatnya; jangan menyalin atau memakai karya tanpa izin.</p>
         {exhibitions.length ? (
           <section aria-labelledby="judul-pameran" style={{ marginTop: 32 }}>
             <h2 id="judul-pameran" className="t-heading-2">Pameran</h2>

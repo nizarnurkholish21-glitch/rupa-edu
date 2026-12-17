@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { PageHero } from '@/components/ilustrasi/PageHero';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { NotConfigured } from '@/components/NotConfigured';
@@ -34,19 +35,13 @@ export default async function PerpustakaanPage({ searchParams }: Props) {
   return (
     <>
       <Header />
-      <main id="konten" className="container" style={{ paddingTop: 48 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16, alignItems: 'flex-end' }}>
-          <div>
-            <h1 className="t-heading-1">Perpustakaan</h1>
-            <p className="muted" style={{ marginTop: 8, maxWidth: '64ch' }}>
-              Buku pelajaran dan panduan guru Seni Rupa. Cari kata apa pun; hasilnya dikelompokkan per buku dan per bab, lengkap dengan halaman dan sumbernya.
-            </p>
-          </div>
+      <main id="konten" className="container" style={{ paddingTop: 8 }}>
+        <PageHero eyebrow="Buku Seni Rupa SD–SMA" title="Perpustakaan" art="perpustakaan" lead="Cari kata apa saja di semua buku. Hasilnya lengkap dengan bab dan halamannya.">
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Link className="btn btn-secondary" href="/perpustakaan/bab">Jelajah bab</Link>
             {staff ? <Link className="btn btn-primary" href="/admin/buku">Kelola buku</Link> : null}
           </div>
-        </div>
+        </PageHero>
         {!configured ? <NotConfigured what="Perpustakaan" /> : (
           <>
             <form action="/perpustakaan" method="get" role="search" className="search-form" style={{ marginTop: 24, maxWidth: 720 }}>
