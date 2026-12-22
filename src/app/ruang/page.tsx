@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Ilustrasi } from '@/components/ilustrasi/Ilustrasi';
 import { statusGuruTamu } from '@/lib/perangkat/akses';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -93,14 +94,15 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
     ...(learnIds.length ? [{ label: 'Nilai terbaru', value: recent.length, href: '#judul-terbaru', icon: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z' }] : []),
   ];
   const tiles = [
-    { show: true, href: '/kelas', title: 'Kelas', body: 'Materi per pertemuan, tugas, kuis, nilai, dan absensi.', icon: 'M4 5h16v12H4zM8 21h8M12 17v4' },
-    { show: isTeacher, href: '/guru/modul', title: 'Modul ajar per bab', body: 'Paket untuk Claude, slide interaktif, dan impor Canvas.', icon: 'M4 4h12l4 4v12H4zM16 4v4h4M8 13h8M8 17h5' },
-    { show: isTeacher || roles.has('super_admin'), href: '/guru/administrasi', title: 'Administrasi Guru', body: 'CP & TP, ATP, minggu efektif, Prota, Promes, Silabus (Word).', icon: 'M6 3h9l5 5v13H6zM15 3v5h5M9 13h6M9 17h6' },
-    { show: perangkat, href: '/guru/bank-soal', title: 'Bank Soal', body: 'Soal HOTS per bab dari buku Seni Rupa: kisi-kisi, naskah, kunci & pembahasan (Word).', icon: 'M9 11h6M9 15h4M6 3h9l5 5v13H6zM15 3v5h5' },
-    { show: perangkat, href: '/guru/lkpd', title: 'Pembuat LKPD', body: 'LKPD per bab dengan template RUPA yang bisa Anda sesuaikan (Word).', icon: 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5' },
-    { show: !guruTamu, href: '/karya', title: 'Jejak Karya', body: roles.has('guardian') ? 'Karya anak Anda dan persetujuan tayang Galeri.' : 'Portofolio karya, sketsa, dan proses berkarya.', icon: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01' },
-    { show: true, href: '/art-lab', title: 'Art Lab', body: 'Simulasi interaktif warna, perspektif, komposisi, dan pola.', icon: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5S13.4 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z' },
-    { show: true, href: '/gabung', title: 'Gabung dengan kode', body: 'Masuk ke kelas atau sekolah memakai kode dari guru.', icon: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3' },
+    { show: isTeacher, art: 'kuis', href: '/art-lab/bersama', title: 'Main bersama', body: 'Kuis langsung di proyektor dari bab yang sedang dibahas.', icon: '' },
+    { show: true, art: 'kelas', href: '/kelas', title: 'Kelas', body: 'Materi per pertemuan, tugas, kuis, nilai, dan absensi.', icon: 'M4 5h16v12H4zM8 21h8M12 17v4' },
+    { show: isTeacher, art: 'modul', href: '/guru/modul', title: 'Modul ajar per bab', body: 'Paket untuk Claude, slide interaktif, dan impor Canvas.', icon: 'M4 4h12l4 4v12H4zM16 4v4h4M8 13h8M8 17h5' },
+    { show: isTeacher || roles.has('super_admin'), art: 'administrasi', href: '/guru/administrasi', title: 'Administrasi Guru', body: 'CP & TP, ATP, minggu efektif, Prota, Promes, Silabus (Word).', icon: 'M6 3h9l5 5v13H6zM15 3v5h5M9 13h6M9 17h6' },
+    { show: perangkat, art: 'bank-soal', href: '/guru/bank-soal', title: 'Bank Soal', body: 'Soal HOTS per bab dari buku Seni Rupa: kisi-kisi, naskah, kunci & pembahasan (Word).', icon: 'M9 11h6M9 15h4M6 3h9l5 5v13H6zM15 3v5h5' },
+    { show: perangkat, art: 'lkpd', href: '/guru/lkpd', title: 'Pembuat LKPD', body: 'LKPD per bab dengan template RUPA yang bisa Anda sesuaikan (Word).', icon: 'M4 4h16v16H4zM8 8h8M8 12h8M8 16h5' },
+    { show: !guruTamu, art: 'galeri', href: '/karya', title: 'Jejak Karya', body: roles.has('guardian') ? 'Karya anak Anda dan persetujuan tayang Galeri.' : 'Portofolio karya, sketsa, dan proses berkarya.', icon: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01' },
+    { show: true, art: 'artlab', href: '/art-lab', title: 'Art Lab', body: 'Simulasi interaktif warna, perspektif, komposisi, dan pola.', icon: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.2-1-1.5-1-2.5S13.4 15 15 15h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z' },
+    { show: true, art: 'cari', href: '/gabung', title: 'Gabung dengan kode', body: 'Masuk ke kelas atau sekolah memakai kode dari guru.', icon: 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3' },
   ].filter((t) => t.show);
   const I = ({ d }: { d: string }) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
   return (
@@ -139,9 +141,9 @@ export default async function RuangPage({ searchParams }: { searchParams: Promis
           <section aria-labelledby="judul-ruang-kerja" className="card" style={{ padding: 'clamp(20px, 3vw, 32px)' }}>
             <h2 id="judul-ruang-kerja" className="t-heading-2">Ruang kerja</h2>
             <p className="t-body-sm muted" style={{ marginTop: 4 }}>Akses cepat ke semua bagian RUPA EDU.</p>
-            <ul className="tile-grid" data-stagger>
+            <ul className="pic-grid" style={{ marginTop: 16 }} data-stagger>
               {tiles.map((t) => (
-                <li key={t.href}><Link className="tile" href={t.href}><span className="icon-tile"><I d={t.icon} /></span><strong className="t-title">{t.title}</strong><span className="t-body-sm muted">{t.body}</span></Link></li>
+                <li key={t.href}><Link className="pic-card" href={t.href}><span className="pic"><Ilustrasi nama={t.art} /></span><strong>{t.title}</strong><span className="t-body-sm muted">{t.body}</span></Link></li>
               ))}
             </ul>
           </section>

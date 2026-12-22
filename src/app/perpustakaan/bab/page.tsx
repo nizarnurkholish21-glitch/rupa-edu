@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { NotConfigured } from '@/components/NotConfigured';
+import { SampulBuku } from '@/components/ilustrasi/SampulBuku';
 import { supabaseConfig } from '@/lib/config';
 import { BOOK_TYPE_LABEL, browseChapters, chapterLabel, LEVELS, ROMAN } from '@/lib/library/queries';
 
@@ -34,7 +35,7 @@ export default async function JelajahBabPage({ searchParams }: Props) {
       <main id="konten" className="container" style={{ paddingTop: 32 }}>
         <nav className="t-body-sm muted" aria-label="Jejak navigasi"><Link href="/perpustakaan">Perpustakaan</Link> / Jelajah bab</nav>
         <h1 className="t-heading-1" style={{ marginTop: 8 }}>Jelajah bab</h1>
-        <p className="muted" style={{ marginTop: 8, maxWidth: '64ch' }}>Semua bab dari semua buku, disusun per jenjang dan kelas. Klik bab untuk langsung membuka halaman awalnya.</p>
+        <p className="muted" style={{ marginTop: 8, maxWidth: '64ch' }}>Pilih jenjang dan kelas, lalu klik bab untuk membuka halamannya.</p>
         {!supabaseConfig() ? <NotConfigured what="Perpustakaan" /> : (
           <>
             <nav aria-label="Saring jenjang" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 20 }}>
@@ -57,7 +58,9 @@ export default async function JelajahBabPage({ searchParams }: Props) {
                       {grade ? <h3 className="t-title">Kelas {ROMAN[grade]}</h3> : null}
                       <div className="grid-3" style={{ marginTop: 8 }}>
                         {list.map((b) => (
-                          <article key={b.id} className="card">
+                          <article key={b.id} className="card" style={{ display: 'grid', gridTemplateColumns: '88px 1fr', gap: 14, alignItems: 'start' }}>
+                            <Link href={`/perpustakaan/${b.slug}`} aria-hidden tabIndex={-1}><SampulBuku title={b.title} level={b.level} grade={b.grade} kind={BOOK_TYPE_LABEL[b.book_type] ?? 'Buku'} slug={b.slug} /></Link>
+                            <div>
                             <p className="t-body-sm muted">{BOOK_TYPE_LABEL[b.book_type]}{b.semester ? ` · Semester ${b.semester}` : ''}</p>
                             <h4 className="t-body" style={{ fontWeight: 600, marginTop: 2 }}><Link href={`/perpustakaan/${b.slug}`}>{b.title}</Link></h4>
                             <ol style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'grid', gap: 4 }} className="t-body-sm">
@@ -66,6 +69,7 @@ export default async function JelajahBabPage({ searchParams }: Props) {
                               ))}
                               {b.chapters.filter((c) => c.kind !== 'bagian').length === 0 ? <li className="muted">Struktur bab belum diisi.</li> : null}
                             </ol>
+                            </div>
                           </article>
                         ))}
                       </div>

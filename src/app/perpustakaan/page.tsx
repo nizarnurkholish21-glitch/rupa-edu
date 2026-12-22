@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/ilustrasi/PageHero';
+import { SampulBuku } from '@/components/ilustrasi/SampulBuku';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { NotConfigured } from '@/components/NotConfigured';
@@ -8,7 +9,7 @@ import { ChapterHits } from '@/components/library/ChapterHits';
 import { GroupedHits } from '@/components/library/GroupedHits';
 import { supabaseConfig } from '@/lib/config';
 import { getCurrentUser, isStaff } from '@/lib/auth';
-import { bookSubtitle, LEVELS, listBooks, searchBooks, searchChapters, STATUS_LABEL } from '@/lib/library/queries';
+import { BOOK_TYPE_LABEL, bookSubtitle, LEVELS, listBooks, searchBooks, searchChapters, STATUS_LABEL } from '@/lib/library/queries';
 import { cleanQuery } from '@/lib/search';
 import { BACAAN_RESMI } from '@/lib/library/bacaan-resmi';
 
@@ -83,13 +84,15 @@ export default async function PerpustakaanPage({ searchParams }: Props) {
                 {staff ? 'Unggah buku di Kelola buku, lalu tandai siap setelah ditinjau.' : 'Buku akan muncul di sini setelah diterbitkan.'}
               </div>
             ) : (
-              <ul className="grid-3" style={{ listStyle: 'none', padding: 0, marginTop: 24 }}>
+              <ul className="pic-grid" style={{ marginTop: 24, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 150px), 1fr))' }}>
                 {books.map((b) => (
-                  <li key={b.id} className="card">
-                    <p className="t-body-sm muted">{bookSubtitle(b)}</p>
-                    <h2 className="t-title" style={{ marginTop: 4 }}><Link href={`/perpustakaan/${b.slug}`}>{b.title}</Link></h2>
-                    <p className="t-body-sm muted" style={{ marginTop: 8 }}>{b.authors.join(', ') || '—'} · {b.page_count} halaman</p>
-                    {b.status !== 'siap' ? <p style={{ marginTop: 8 }}><span className="badge badge-off">{STATUS_LABEL[b.status]}</span></p> : null}
+                  <li key={b.id}>
+                    <Link href={`/perpustakaan/${b.slug}`} className="pic-card" style={{ background: 'transparent', border: 0, padding: 0 }}>
+                      <span className="pic"><SampulBuku title={b.title} level={b.level} grade={b.grade} kind={BOOK_TYPE_LABEL[b.book_type] ?? 'Buku'} slug={b.slug} /></span>
+                      <strong style={{ fontSize: 15, lineHeight: '20px' }}>{b.title}</strong>
+                      <span className="t-body-sm muted">{bookSubtitle(b)} · {b.page_count} hlm</span>
+                      {b.status !== 'siap' ? <span className="badge badge-off">{STATUS_LABEL[b.status]}</span> : null}
+                    </Link>
                   </li>
                 ))}
               </ul>

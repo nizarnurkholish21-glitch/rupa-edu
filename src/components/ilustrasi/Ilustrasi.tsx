@@ -93,6 +93,39 @@ const SCENE: Record<string, () => ReactNode> = {
     <rect x="138" y="118" width="44" height="12" rx="6" fill={N} /><text x="160" y="127" textAnchor="middle" fontSize="8" fill={S} fontWeight="700">Rani</text>
   </>),
 
+  /* ---------------- ruang kerja guru ---------------- */
+  modul: () => (<>
+    <Latar />
+    <rect x="44" y="40" width="150" height="100" rx="8" fill={R} {...sw} />
+    <rect x="58" y="54" width="60" height="40" rx="4" fill={I} /><path d="M66 88 l14 -16 l10 10 l8 -6 l14 12" fill="none" stroke={S} strokeWidth={3} strokeLinecap="round" />
+    {[0, 1, 2].map((k) => <line key={k} x1={128} y1={60 + k * 12} x2={180} y2={60 + k * 12} stroke="var(--line-strong)" strokeWidth={5} strokeLinecap="round" />)}
+    <rect x="58" y="104" width="122" height="22" rx="6" fill={K} opacity="0.5" />
+    <rect x="206" y="66" width="72" height="96" rx="8" fill={D} {...sw} />
+    {[0, 1, 2, 3].map((k) => <circle key={k} cx={222} cy={86 + k * 20} r="5" fill={S} />)}
+    {[0, 1, 2, 3].map((k) => <line key={k} x1={234} y1={86 + k * 20} x2={264} y2={86 + k * 20} stroke={S} strokeWidth={4} strokeLinecap="round" />)}
+  </>),
+  administrasi: () => (<>
+    <Latar warna={K} />
+    <path d="M50 60 h60 l12 14 h110 v96 h-182z" fill={K} {...sw} />
+    <rect x="70" y="40" width="120" height="110" rx="6" fill={R} {...sw} transform="rotate(-4 130 95)" />
+    {[0, 1, 2].map((k) => <g key={k}><rect x={86} y={64 + k * 24} width="14" height="14" rx="3" fill={k < 2 ? D : S} {...sw} strokeWidth={2} />{k < 2 ? <path d={`M89 ${71 + k * 24} l3 3 l6 -7`} fill="none" stroke={S} strokeWidth={2.5} strokeLinecap="round" /> : null}<line x1={110} y1={71 + k * 24} x2={172} y2={71 + k * 24} stroke="var(--line-strong)" strokeWidth={5} strokeLinecap="round" /></g>)}
+    <rect x="216" y="96" width="62" height="74" rx="6" fill={I} {...sw} /><text x="247" y="141" textAnchor="middle" fontSize="18" fontWeight="800" fill={S}>W</text>
+  </>),
+  lkpd: () => (<>
+    <Latar warna={D} />
+    <rect x="64" y="30" width="130" height="150" rx="6" fill={R} {...sw} />
+    <rect x="78" y="44" width="102" height="16" rx="4" fill={D} opacity="0.7" />
+    <rect x="78" y="70" width="102" height="44" rx="4" fill="none" stroke={N} strokeWidth={2} strokeDasharray="4 4" />
+    {[0, 1, 2].map((k) => <line key={k} x1={78} y1={128 + k * 14} x2={170 - k * 20} y2={128 + k * 14} stroke="var(--line-strong)" strokeWidth={5} strokeLinecap="round" />)}
+    <g transform="rotate(32 240 110)"><rect x="232" y="40" width="16" height="96" rx="4" fill={K} {...sw} /><path d="M232 136 L240 158 L248 136Z" fill={T} {...sw} strokeWidth={2} /></g>
+  </>),
+  'bank-soal': () => (<>
+    <Latar warna={T} />
+    {[2, 1, 0].map((k) => <rect key={k} x={62 + k * 10} y={36 + k * 10} width="140" height="130" rx="8" fill={k ? 'var(--surface-sunken)' : R} {...sw} />)}
+    {['A', 'B', 'C', 'D', 'E'].map((h, k) => <g key={h}><circle cx={84} cy={62 + k * 20} r="8" fill={k === 2 ? T : S} {...sw} strokeWidth={2} /><text x={84} y={66 + k * 20} textAnchor="middle" fontSize="10" fontWeight="800" fill={k === 2 ? S : N}>{h}</text><line x1={98} y1={62 + k * 20} x2={170 - (k % 2) * 24} y2={62 + k * 20} stroke="var(--line-strong)" strokeWidth={5} strokeLinecap="round" /></g>)}
+    <circle cx="246" cy="80" r="30" fill={K} {...sw} /><text x="246" y="88" textAnchor="middle" fontSize="13" fontWeight="900" fill={N}>HOTS</text>
+  </>),
+
   /* ---------------- mode permainan ---------------- */
   kuis: () => (<>
     <Latar warna={K} />
