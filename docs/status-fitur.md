@@ -339,6 +339,13 @@ Migrasi `20261201000009_moderasi_tantangan.sql`. `tests/db/moderasi.test.ts` 5/5
 | 20 ilustrasi SVG orisinal (warna dari token desain): sampul Perpustakaan, Warna Nusantara, Galeri, Art Lab; tiga pintu + bagian Jelajahi di beranda; kartu jenjang, topik, dan 8 permainan | Dicek tampilan desktop & HP | `src/components/ilustrasi/` |
 | Art Lab tiga langkah: jenjang → topik → permainan (tidak lagi mengulang 8 kartu di setiap topik) | Teruji (build) | `src/app/art-lab/page.tsx` |
 
+## Art Lab A3a: game khusus seni rupa (22 Des 2026)
+
+| Fitur | Status | Bukti |
+| --- | --- | --- |
+| Timbang Komposisi (keseimbangan visual: bobot ukuran × gelap-terang × jarak), Tebak Gaya Lukisan (5 gaya digambar acak), Puzzle Ornamen 3×3 (kawung, parang, tumpal; selalu terpecahkan), Label Gambar (lingkaran warna, perspektif satu titik) | Teruji (unit: logika keseimbangan, puzzle, label) · dicek tampilan | `src/lib/artlab/seni.ts`, `src/components/artlab/GameSeni.tsx`, `/art-lab/seni/*` |
+| Belum: pembuat game untuk guru (A3b) | Belum | — |
+
 ## Risiko tersisa
 
 - Paket gratis: tanpa backup otomatis (diganti cadangan manual `/cadangan`). Data siswa sungguhan baru dimasukkan setelah sekolah menyetujui kebijakan privasi secara tertulis.

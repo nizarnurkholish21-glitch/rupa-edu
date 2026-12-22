@@ -7,6 +7,7 @@ import { LabArt } from '@/components/fx/LabArt';
 import { Ilustrasi } from '@/components/ilustrasi/Ilustrasi';
 import { PageHero } from '@/components/ilustrasi/PageHero';
 import { JENJANG, MODE, paketJenjang, type Jenjang } from '@/lib/artlab/latihan';
+import { GAME_SENI } from '@/lib/artlab/seni';
 
 export const metadata: Metadata = { title: 'Art Lab', description: 'Belajar seni rupa sambil bermain: kuis, tarik tambang, kartu memori, teka-teki silang, dan studio praktik, sesuai jenjang SD, SMP, SMA.' };
 
@@ -87,6 +88,22 @@ export default async function ArtLabPage({ searchParams }: { searchParams: Promi
             </p>
           </section>
         ) : null}
+
+        <section id="game-seni" aria-labelledby="judul-game-seni" style={{ marginTop: 56 }}>
+          <h2 id="judul-game-seni" className="t-heading-2">Game seni rupa</h2>
+          <p className="muted" style={{ marginTop: 4 }}>Tantangan yang hanya ada di kelas seni: keseimbangan, gaya lukisan, ornamen Nusantara, dan label gambar.</p>
+          <ul className="pic-grid" style={{ marginTop: 12 }}>
+            {GAME_SENI.map((g) => (
+              <li key={g.slug}>
+                <Link href={`/art-lab/seni/${g.slug}`} className="pic-card">
+                  <span className="pic"><Ilustrasi nama={g.art} /></span>
+                  <strong>{g.judul}</strong>
+                  <span className="t-body-sm muted">{g.desc}</span>
+                  <span className="go">MAIN →</span>
+                </Link>
+              </li>))}
+          </ul>
+        </section>
 
         <section aria-labelledby="studio" style={{ marginTop: 56 }}>
           <h2 id="studio" className="t-heading-2">Studio praktik</h2>
